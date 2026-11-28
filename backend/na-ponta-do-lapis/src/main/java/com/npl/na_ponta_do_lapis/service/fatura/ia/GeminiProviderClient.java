@@ -18,7 +18,7 @@ public class GeminiProviderClient implements IaProviderClient {
     private final IaHttpClient httpClient;
     private final ObjectProvider<ConfiguracaoIaService> configuracaoIaProvider;
 
-    @Value("${fatura.ia.gemini.model:gemini-flash-lite-latest}")
+    @Value("${fatura.ia.gemini.model:gemini-3.5-flash-lite}")
     private String modelo;
 
     public GeminiProviderClient(IaHttpClient httpClient) {

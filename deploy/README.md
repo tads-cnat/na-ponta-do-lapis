@@ -173,7 +173,7 @@ O Coolify só entrega ao container as variáveis que aparecem no bloco `environm
 | `JWT_SECRET` | segredo próprio | segredo próprio | Assinatura dos tokens |
 | `FATURA_COOKIE_SECRET` | segredo próprio | segredo próprio | Criptografia (AES-GCM) da chave de IA no cookie de sessão (se ausente, usa o `JWT_SECRET`) |
 | `FATURA_OCR_ENABLED` | `true` | `true` | Ativa/desativa OCR local de PDFs escaneados via Tesseract |
-| `FATURA_IA_GEMINI_MODEL` | `gemini-flash-lite-latest` | `gemini-flash-lite-latest` | Modelo padrão do Google Gemini |
+| `FATURA_IA_GEMINI_MODEL` | `gemini-3.5-flash-lite` | `gemini-3.5-flash-lite` | Modelo padrão do Google Gemini |
 | `FATURA_IA_CLAUDE_MODEL` | `claude-sonnet-4-5` | `claude-sonnet-4-5` | Modelo padrão da Anthropic Claude |
 | `FATURA_IA_OPENAI_MODEL` | `gpt-4.1-mini` | `gpt-4.1-mini` | Modelo padrão da OpenAI |
 | `FATURA_IA_DEEPSEEK_MODEL` | `deepseek-chat` | `deepseek-chat` | Modelo padrão da DeepSeek |

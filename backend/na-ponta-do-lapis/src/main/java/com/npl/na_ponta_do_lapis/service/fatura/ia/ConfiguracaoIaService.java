@@ -97,7 +97,7 @@ public class ConfiguracaoIaService {
     private final Map<ProvedorIa, String> cacheModelos = new ConcurrentHashMap<>();
     private final Map<ProvedorIa, CacheListaModelos> cacheListaModelos = new ConcurrentHashMap<>();
 
-    @Value("${fatura.ia.gemini.model:gemini-flash-lite-latest}")
+    @Value("${fatura.ia.gemini.model:gemini-3.5-flash-lite}")
     private String envGeminiModel;
 
     @Value("${fatura.ia.claude.model:claude-sonnet-4-5}")
