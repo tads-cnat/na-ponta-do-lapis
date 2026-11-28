@@ -69,12 +69,44 @@ class PluggyCategoriaMapperTest {
     }
 
     @Test
-    @DisplayName("Deve mapear lazer, streaming e entretenimento")
+    @DisplayName("Deve mapear lazer e entretenimento")
     void deveMapearLazer() {
         assertEquals("Lazer", mapper.mapearCategoria("Entertainment", "Cinema").getNome());
-        assertEquals("Lazer", mapper.mapearCategoria(null, "NETFLIX ASSINATURA").getNome());
-        assertEquals("Lazer", mapper.mapearCategoria(null, "SPOTIFY PREMIUM").getNome());
         assertEquals("Lazer", mapper.mapearCategoria(null, "STEAM GAMES").getNome());
+        assertEquals("Lazer", mapper.mapearCategoria(null, "INGRESSO SHOW TEATRO").getNome());
+    }
+
+    @Test
+    @DisplayName("Deve mapear assinaturas e serviços de streaming")
+    void deveMapearAssinaturas() {
+        assertEquals("Assinaturas", mapper.mapearCategoria(null, "NETFLIX ASSINATURA").getNome());
+        assertEquals("Assinaturas", mapper.mapearCategoria(null, "SPOTIFY PREMIUM").getNome());
+        assertEquals("Assinaturas", mapper.mapearCategoria("Subscription", "OPENAI CHATGPT").getNome());
+    }
+
+    @Test
+    @DisplayName("Deve mapear moradia, contas, compras, pets, cuidados pessoais, impostos, salário e investimentos")
+    void deveMapearDemaisCategorias() {
+        assertEquals("Moradia", mapper.mapearCategoria(null, "ALUGUEL APARTAMENTO").getNome());
+        assertEquals("Contas e Serviços", mapper.mapearCategoria("Utilities", "CONTA DE ENERGIA").getNome());
+        assertEquals("Compras", mapper.mapearCategoria(null, "MERCADO LIVRE COMPRA").getNome());
+        assertEquals("Cuidados Pessoais", mapper.mapearCategoria(null, "SMARTFIT ACADEMIA").getNome());
+        assertEquals("Pets", mapper.mapearCategoria(null, "COBASI RACAO").getNome());
+        assertEquals("Impostos e Taxas", mapper.mapearCategoria(null, "PAGAMENTO IPVA").getNome());
+        assertEquals("Salário", mapper.mapearCategoria("Salary", "PAGAMENTO SALARIAL").getNome());
+        assertEquals("Investimentos", mapper.mapearCategoria(null, "APLICACAO TESOURO DIRETO").getNome());
+    }
+
+    @Test
+    @DisplayName("Deve cair em Outros se a categoria mapeada foi renomeada ou removida")
+    void deveUsarFallbackParaOutrosQuandoCategoriaNaoExiste() {
+        TipoCategoria outros = new TipoCategoria();
+        outros.setNome("Outros");
+
+        when(tipoCategoriaRepository.findByNome("Assinaturas")).thenReturn(Optional.empty());
+        when(tipoCategoriaRepository.findByNome("Outros")).thenReturn(Optional.of(outros));
+
+        assertEquals("Outros", mapper.mapearCategoria(null, "NETFLIX").getNome());
     }
 
     @Test

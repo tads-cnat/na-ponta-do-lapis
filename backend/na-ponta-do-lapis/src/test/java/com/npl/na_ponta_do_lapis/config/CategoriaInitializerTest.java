@@ -37,17 +37,27 @@ class CategoriaInitializerTest {
 
         categoriaInitializer.run();
 
-        verify(categoriaRepository, times(6)).save(categoriaCaptor.capture());
+        verify(categoriaRepository, times(16)).save(categoriaCaptor.capture());
         List<String> nomesSalvos = categoriaCaptor.getAllValues().stream()
                 .map(TipoCategoria::getNome)
                 .toList();
 
         assertThat(nomesSalvos).containsExactlyInAnyOrder(
                 "Alimentação",
+                "Moradia",
+                "Contas e Serviços",
                 "Transporte",
                 "Saúde",
                 "Educação",
                 "Lazer",
+                "Assinaturas",
+                "Compras",
+                "Cuidados Pessoais",
+                "Pets",
+                "Impostos e Taxas",
+                "Salário",
+                "Renda Extra",
+                "Investimentos",
                 "Outros"
         );
     }
@@ -55,12 +65,7 @@ class CategoriaInitializerTest {
     @Test
     @DisplayName("Não deve reinserir categorias que já existem no banco")
     void naoDeveDuplicarCategoriasExistentes() {
-        when(categoriaRepository.findByNome("Alimentação")).thenReturn(Optional.of(new TipoCategoria()));
-        when(categoriaRepository.findByNome("Transporte")).thenReturn(Optional.of(new TipoCategoria()));
-        when(categoriaRepository.findByNome("Saúde")).thenReturn(Optional.of(new TipoCategoria()));
-        when(categoriaRepository.findByNome("Educação")).thenReturn(Optional.of(new TipoCategoria()));
-        when(categoriaRepository.findByNome("Lazer")).thenReturn(Optional.of(new TipoCategoria()));
-        when(categoriaRepository.findByNome("Outros")).thenReturn(Optional.of(new TipoCategoria()));
+        when(categoriaRepository.findByNome(anyString())).thenReturn(Optional.of(new TipoCategoria()));
 
         categoriaInitializer.run();
 

@@ -19,10 +19,20 @@ public class CategoriaInitializer implements CommandLineRunner {
 
     private static final List<String> CATEGORIAS_PADRAO = List.of(
             "Alimentação",
+            "Moradia",
+            "Contas e Serviços",
             "Transporte",
             "Saúde",
             "Educação",
             "Lazer",
+            "Assinaturas",
+            "Compras",
+            "Cuidados Pessoais",
+            "Pets",
+            "Impostos e Taxas",
+            "Salário",
+            "Renda Extra",
+            "Investimentos",
             "Outros"
     );
 

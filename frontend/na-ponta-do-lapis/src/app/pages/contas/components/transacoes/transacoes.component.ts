@@ -167,6 +167,22 @@ export class TransacoesComponent {
   obterIconeCategoria(categoria: string | undefined): string {
 
     const mapa: Record<string, string> = {
+      'Alimentação':           'pi-shopping-cart',
+      'Moradia':               'pi-home',
+      'Contas e Serviços':     'pi-bolt',
+      'Transporte':            'pi-car',
+      'Saúde':                 'pi-heart',
+      'Educação':              'pi-book',
+      'Lazer':                 'pi-ticket',
+      'Assinaturas':           'pi-sync',
+      'Compras':               'pi-shopping-bag',
+      'Cuidados Pessoais':     'pi-sparkles',
+      'Pets':                  'pi-face-smile',
+      'Impostos e Taxas':      'pi-percentage',
+      'Salário':               'pi-briefcase',
+      'Renda Extra':           'pi-plus-circle',
+      'Investimentos':         'pi-chart-line',
+      'Outros':                'pi-tag',
       'Supermercado':          'pi-shopping-cart',
       'Restaurantes':          'pi-shop',
       'Academia':              'pi-heart',

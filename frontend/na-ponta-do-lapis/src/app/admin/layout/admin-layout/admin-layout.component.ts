@@ -34,7 +34,7 @@ import { IconComponent } from '../../../shared/components/icon/icon.component';
           <!-- Botão recolher/expandir no desktop -->
           <button
             type="button"
-            (click)="sidebarAberta.set(!sidebarAberta())"
+            (click)="alternarSidebar()"
             [pTooltip]="sidebarAberta() ? 'Recolher menu' : 'Expandir menu'"
             tooltipPosition="right"
             aria-label="Alternar menu lateral"
@@ -151,8 +151,27 @@ export class AdminLayoutComponent implements OnInit, OnDestroy {
   private readonly themeService = inject(ThemeService);
   private readonly authService = inject(AuthService);
 
+  private static readonly ADMIN_SIDEBAR_STORAGE_KEY = 'npl_admin_sidebar_aberta';
+
   readonly menuAberto = signal(false);
-  readonly sidebarAberta = signal(true);
+  readonly sidebarAberta = signal(this.carregarEstadoSidebar());
+
+  private carregarEstadoSidebar(): boolean {
+    try {
+      const salvo = localStorage.getItem(AdminLayoutComponent.ADMIN_SIDEBAR_STORAGE_KEY);
+      if (salvo === 'false') return false;
+      if (salvo === 'true') return true;
+    } catch {}
+    return true;
+  }
+
+  alternarSidebar(): void {
+    const proximo = !this.sidebarAberta();
+    this.sidebarAberta.set(proximo);
+    try {
+      localStorage.setItem(AdminLayoutComponent.ADMIN_SIDEBAR_STORAGE_KEY, String(proximo));
+    } catch {}
+  }
   readonly usuarioLogado = signal<Usuario | null>(null);
   readonly adminEmail = StorageService.getUsuarioDecodificado()?.sub ?? 'Administrador';
 
