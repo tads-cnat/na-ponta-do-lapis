@@ -53,7 +53,8 @@ public class PluggyCategoriaMapper {
         }
 
         if (texto.contains("food") || texto.contains("restaurant") || texto.contains("supermarket")
-                || texto.contains("mercado") || texto.contains("lanche") || texto.contains("refeicao")
+                || (texto.contains("mercado") && !texto.contains("mercadolivre") && !texto.contains("mercado livre"))
+                || texto.contains("lanche") || texto.contains("refeicao")
                 || texto.contains("padaria") || texto.contains("alimenta") || texto.contains("ifood")
                 || texto.contains("acougue") || texto.contains("feira")) {
             return "Alimentação";
