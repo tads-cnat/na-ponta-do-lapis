@@ -503,7 +503,10 @@
               'bg-emerald-50 text-emerald-700 border-emerald-200': chave.provedor === 'OPENAI',
               'bg-indigo-50 text-indigo-700 border-indigo-200': chave.provedor === 'DEEPSEEK',
               'bg-amber-50 text-amber-700 border-amber-200': chave.provedor === 'GROQ'
-            }" class="inline-flex items-center h-5 px-2 rounded-full text-[11px] font-semibold border shrink-0">
+            }"
+              [pTooltip]="chave.modeloAtivo ? 'Modelo ativo: ' + chave.modeloAtivo : ''"
+              tooltipPosition="top"
+              class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border shrink-0">
               {{ chave.provedor === 'GEMINI' ? 'Google Gemini' : (chave.provedor === 'CLAUDE' ? 'Anthropic Claude' :
               (chave.provedor === 'OPENAI' ? 'OpenAI (GPT)' : (chave.provedor === 'DEEPSEEK' ? 'DeepSeek' : 'Groq')) )
               }}
@@ -516,17 +519,8 @@
             </span>
           </div>
 
-          <div class="flex items-center gap-2 flex-wrap text-xs text-slate-500">
-            <span *ngIf="chave.modeloAtivo" class="inline-flex items-center gap-1.5">
-              <span class="text-slate-400">Modelo:</span>
-              <span class="font-mono text-slate-700">{{ chave.modeloAtivo }}</span>
-            </span>
-
-            <span *ngIf="chave.modeloAtivo" class="text-slate-300">·</span>
-
-            <span class="font-mono text-slate-400">
-              {{ chave.chaveMascarada }}
-            </span>
+          <div class="font-mono text-xs text-slate-400">
+            {{ chave.chaveMascarada }}
           </div>
         </div>
 
