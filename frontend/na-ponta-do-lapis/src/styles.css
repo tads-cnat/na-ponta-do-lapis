@@ -196,6 +196,11 @@ html.app-dark {
     color: #fda4af !important;
   }
 
+  html.app-dark .npl-meta-preview {
+    background-image: linear-gradient(to right, rgba(52, 38, 77, 0.72), var(--npl-dark-surface-elevated), #24212d) !important;
+    border-color: var(--npl-dark-accent-border) !important;
+  }
+
   html.app-dark :is(app-main-layout, app-admin-layout) [class*="hover:bg-emerald-50"]:hover {
     background-color: #163329 !important;
     border-color: #255c47 !important;
