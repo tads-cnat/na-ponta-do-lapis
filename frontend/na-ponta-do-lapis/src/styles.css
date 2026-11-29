@@ -206,6 +206,16 @@ html.app-dark {
     border-color: var(--npl-dark-accent-border) !important;
   }
 
+  html.app-dark .npl-grafith-callout {
+    background-color: var(--npl-dark-surface-elevated) !important;
+    border-color: var(--npl-dark-accent-border) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48) !important;
+  }
+
+  html.app-dark .npl-grafith-callout-title {
+    color: var(--npl-dark-accent-text) !important;
+  }
+
   html.app-dark :is(app-main-layout, app-admin-layout) [class*="hover:bg-emerald-50"]:hover {
     background-color: #163329 !important;
     border-color: #255c47 !important;

@@ -44,9 +44,9 @@ const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
         @if (!fabOculto() && !renderizarModal()) {
           <div
             role="status"
-            class="fixed right-5 md:right-7 bottom-40 md:bottom-26 z-40 w-[min(310px,calc(100vw-2.5rem))] bg-white rounded-2xl border border-purple-200 shadow-[0_14px_36px_rgba(120,67,205,0.22)] p-3.5 flex flex-col gap-2.5 animate-fadeIn">
+            class="npl-grafith-callout fixed right-5 md:right-7 bottom-40 md:bottom-26 z-40 w-[min(310px,calc(100vw-2.5rem))] bg-white rounded-2xl border border-purple-200 shadow-[0_14px_36px_rgba(120,67,205,0.22)] p-3.5 flex flex-col gap-2.5 animate-fadeIn">
             <div class="flex items-start justify-between gap-2">
-              <div class="flex items-center gap-1.5 text-xs font-extrabold text-[#6214CC]">
+              <div class="npl-grafith-callout-title flex items-center gap-1.5 text-xs font-extrabold text-[#6214CC]">
                 <i class="pi pi-sparkles text-[11px] text-[#D97706]"></i>
                 <span>Grafith ativado!</span>
               </div>

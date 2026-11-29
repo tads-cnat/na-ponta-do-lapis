@@ -8,8 +8,8 @@
       <button type="button"
               (click)="abaAtiva = 'dados'"
               [class]="abaAtiva === 'dados' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-user text-sm" [ngClass]="abaAtiva === 'dados' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Ajustes do Perfil</span>
       </button>
@@ -18,8 +18,8 @@
       <button type="button"
               (click)="abaAtiva = 'conquistas'"
               [class]="abaAtiva === 'conquistas' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-trophy text-sm" [ngClass]="abaAtiva === 'conquistas' ? 'text-[#EEC046]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Conquistas & Nível</span>
       </button>
@@ -28,8 +28,8 @@
       <button type="button"
               (click)="abaAtiva = 'open-finance'"
               [class]="abaAtiva === 'open-finance' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-building-columns text-sm" [ngClass]="abaAtiva === 'open-finance' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Open Finance</span>
       </button>
@@ -38,8 +38,8 @@
       <button type="button"
               (click)="abaAtiva = 'ia'"
               [class]="abaAtiva === 'ia' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-sparkles text-sm" [ngClass]="abaAtiva === 'ia' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">IA</span>
       </button>
@@ -197,9 +197,9 @@
             [formGroupPai]="perfilForm"
             class="w-full block">
           </app-formulario-secao>
-          <app-forca-senha [senha]="perfilForm.get('novaSenha')?.value" [minLength]="6" />
+          <app-forca-senha [senha]="perfilForm.get('novaSenha')?.value" [minLength]="8" />
           <p *ngIf="!perfilForm.get('novaSenha')?.value" class="text-[11px] text-slate-400 m-0">
-            A nova senha deve possuir no mínimo 6 caracteres.
+            A nova senha deve possuir no mínimo 8 caracteres.
           </p>
         </div>
 
