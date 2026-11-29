@@ -326,6 +326,9 @@ public class UsuarioService {
                 }
             }
 
+            entityManager.createQuery("UPDATE Familia f SET f.criador = null WHERE f.criador.id = :uid")
+                    .setParameter("uid", uid)
+                    .executeUpdate();
             entityManager.createQuery("DELETE FROM Usuario u WHERE u.id = :uid")
                     .setParameter("uid", uid)
                     .executeUpdate();
