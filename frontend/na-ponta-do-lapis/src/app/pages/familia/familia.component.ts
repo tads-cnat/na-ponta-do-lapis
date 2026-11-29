@@ -84,6 +84,8 @@ export class FamiliaComponent {
   ehAdminFamilia: boolean = false;
   selecionadosParaRemover: string[] = [];
   removendo: boolean = false;
+  membroParaPromover: Usuario | null = null;
+  promovendo: boolean = false;
   familiaId: number | null = null;
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
@@ -275,9 +277,41 @@ export class FamiliaComponent {
     this.selecionadosParaRemover = [];
   }
   handleModalPromoverAberto() {
+    if (!this.ehAdminFamilia || this.promovendo) return;
     this.modalPromoverAberto = !this.modalPromoverAberto;
     this.submitted = false;
     this.valueMembro = "";
+    if (!this.modalPromoverAberto) this.membroParaPromover = null;
+  }
+
+  abrirPromocao(membro: Usuario) {
+    if (!this.ehAdminFamilia || membro.adminFamilia) return;
+    this.membroParaPromover = membro;
+    this.modalPromoverAberto = true;
+    this.cdr.detectChanges();
+  }
+
+  confirmarPromocao() {
+    const membro = this.membroParaPromover;
+    if (!this.ehAdminFamilia || this.promovendo || !membro || !this.familiaId) return;
+    this.promovendo = true;
+    this.cdr.detectChanges();
+
+    this.familiaService.promoverParaAdmin(this.familiaId, membro.id).subscribe({
+      next: () => {
+        this.promovendo = false;
+        this.modalPromoverAberto = false;
+        this.membroParaPromover = null;
+        this.sucessoAoSalvar(`${membro.nome || membro.username} agora é administrador da família!`);
+        this.carregarDadosFamilia();
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.promovendo = false;
+        this.erroAoSalvar(erro.error?.message || "Não foi possível promover o membro", erro);
+        this.cdr.detectChanges();
+      }
+    });
   }
   limparConvidados() {
     this.convidados = [];

@@ -245,9 +245,9 @@
           </div>
         </div>
 
-        <div class="flex flex-wrap items-start gap-4 sm:gap-6 w-full max-h-48 overflow-y-auto py-2">
-          @for (membro of membros; track $index) {
-            <div class="flex flex-col items-center gap-2 w-16">
+        <div class="flex flex-wrap items-start gap-4 sm:gap-5 w-full max-h-72 overflow-y-auto py-2">
+          @for (membro of membros; track membro.id) {
+            <div class="flex flex-col items-center gap-1.5 w-24">
               <div class="w-12 h-12 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0">
                 @if (membro.fotoPerfil) {
                   <img class="h-12 w-12 rounded-full object-cover" [src]="membro.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
@@ -256,6 +256,27 @@
                 }
               </div>
               <span class="text-xs font-semibold text-slate-700 text-center wrap-break-words w-full leading-tight">{{ membro.username }}</span>
+              @if (membro.adminFamilia) {
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]">
+                  <i class="pi pi-shield text-[9px]"></i>
+                  Administrador
+                </span>
+              } @else {
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                  Membro
+                </span>
+                @if (ehAdminFamilia) {
+                  <button
+                    type="button"
+                    (click)="abrirPromocao(membro)"
+                    [attr.aria-label]="'Promover ' + membro.username + ' a administrador'"
+                    title="Promover a administrador"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#7843CD] bg-white border border-purple-200 hover:bg-purple-50 cursor-pointer transition-colors">
+                    <i class="pi pi-arrow-up text-[9px]"></i>
+                    Promover
+                  </button>
+                }
+              }
             </div>
           }
         </div>
@@ -440,6 +461,45 @@
           [disabled]="selecionadosParaRemover.length === 0 || removendo"
           [loading]="removendo"
           styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="removerSelecionados()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
+  <!-- MODAL PROMOVER A ADMINISTRADOR -->
+  <p-dialog
+    header="Promover a administrador"
+    [(visible)]="modalPromoverAberto"
+    [modal]="true"
+    [dismissableMask]="!promovendo"
+    [closable]="!promovendo"
+    [style]="{ width: '26rem', maxWidth: '95vw' }"
+    [breakpoints]="{ '640px': '95vw' }">
+    @if (membroParaPromover) {
+      <div class="flex flex-col items-center gap-3 py-2 text-center">
+        <div class="w-16 h-16 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center overflow-hidden">
+          @if (membroParaPromover.fotoPerfil) {
+            <img class="h-16 w-16 rounded-full object-cover" [src]="membroParaPromover.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+          } @else {
+            <span class="pi pi-user text-xl"></span>
+          }
+        </div>
+        <div>
+          <p class="text-sm font-semibold text-slate-800 m-0">{{ membroParaPromover.nome || membroParaPromover.username }}</p>
+          <p class="text-xs text-slate-500 m-0">{{ membroParaPromover.username }}</p>
+        </div>
+        <p class="text-xs text-slate-600 leading-relaxed m-0">
+          Administradores podem convidar e remover membros e promover outros membros. Essa ação não pode ser desfeita pelo aplicativo.
+        </p>
+      </div>
+    }
+    <ng-template pTemplate="footer">
+      <div class="flex justify-end gap-2 w-full pt-2">
+        <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+          [disabled]="promovendo"
+          styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalPromoverAberto()"></p-button>
+        <p-button label="Promover" icon="pi pi-arrow-up" size="small"
+          [disabled]="promovendo" [loading]="promovendo"
+          styleClass="rounded-xl! text-xs px-5 btn-npl-primary" (onClick)="confirmarPromocao()"></p-button>
       </div>
     </ng-template>
   </p-dialog>
