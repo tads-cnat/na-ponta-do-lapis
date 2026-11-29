@@ -123,6 +123,11 @@ public class ConviteService {
         conviteRepository.save(convite);
         usuarioAuthCacheService.evictPorUsuario(usuario);
 
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "ACEITO", convite.getFamilia().getNome());
+
+        // Atualiza a notificação do próprio convidado para refletir o aceite sem exibir botões
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "ACEITO", convite.getFamilia().getNome());
+
         String usuarioNome = (usuario.getNome() != null && !usuario.getNome().isBlank())
                 ? usuario.getNome()
                 : usuario.getUsername();
@@ -154,6 +159,9 @@ public class ConviteService {
         }
         convite.setStatus(StatusConvite.RECUSADO);
         conviteRepository.save(convite);
+
+        // Atualiza a notificação do próprio convidado para refletir a recusa sem exibir botões
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "RECUSADO", convite.getFamilia().getNome());
 
         String usuarioNome = (usuario.getNome() != null && !usuario.getNome().isBlank())
                 ? usuario.getNome()

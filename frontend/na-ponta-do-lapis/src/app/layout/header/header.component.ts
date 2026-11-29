@@ -33,6 +33,8 @@ export class HeaderComponent implements OnInit {
   notificacoes: Notificacao[] = [];
   totalNaoLidas: number = 0;
   respondendoConviteId: number | null = null;
+  convitesRespondidos: { [conviteId: number]: 'ACEITO' | 'RECUSADO' } = {};
+  statusPorNotificacaoId: { [notificacaoId: number]: 'ACEITO' | 'RECUSADO' } = {};
 
   constructor(
     private authService: AuthService,
@@ -43,11 +45,31 @@ export class HeaderComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregarDadosUsuario();
+    this.carregarRespostasArmazenadas();
 
     this.notificacaoService.notificacoes$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lista) => {
-        this.notificacoes = lista;
+        this.notificacoes = lista.map((n) => {
+          const convId = this.extrairConviteId(n.linkRedirecionamento);
+          const status = this.obterStatusArmazenado(n.id, convId);
+          if (status === 'ACEITO') {
+            return {
+              ...n,
+              lida: true,
+              mensagem: n.mensagem?.toLowerCase().includes('você aceitou') ? n.mensagem : 'Você aceitou o convite para a família.',
+              linkRedirecionamento: n.linkRedirecionamento?.includes('status=') ? n.linkRedirecionamento : `${n.linkRedirecionamento}?status=ACEITO`,
+            };
+          } else if (status === 'RECUSADO') {
+            return {
+              ...n,
+              lida: true,
+              mensagem: n.mensagem?.toLowerCase().includes('você recusou') ? n.mensagem : 'Você recusou o convite para a família.',
+              linkRedirecionamento: n.linkRedirecionamento?.includes('status=') ? n.linkRedirecionamento : `${n.linkRedirecionamento}?status=RECUSADO`,
+            };
+          }
+          return n;
+        });
         this.cdr.detectChanges();
       });
 
@@ -151,10 +173,92 @@ export class HeaderComponent implements OnInit {
     });
   }
 
+  private carregarRespostasArmazenadas(): void {
+    const salvas = this.getRespostasArmazenadas();
+    for (const [k, v] of Object.entries(salvas)) {
+      if (k.startsWith('notif_')) {
+        this.statusPorNotificacaoId[Number(k.replace('notif_', ''))] = v;
+      } else if (k.startsWith('conv_')) {
+        this.convitesRespondidos[Number(k.replace('conv_', ''))] = v;
+      }
+    }
+  }
+
+  private getRespostasArmazenadas(): { [id: string]: 'ACEITO' | 'RECUSADO' } {
+    try {
+      const data = sessionStorage.getItem('npl_convites_respondidos');
+      return data ? JSON.parse(data) : {};
+    } catch {
+      return {};
+    }
+  }
+
+  private salvarResposta(notificacaoId: number, conviteId: number | null, status: 'ACEITO' | 'RECUSADO'): void {
+    this.statusPorNotificacaoId[notificacaoId] = status;
+    if (conviteId) {
+      this.convitesRespondidos[conviteId] = status;
+    }
+    try {
+      const salvas = this.getRespostasArmazenadas();
+      salvas[`notif_${notificacaoId}`] = status;
+      if (conviteId) salvas[`conv_${conviteId}`] = status;
+      sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
+    } catch {}
+  }
+
+  private removerResposta(notificacaoId: number, conviteId: number | null): void {
+    delete this.statusPorNotificacaoId[notificacaoId];
+    if (conviteId) {
+      delete this.convitesRespondidos[conviteId];
+    }
+    try {
+      const salvas = this.getRespostasArmazenadas();
+      delete salvas[`notif_${notificacaoId}`];
+      if (conviteId) delete salvas[`conv_${conviteId}`];
+      sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
+    } catch {}
+  }
+
+  public obterStatusArmazenado(notificacaoId: number, conviteId: number | null): 'ACEITO' | 'RECUSADO' | null {
+    if (this.statusPorNotificacaoId[notificacaoId]) {
+      return this.statusPorNotificacaoId[notificacaoId];
+    }
+    if (conviteId && this.convitesRespondidos[conviteId]) {
+      return this.convitesRespondidos[conviteId];
+    }
+    const salvas = this.getRespostasArmazenadas();
+    if (salvas[`notif_${notificacaoId}`]) {
+      return salvas[`notif_${notificacaoId}`];
+    }
+    if (conviteId && salvas[`conv_${conviteId}`]) {
+      return salvas[`conv_${conviteId}`];
+    }
+    return null;
+  }
+
   public extrairConviteId(link?: string): number | null {
     if (!link) return null;
     const match = link.match(/\/convites\/(\d+)/);
     return match ? Number(match[1]) : null;
+  }
+
+  public obterStatusConvite(notificacao: Notificacao): 'ACEITO' | 'RECUSADO' | 'PENDENTE' {
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    const salvo = this.obterStatusArmazenado(notificacao.id, conviteId);
+    if (salvo) return salvo;
+
+    const link = notificacao.linkRedirecionamento || '';
+    if (link.includes('status=ACEITO') || notificacao.mensagem?.toLowerCase().includes('você aceitou')) {
+      return 'ACEITO';
+    }
+    if (link.includes('status=RECUSADO') || notificacao.mensagem?.toLowerCase().includes('você recusou')) {
+      return 'RECUSADO';
+    }
+    return 'PENDENTE';
+  }
+
+  public isConvitePendente(notificacao: Notificacao): boolean {
+    return this.obterStatusConvite(notificacao) === 'PENDENTE';
   }
 
   public aceitarConvite(event: Event, notificacao: Notificacao): void {
@@ -163,6 +267,22 @@ export class HeaderComponent implements OnInit {
     if (!conviteId || this.respondendoConviteId) return;
 
     this.respondendoConviteId = conviteId;
+    this.salvarResposta(notificacao.id, conviteId, 'ACEITO');
+
+    // Atualização imediata local (0ms de latência para os botões sumirem)
+    this.notificacoes = this.notificacoes.map((n) => {
+      if (n.id === notificacao.id) {
+        return {
+          ...n,
+          lida: true,
+          mensagem: 'Você aceitou o convite para a família.',
+          linkRedirecionamento: `/convites/${conviteId}?status=ACEITO`,
+        };
+      }
+      return n;
+    });
+    this.cdr.detectChanges();
+
     this.conviteService.responderConvite(conviteId, 'ACEITO').subscribe({
       next: () => {
         this.respondendoConviteId = null;
@@ -173,15 +293,13 @@ export class HeaderComponent implements OnInit {
           life: 4000,
         });
         this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
-        this.notificacaoService.carregarNotificacoes();
         this.carregarDadosUsuario();
-        this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-          this.router.navigate(['/app/familia']);
-        });
         this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
         this.respondendoConviteId = null;
+        this.removerResposta(notificacao.id, conviteId);
+        this.notificacaoService.carregarNotificacoes();
         this.messageService.add({
           severity: 'error',
           summary: 'Erro',
@@ -199,6 +317,22 @@ export class HeaderComponent implements OnInit {
     if (!conviteId || this.respondendoConviteId) return;
 
     this.respondendoConviteId = conviteId;
+    this.salvarResposta(notificacao.id, conviteId, 'RECUSADO');
+
+    // Atualização imediata local (0ms de latência para os botões sumirem)
+    this.notificacoes = this.notificacoes.map((n) => {
+      if (n.id === notificacao.id) {
+        return {
+          ...n,
+          lida: true,
+          mensagem: 'Você recusou o convite para a família.',
+          linkRedirecionamento: `/convites/${conviteId}?status=RECUSADO`,
+        };
+      }
+      return n;
+    });
+    this.cdr.detectChanges();
+
     this.conviteService.responderConvite(conviteId, 'RECUSADO').subscribe({
       next: () => {
         this.respondendoConviteId = null;
@@ -209,11 +343,12 @@ export class HeaderComponent implements OnInit {
           life: 3000,
         });
         this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
-        this.notificacaoService.carregarNotificacoes();
         this.cdr.detectChanges();
       },
       error: (err: HttpErrorResponse) => {
         this.respondendoConviteId = null;
+        this.removerResposta(notificacao.id, conviteId);
+        this.notificacaoService.carregarNotificacoes();
         this.messageService.add({
           severity: 'error',
           summary: 'Erro',
