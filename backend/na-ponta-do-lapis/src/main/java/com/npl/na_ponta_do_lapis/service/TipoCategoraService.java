@@ -12,7 +12,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
+import java.text.Collator;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class TipoCategoraService {
@@ -27,12 +30,15 @@ public class TipoCategoraService {
         this.usuarioService = usuarioService;
     }
 
-    @Cacheable(cacheNames = CacheConfig.CACHE_CATEGORIAS, key = "'all'")
+    @Cacheable(cacheNames = CacheConfig.CACHE_CATEGORIAS, key = "'all_sorted'")
     @Transactional(readOnly = true)
     public List<CategoriaDTO> listarCategorias() {
         log.debug("Listando categorias");
+        Collator collator = Collator.getInstance(Locale.forLanguageTag("pt-BR"));
+        collator.setStrength(Collator.PRIMARY);
         List<CategoriaDTO> categorias = tipoCategoriaRepository.findAll().stream()
                 .map(tipoCategoria -> new CategoriaDTO(tipoCategoria.getId(), tipoCategoria.getNome()))
+                .sorted(Comparator.comparing(CategoriaDTO::nome, Comparator.nullsLast(collator)))
                 .toList();
         log.debug("Total de categorias encontradas: {}", categorias.size());
         return categorias;
