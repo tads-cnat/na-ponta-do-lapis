@@ -7,6 +7,8 @@
 /* Na Ponta do Lápis (NPL) Design System */
 @import "./styles/design-system.css";
 
+@custom-variant dark (&:where(.app-dark, .app-dark *));
+
 :root {
   color-scheme: light;
 }

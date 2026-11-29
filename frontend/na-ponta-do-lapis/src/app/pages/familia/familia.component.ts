@@ -87,6 +87,7 @@ export class FamiliaComponent {
   membroParaPromover: Usuario | null = null;
   promovendo: boolean = false;
   familiaId: number | null = null;
+  criadorId: number | null = null;
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
   modalRemoverAberto: boolean = false;
@@ -109,6 +110,7 @@ export class FamiliaComponent {
           next: (res: any) => {
             if (res && res.nome) {
               this.nomeFamilia = res.nome;
+              this.criadorId = res.criadorId ?? null;
               this.foto = res.foto || res.fotoFamilia || "";
               this.cdr.detectChanges();
             }
@@ -420,10 +422,15 @@ export class FamiliaComponent {
       }
     });
   }
-  /** Membros que podem ser removidos: todos, exceto o próprio usuário logado. */
+  /** Membros que podem ser removidos: todos, exceto o próprio usuário logado e o criador da família. */
   get membrosRemoviveis(): Usuario[] {
     const eu = (this.userLogado?.sub || '').trim().toLowerCase();
-    return this.membros.filter(m => (m.username || '').trim().toLowerCase() !== eu);
+    return this.membros.filter(m =>
+      (m.username || '').trim().toLowerCase() !== eu && !this.ehCriador(m));
+  }
+
+  ehCriador(membro: Usuario): boolean {
+    return this.criadorId != null && membro.id === this.criadorId;
   }
 
   get todosSelecionados(): boolean {
@@ -450,7 +457,8 @@ export class FamiliaComponent {
   removerSelecionados() {
     if (!this.ehAdminFamilia || this.removendo || !this.familiaId) return;
     const eu = (this.userLogado?.sub || '').trim().toLowerCase();
-    const alvos = this.selecionadosParaRemover.filter(u => u.trim().toLowerCase() !== eu);
+    const removiveis = new Set(this.membrosRemoviveis.map(m => m.username));
+    const alvos = this.selecionadosParaRemover.filter(u => u.trim().toLowerCase() !== eu && removiveis.has(u));
     if (alvos.length === 0) return;
 
     const familiaId = this.familiaId;
@@ -633,4 +641,3 @@ export class FamiliaComponent {
     this.messageService.add({ severity: 'success', summary: messagem, life: 2000 });
   }
 }
-

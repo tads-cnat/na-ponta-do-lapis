@@ -247,7 +247,7 @@
 
         <div class="flex flex-wrap items-start gap-4 sm:gap-5 w-full max-h-72 overflow-y-auto py-2">
           @for (membro of membros; track membro.id) {
-            <div class="flex flex-col items-center gap-1.5 w-24">
+            <div class="flex flex-col items-center gap-1.5 w-28">
               <div class="w-12 h-12 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0">
                 @if (membro.fotoPerfil) {
                   <img class="h-12 w-12 rounded-full object-cover" [src]="membro.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
@@ -257,12 +257,12 @@
               </div>
               <span class="text-xs font-semibold text-slate-700 text-center wrap-break-words w-full leading-tight">{{ membro.username }}</span>
               @if (membro.adminFamilia) {
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]">
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap shrink-0 bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]">
                   <i class="pi pi-shield text-[9px]"></i>
                   Administrador
                 </span>
               } @else {
-                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap bg-slate-100 text-slate-600 border border-slate-200">
                   Membro
                 </span>
                 @if (ehAdminFamilia) {
@@ -400,7 +400,7 @@
       @if (membrosRemoviveis.length === 0) {
         <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 px-4 flex flex-col items-center gap-2 text-center">
           <i class="pi pi-users text-2xl text-slate-300"></i>
-          <p class="text-sm text-slate-500 m-0">Não há outros membros para remover. Você é o único membro da família.</p>
+          <p class="text-sm text-slate-500 m-0">Não há membros que possam ser removidos. O criador da família não pode ser removido.</p>
         </div>
       } @else {
         <div class="flex items-center justify-between gap-3">
