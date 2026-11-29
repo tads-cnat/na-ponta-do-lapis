@@ -73,6 +73,10 @@ export class FamiliaComponent {
   membros: Usuario[] = [];
   contas: IContas[] = [];
   submitted: boolean = false;
+  fotoCarregando: boolean = false;
+  criando: boolean = false;
+  private readonly FOTO_MAX_BYTES = 5 * 1024 * 1024;
+  private readonly FOTO_MAX_LADO = 512;
   value: string = "";
   message: string = "";
   temFamilia: boolean = false;
@@ -419,31 +423,104 @@ export class FamiliaComponent {
   }
   criarFamilia() {
     this.submitted = true;
+    if (this.criando || this.fotoCarregando) return;
     if (!this.nomeFamilia.trim()) return;
     if (this.convidados.length === 0) {
         this.message = "Adicione pelo menos um convidado para criar a família.";
+        this.cdr.detectChanges();
         return;
     }
-    this.familiaService.criarFamilia(this.nomeFamilia, this.foto).subscribe(familiaCriada => {
-      const familiaId = familiaCriada.id;
-      const convidados = this.convidados.map(([nickname]) => nickname);
+    this.criando = true;
+    this.familiaService.criarFamilia(this.nomeFamilia.trim(), this.foto || undefined).subscribe({
+      next: (familiaCriada) => {
+        const familiaId = familiaCriada.id;
+        const convidados = this.convidados.map(([nickname]) => nickname);
 
-      forkJoin(
-        convidados.map(nickname =>
-          this.conviteService.enviarConvite(nickname, familiaId)
-        )
-      ).subscribe({
-        next: () => {
-          this.sucessoAoSalvar("Família criada e convites enviados com sucesso!");
-          this.resetarFormulario();
-          this.carregarDadosFamilia();
-        },
-        error: () => {
-          this.sucessoAoSalvar("Família criada com sucesso!");
-          this.resetarFormulario();
-          this.carregarDadosFamilia();
-        }
+        forkJoin(
+          convidados.map(nickname =>
+            this.conviteService.enviarConvite(nickname, familiaId)
+          )
+        ).subscribe({
+          next: () => {
+            this.criando = false;
+            this.sucessoAoSalvar("Família criada e convites enviados com sucesso!");
+            this.resetarFormulario();
+          },
+          error: () => {
+            this.criando = false;
+            this.sucessoAoSalvar("Família criada com sucesso!");
+            this.resetarFormulario();
+          }
+        });
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.criando = false;
+        this.erroAoSalvar(erro.error?.message || "Erro ao criar a família", erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  selecionarFoto(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    input.value = '';
+    if (!arquivo) return;
+
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(arquivo.type)) {
+      this.messageService.add({ severity: 'warn', summary: 'Formato não suportado. Use PNG, JPG ou WebP.', life: 3000 });
+      return;
+    }
+    if (arquivo.size > this.FOTO_MAX_BYTES) {
+      this.messageService.add({ severity: 'warn', summary: 'A imagem deve ter no máximo 5 MB.', life: 3000 });
+      return;
+    }
+
+    this.fotoCarregando = true;
+    this.cdr.detectChanges();
+    this.prepararImagem(arquivo)
+      .then(dataUrl => { this.foto = dataUrl; })
+      .catch(() => {
+        this.messageService.add({ severity: 'error', summary: 'Não foi possível carregar a imagem.', life: 3000 });
+      })
+      .finally(() => {
+        this.fotoCarregando = false;
+        this.cdr.detectChanges();
       });
+  }
+
+  removerFoto() {
+    this.foto = "";
+    this.cdr.detectChanges();
+  }
+
+  /** Recorta no centro (quadrado), reduz para até 512px e converte para JPEG em data URL. */
+  private prepararImagem(arquivo: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(arquivo);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const lado = Math.min(img.width, img.height);
+        const alvo = Math.min(lado, this.FOTO_MAX_LADO);
+        const canvas = document.createElement('canvas');
+        canvas.width = alvo;
+        canvas.height = alvo;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('canvas indisponível'));
+          return;
+        }
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, alvo, alvo);
+        ctx.drawImage(img, (img.width - lado) / 2, (img.height - lado) / 2, lado, lado, 0, 0, alvo, alvo);
+        resolve(canvas.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('imagem inválida'));
+      };
+      img.src = url;
     });
   }
   private resetarFormulario() {

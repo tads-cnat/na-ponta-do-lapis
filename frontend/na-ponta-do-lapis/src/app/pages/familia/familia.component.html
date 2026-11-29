@@ -188,6 +188,9 @@
         <div class="flex items-center justify-between gap-4">
           <div>
             <div class="flex items-center gap-2.5">
+              @if (foto) {
+                <img [src]="foto" class="w-9 h-9 rounded-xl object-cover border border-purple-200 shrink-0" alt="Foto da família" />
+              }
               <h2 class="section-title-npl m-0">Membros da Família</h2>
               @if (nomeFamilia) {
                 <span class="badge-npl-amarelo">
@@ -367,87 +370,203 @@
       </div>
     </div>
 
-    <div class="w-full flex flex-col items-center gap-6">
-      <div id="forms-familia" style="background-color: #f8f8f8"
-        class="grid grid-cols-1 w-full max-w-[960px] h-auto mx-auto rounded-3xl pb-6 shadow-xs border border-slate-200/80 overflow-hidden">
-        <div>
-          <div id="input-familia" class="w-full h-20 bg-white">
-            <div class="flex w-full h-full items-center px-4 sm:px-8 gap-4">
-              <input [(ngModel)]="nomeFamilia"
-                class="flex-1 w-full h-full outline-none bg-transparent text-slate-700 text-lg font-bold border-b-2 border-slate-200 focus:border-[#7843CD] transition-colors duration-300"
-                placeholder="Digite o nome da família" />
-              <div (click)="resetNome()"
-                class="w-8 h-8 rounded-full bg-gray-200 flex items-center justify-center cursor-pointer shrink-0">
-                <span class="pi pi-times"></span>
-              </div>
+    <div class="w-full max-w-[960px] mx-auto flex flex-col gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+
+        <!-- Card: Identidade da família -->
+        <section class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-6">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center shrink-0">
+              <i class="pi pi-home text-sm"></i>
+            </span>
+            <div>
+              <h2 class="section-title-npl m-0">Identidade</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Foto e nome do grupo</p>
             </div>
           </div>
-          @if (submitted && !nomeFamilia.trim()) {
-            <p class="text-red-500 text-sm mt-1 ml-4 sm:ml-8">O nome da família é obrigatório.</p>
-          }
-        </div>
 
-        <div id="actions-familia" class="flex flex-col items-center gap-6 sm:gap-8 w-full mt-6 px-4 lg:px-6">
-          <div class="convidar-familia w-full sm:w-[92%] h-auto bg-white rounded-2xl mx-auto p-5 flex flex-col justify-center gap-2 border border-slate-100 shadow-2xs">
-            <label class="text-sm font-semibold text-slate-700">Convidar pelo nickname</label>
-            <div class="flex flex-col sm:flex-row justify-start items-stretch sm:items-center gap-3 sm:gap-4">
-              <div class="relative w-full">
-                <input class="w-full h-12 pr-10 rounded-xl" type="text" pInputText [(ngModel)]="value" placeholder="Escreva o nickname..." />
-                <button (click)="limparNomeConvidado()" class="absolute right-3 top-3.5 text-slate-400 hover:text-slate-600 cursor-pointer">
-                  <span class="pi pi-times"></span>
+          <div class="flex flex-col items-center gap-3">
+            <input #arquivoFoto type="file" accept="image/png,image/jpeg,image/webp" class="hidden" (change)="selecionarFoto($event)" />
+            <div class="relative">
+              <button
+                type="button"
+                (click)="arquivoFoto.click()"
+                [disabled]="fotoCarregando"
+                [attr.aria-label]="foto ? 'Trocar foto da família' : 'Adicionar foto da família'"
+                class="group relative w-32 h-32 p-0 rounded-3xl overflow-hidden border-2 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7843CD] focus-visible:ring-offset-2"
+                [ngClass]="foto ? 'border-purple-200 bg-[#F3E8FF]' : 'border-dashed border-purple-300 bg-[#FAF5FF] hover:bg-[#F3E8FF]'">
+                @if (fotoCarregando) {
+                  <i class="pi pi-spin pi-spinner text-2xl text-[#7843CD]"></i>
+                } @else if (foto) {
+                  <img [src]="foto" class="w-full h-full object-cover" alt="Foto da família" />
+                  <span class="absolute inset-0 bg-slate-900/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
+                    <i class="pi pi-camera text-xl"></i>
+                  </span>
+                } @else {
+                  <span class="flex flex-col items-center gap-1.5 text-[#7843CD]">
+                    <i class="pi pi-camera text-2xl"></i>
+                    <span class="text-xs font-semibold">Adicionar foto</span>
+                  </span>
+                }
+              </button>
+              @if (foto && !fotoCarregando) {
+                <button
+                  type="button"
+                  (click)="removerFoto()"
+                  aria-label="Remover foto"
+                  title="Remover foto"
+                  class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-[#C24E4E] hover:border-[#F5D5D5] shadow-xs flex items-center justify-center cursor-pointer transition-colors">
+                  <i class="pi pi-times text-[10px]"></i>
                 </button>
-              </div>
-              <p-button (click)="adicionarNaListaConvidados(value)"
-                styleClass="btn-npl-primary h-12 w-full sm:w-12 rounded-xl! flex items-center justify-center shrink-0 shadow-xs">
-                <app-icon name="plus" class="w-5 h-5 text-white" />
-              </p-button>
-            </div>
-            <div class="min-h-6 w-full flex items-center justify-center lg:justify-start">
-              @if (message) {
-                <p class="text-red-500 text-xs font-medium">{{ message }}</p>
-              } @else {
-                <p class="text-xs text-slate-500">Convide alguém para a família!</p>
               }
             </div>
+            <p class="text-[11px] text-slate-400 text-center m-0">PNG, JPG ou WebP, até 5 MB. A foto é opcional.</p>
           </div>
 
-          <div class="convidados-familia w-full sm:w-[92%] bg-white rounded-2xl mx-auto p-5 flex flex-col justify-center gap-4 border border-slate-100 shadow-2xs">
-            <div class="flex items-center justify-between">
-              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Convidados adicionados</span>
-              <button (click)="limparConvidados()" class="text-slate-400 hover:text-slate-600 cursor-pointer" title="Limpar lista">
-                <span class="pi pi-times"></span>
+          <div class="flex flex-col gap-1.5">
+            <label for="nome-familia" class="text-sm font-semibold text-slate-700">Nome da família</label>
+            <div class="relative">
+              <input
+                id="nome-familia"
+                type="text"
+                pInputText
+                maxlength="100"
+                [(ngModel)]="nomeFamilia"
+                placeholder="Ex.: Família Silva"
+                class="w-full h-12 rounded-xl pr-10"
+                [class.border-red-400]="submitted && !nomeFamilia.trim()" />
+              @if (nomeFamilia) {
+                <button
+                  type="button"
+                  (click)="resetNome()"
+                  aria-label="Limpar nome"
+                  class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer bg-transparent border-0 p-0">
+                  <span class="pi pi-times text-xs"></span>
+                </button>
+              }
+            </div>
+            @if (submitted && !nomeFamilia.trim()) {
+              <p class="text-red-500 text-xs font-medium m-0">O nome da família é obrigatório.</p>
+            }
+          </div>
+        </section>
+
+        <!-- Card: Convidar membros -->
+        <section class="lg:col-span-3 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-5">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center shrink-0">
+                <i class="pi pi-user-plus text-sm"></i>
+              </span>
+              <div>
+                <h2 class="section-title-npl m-0">Convidar membros</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Cada pessoa recebe o convite nas notificações</p>
+              </div>
+            </div>
+            <span class="badge-npl-amarelo shrink-0">
+              {{ convidados.length }} {{ convidados.length === 1 ? 'convidado' : 'convidados' }}
+            </span>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="nickname-convidado" class="text-sm font-semibold text-slate-700">Nickname</label>
+            <div class="flex items-stretch gap-3">
+              <div class="relative w-full">
+                <input
+                  id="nickname-convidado"
+                  type="text"
+                  pInputText
+                  [(ngModel)]="value"
+                  (keydown.enter)="adicionarNaListaConvidados(value)"
+                  placeholder="Escreva o nickname..."
+                  class="w-full h-12 rounded-xl pr-10" />
+                @if (value) {
+                  <button
+                    type="button"
+                    (click)="limparNomeConvidado()"
+                    aria-label="Limpar nickname"
+                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer bg-transparent border-0 p-0">
+                    <span class="pi pi-times text-xs"></span>
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                (click)="adicionarNaListaConvidados(value)"
+                aria-label="Adicionar convidado"
+                title="Adicionar convidado"
+                class="btn-npl-primary h-12 w-12 rounded-xl shrink-0 flex items-center justify-center cursor-pointer shadow-xs">
+                <app-icon name="plus" class="w-5 h-5 text-white" />
               </button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 min-h-15 max-h-40 justify-center items-center overflow-y-auto gap-2">
-              @if (convidados.length === 0) {
-                <p class="text-sm text-slate-400 col-span-1 sm:col-span-2 text-center">Nenhum convidado adicionado ainda.</p>
+            <div class="min-h-5">
+              @if (message) {
+                <p class="text-red-500 text-xs font-medium m-0">{{ message }}</p>
+              } @else {
+                <p class="text-xs text-slate-500 m-0">Digite o nickname e pressione Enter para adicionar.</p>
               }
-              @for (convidado of convidados; track convidado) {
-                <div class="flex items-center gap-3 px-4 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
-                  <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0">
-                    <span>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between">
+              <span class="text-sm font-semibold text-slate-700">Convidados adicionados</span>
+              @if (convidados.length > 0) {
+                <button
+                  type="button"
+                  (click)="limparConvidados()"
+                  class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0">
+                  Limpar lista
+                </button>
+              }
+            </div>
+
+            @if (convidados.length === 0) {
+              <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 px-4 flex flex-col items-center gap-2 text-center">
+                <i class="pi pi-users text-2xl text-slate-300"></i>
+                <p class="text-sm text-slate-500 m-0">Adicione pelo menos uma pessoa para criar a família.</p>
+              </div>
+            } @else {
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
+                @for (convidado of convidados; track convidado[0]) {
+                  <div class="flex items-center gap-3 px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
+                    <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
                       @if (convidado[1].fotoPerfil) {
                         <img class="h-8 w-8 rounded-full object-cover" [src]="convidado[1].fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
                       } @else {
                         <span class="pi pi-user text-xs"></span>
                       }
-                    </span>
-                  </div>
-                  <span class="text-slate-700 font-medium text-sm truncate">{{ convidado[0] }}</span>
-                  <div class="ml-auto">
-                    <button (click)="removerConvidado(convidado[0])" class="text-slate-400 hover:text-[#C24E4E] cursor-pointer">
+                    </div>
+                    <span class="text-slate-700 font-medium text-sm truncate">{{ convidado[0] }}</span>
+                    <button
+                      type="button"
+                      (click)="removerConvidado(convidado[0])"
+                      [attr.aria-label]="'Remover ' + convidado[0]"
+                      class="ml-auto text-slate-400 hover:text-[#C24E4E] cursor-pointer bg-transparent border-0 p-1">
                       <span class="pi pi-times text-xs"></span>
                     </button>
                   </div>
-                </div>
-              }
-            </div>
+                }
+              </div>
+            }
           </div>
-        </div>
+        </section>
       </div>
 
-      <p-button label="Criar Família" (click)="criarFamilia()"
-        styleClass="btn-npl-primary w-56 h-12 rounded-xl! font-bold text-base shadow-sm" />
+      <!-- Barra de ação -->
+      <div class="bg-white rounded-2xl px-5 py-4 shadow-sm border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <p class="text-xs text-slate-500 m-0 sm:max-w-md">
+          Você será o administrador da família e poderá adicionar ou remover membros depois.
+        </p>
+        <button
+          type="button"
+          (click)="criarFamilia()"
+          [disabled]="criando || fotoCarregando"
+          class="btn-npl-primary h-12 px-7 rounded-xl font-bold text-sm shadow-xs cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
+          <i class="pi text-sm" [ngClass]="criando ? 'pi-spin pi-spinner' : 'pi-check'"></i>
+          <span>{{ criando ? 'Criando...' : 'Criar família' }}</span>
+        </button>
+      </div>
     </div>
   </div>
 }
