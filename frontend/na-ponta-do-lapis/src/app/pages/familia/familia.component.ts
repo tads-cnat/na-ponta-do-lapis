@@ -22,6 +22,15 @@ import { IContas } from '../../model/IContas.models';
 import { Usuario } from '@models/IUsuario.models';
 import { AppMoedaPipe } from '../../shared/pipes/app-moeda.pipe';
 
+export interface ItemRankingGastos {
+  posicao: number;
+  username: string;
+  nome?: string;
+  fotoPerfil?: string;
+  totalGasto: number;
+  percentual: number;
+}
+
 @Component({
   selector: 'app-familia',
   imports: [Button, FormsModule, InputText, IconComponent, Card, PrimeNGModuleModule, CommonModule, AppMoedaPipe],
@@ -36,14 +45,33 @@ export class FamiliaComponent {
   router = inject(Router);
   familiaService = inject(FamiliaService);
   conviteService = inject(ConviteService);
+
   saldoTotal: number = 0;
+  saldoInicial: number = 0;
+  gastosDoMes: number = 0;
+  gastosMesAnterior: number = 0;
+  receitasDoMes: number = 0;
+  variacaoGastos: number | null = null;
+  variacaoSaldoInicial: number | null = null;
+  totalGastosFamilia: number = 0;
+  rankingGastos: ItemRankingGastos[] = [];
+  todasTransacoes: any[] = [];
+
+  readonly mesesNomes = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ];
+
+  get mesAtualNome(): string {
+    return this.mesesNomes[new Date().getMonth()];
+  }
+
   userLogado = StorageService.getUsuarioDecodificado();
   nomeFamilia: string = "";
   foto?: string = "";
   convidados: any[] = [];
   membros: Usuario[] = [];
-  contas:IContas[] = [];
-  rankingGastos: any[] = [];
+  contas: IContas[] = [];
   submitted: boolean = false;
   value: string = "";
   message: string = "";
@@ -52,12 +80,13 @@ export class FamiliaComponent {
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
   modalRemoverAberto: boolean = false;
-  modalPromoverAberto: boolean = false
+  modalPromoverAberto: boolean = false;
   transacoesDados: ITransacoes[] = [];
 
   ngOnInit() {
     this.carregarDadosFamilia();
   }
+
   private carregarDadosFamilia() {
     this.familiaService.buscarUsuariosPorNickname(this.userLogado?.sub || "").subscribe(user => {
       this.familiaId = (user as any).idFamilia || null;
@@ -65,16 +94,29 @@ export class FamiliaComponent {
       this.cdr.detectChanges();
 
       if (this.familiaId) {
+        this.familiaService.buscarFamiliaPorId(this.familiaId).subscribe({
+          next: (res: any) => {
+            if (res && res.nome) {
+              this.nomeFamilia = res.nome;
+              this.foto = res.fotoFamilia || "";
+              this.cdr.detectChanges();
+            }
+          }
+        });
+
         this.familiaService.buscarMembrosPorFamilia(this.familiaId).subscribe({
           next: (res: Usuario[]) => {
             this.membros = res;
+            this.atualizarCalculos();
             this.cdr.detectChanges();
           }
         });
 
         this.familiaService.buscarTransacoesPorFamilia(this.familiaId).subscribe({
           next: (res: any[]) => {
+            this.todasTransacoes = res;
             this.transacoesDados = res;
+            this.atualizarCalculos();
             this.cdr.detectChanges();
           },
           error: (erro: HttpErrorResponse) => {
@@ -83,11 +125,11 @@ export class FamiliaComponent {
         });
 
         this.familiaService.buscarContasPorFamilia(this.familiaId).subscribe({
-          next: (res:IContas[]) => {
+          next: (res: IContas[]) => {
             this.contas = res;
-            console.log(this.contas)
             this.saldoTotal = 0;
-            res.forEach(atual =>  this.saldoTotal += atual.saldo);
+            res.forEach(atual => this.saldoTotal += (Number(atual.saldo) || 0));
+            this.atualizarCalculos();
             this.cdr.detectChanges();
           },
           error: (erro: HttpErrorResponse) => {
@@ -96,6 +138,119 @@ export class FamiliaComponent {
         });
       }
     });
+  }
+
+  private ehDoMes(dataStr: string | undefined | null, ano: number, mesBase1: number): boolean {
+    if (!dataStr) return false;
+    const mesFormatado = String(mesBase1).padStart(2, '0');
+    const prefixo = `${ano}-${mesFormatado}`;
+    if (dataStr.startsWith(prefixo)) return true;
+    try {
+      const d = new Date(dataStr);
+      return !isNaN(d.getTime()) && d.getFullYear() === ano && (d.getMonth() + 1) === mesBase1;
+    } catch {
+      return false;
+    }
+  }
+
+  private atualizarCalculos(): void {
+    const hoje = new Date();
+    const anoAtual = hoje.getFullYear();
+    const mesAtual = hoje.getMonth() + 1;
+
+    const dataMesAnterior = new Date(anoAtual, hoje.getMonth() - 1, 1);
+    const anoAnterior = dataMesAnterior.getFullYear();
+    const mesAnterior = dataMesAnterior.getMonth() + 1;
+
+    const transacoes = this.todasTransacoes;
+
+    // 1. Gastos do Mês Atual (DESPESA no mês corrente)
+    this.gastosDoMes = transacoes
+      .filter(t => t.tipo === 'DESPESA' && this.ehDoMes(t.dataHora, anoAtual, mesAtual))
+      .reduce((sum, t) => sum + (Number(t.valor) || 0), 0);
+
+    // Gastos do Mês Anterior
+    this.gastosMesAnterior = transacoes
+      .filter(t => t.tipo === 'DESPESA' && this.ehDoMes(t.dataHora, anoAnterior, mesAnterior))
+      .reduce((sum, t) => sum + (Number(t.valor) || 0), 0);
+
+    if (this.gastosMesAnterior > 0) {
+      this.variacaoGastos = ((this.gastosDoMes - this.gastosMesAnterior) / this.gastosMesAnterior) * 100;
+    } else {
+      this.variacaoGastos = null;
+    }
+
+    // 2. Receitas do Mês Atual (RECEITA no mês corrente)
+    this.receitasDoMes = transacoes
+      .filter(t => t.tipo === 'RECEITA' && this.ehDoMes(t.dataHora, anoAtual, mesAtual))
+      .reduce((sum, t) => sum + (Number(t.valor) || 0), 0);
+
+    // 3. Saldo Inicial = Saldo Atual - (Receitas do Mês - Despesas do Mês)
+    this.saldoInicial = this.saldoTotal - this.receitasDoMes + this.gastosDoMes;
+
+    if (this.saldoInicial > 0) {
+      this.variacaoSaldoInicial = ((this.saldoTotal - this.saldoInicial) / this.saldoInicial) * 100;
+    } else {
+      this.variacaoSaldoInicial = null;
+    }
+
+    // 4. Ranking de Gastos por Membro
+    const mapaGastos = new Map<string, number>();
+    let totalGastoGeral = 0;
+
+    for (const t of transacoes) {
+      if (t.tipo === 'DESPESA') {
+        const valor = Number(t.valor) || 0;
+        totalGastoGeral += valor;
+        const chave = (t.membroUsername || t.membroNome || 'Outro').toLowerCase();
+        mapaGastos.set(chave, (mapaGastos.get(chave) || 0) + valor);
+      }
+    }
+    this.totalGastosFamilia = totalGastoGeral;
+
+    const listaRanking: ItemRankingGastos[] = [];
+    const chavesProcessadas = new Set<string>();
+
+    for (const m of this.membros) {
+      const chaveUsername = (m.username || '').toLowerCase();
+      const chaveNome = (m.nome || '').toLowerCase();
+      let gasto = mapaGastos.get(chaveUsername) || 0;
+      if (chaveNome && chaveNome !== chaveUsername && mapaGastos.has(chaveNome)) {
+        gasto += mapaGastos.get(chaveNome) || 0;
+      }
+      chavesProcessadas.add(chaveUsername);
+      if (chaveNome) chavesProcessadas.add(chaveNome);
+
+      listaRanking.push({
+        posicao: 0,
+        username: m.username,
+        nome: m.nome,
+        fotoPerfil: m.fotoPerfil,
+        totalGasto: gasto,
+        percentual: totalGastoGeral > 0 ? (gasto / totalGastoGeral) * 100 : 0
+      });
+    }
+
+    // Adiciona eventuais pessoas que têm transações registradas
+    for (const [chave, gasto] of mapaGastos.entries()) {
+      if (!chavesProcessadas.has(chave)) {
+        listaRanking.push({
+          posicao: 0,
+          username: chave,
+          nome: chave,
+          totalGasto: gasto,
+          percentual: totalGastoGeral > 0 ? (gasto / totalGastoGeral) * 100 : 0
+        });
+      }
+    }
+
+    listaRanking.sort((a, b) => b.totalGasto - a.totalGasto);
+    listaRanking.forEach((item, idx) => {
+      item.posicao = idx + 1;
+    });
+
+    this.rankingGastos = listaRanking;
+    this.cdr.detectChanges();
   }
   handleModalAdicionarAberto() {
     this.modalAdicionarAberto = !this.modalAdicionarAberto;
@@ -302,15 +457,26 @@ export class FamiliaComponent {
   resetNome(){
       this.nomeFamilia = "";
   }
-  buscarPorDescricao(descricao:string) :void {
+  buscarPorDescricao(descricao: string): void {
+    if (!descricao || descricao.trim() === '') {
+      this.transacoesDados = this.todasTransacoes;
+      this.cdr.detectChanges();
+      return;
+    }
     this.familiaService.buscarTransacoesFamiliaPorDescricao(this.familiaId!, descricao).subscribe({
       next: (res: ITransacoes[]) => {
-        this.transacoesDados = res
-        this.cdr.detectChanges()
+        this.transacoesDados = res;
+        this.cdr.detectChanges();
       },
-      error: (erro: HttpErrorResponse) => {
-        console.error(erro)
-        this.erroAoSalvar("Erro ao carregar transação", erro);
+      error: () => {
+        const termo = descricao.toLowerCase();
+        this.transacoesDados = this.todasTransacoes.filter(t =>
+          (t.descricao && t.descricao.toLowerCase().includes(termo)) ||
+          (t.categoria && String(t.categoria).toLowerCase().includes(termo)) ||
+          (t.membroUsername && t.membroUsername.toLowerCase().includes(termo)) ||
+          (t.membroNome && t.membroNome.toLowerCase().includes(termo))
+        );
+        this.cdr.detectChanges();
       }
     });
   }
