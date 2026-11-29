@@ -10,6 +10,7 @@ public interface AuthService {
 
 
     boolean hasUserWithEmail(String email);
+    boolean isUsernameAvailable(String username);
 
     public TokenResponseDTO login(LoginRequestDTO loginRequestDTO, HttpServletResponse response);
     GoogleAuthResponseDTO loginWithGoogle(String idToken, boolean termosAceitos);
@@ -18,6 +19,7 @@ public interface AuthService {
     boolean resetPasswordWithToken(String token, String newPassword);
     boolean verifyEmailToken(String token);
     void resendVerificationEmail(String email);
+    void changePendingVerificationEmail(String emailAtual, String senha, String novoEmail);
 
     public void logout();
 }

@@ -71,6 +71,15 @@ public class Usuario implements UserDetails {
     @Column(name = "email_verificacao_expira_em")
     private Instant emailVerificacaoExpiraEm;
 
+    @Column(name = "email_pendente", length = 254)
+    private String emailPendente;
+
+    @Column(name = "email_pendente_token_hash", length = 64)
+    private String emailPendenteTokenHash;
+
+    @Column(name = "email_pendente_expira_em")
+    private Instant emailPendenteExpiraEm;
+
     @Column(name = "telefone", nullable = true, length = 20)
     private String telefone;
 
@@ -331,6 +340,30 @@ public class Usuario implements UserDetails {
 
     public void setEmailVerificacaoExpiraEm(Instant emailVerificacaoExpiraEm) {
         this.emailVerificacaoExpiraEm = emailVerificacaoExpiraEm;
+    }
+
+    public String getEmailPendente() {
+        return emailPendente;
+    }
+
+    public void setEmailPendente(String emailPendente) {
+        this.emailPendente = emailPendente;
+    }
+
+    public String getEmailPendenteTokenHash() {
+        return emailPendenteTokenHash;
+    }
+
+    public void setEmailPendenteTokenHash(String emailPendenteTokenHash) {
+        this.emailPendenteTokenHash = emailPendenteTokenHash;
+    }
+
+    public Instant getEmailPendenteExpiraEm() {
+        return emailPendenteExpiraEm;
+    }
+
+    public void setEmailPendenteExpiraEm(Instant emailPendenteExpiraEm) {
+        this.emailPendenteExpiraEm = emailPendenteExpiraEm;
     }
 
     public String getFotoPerfil() {

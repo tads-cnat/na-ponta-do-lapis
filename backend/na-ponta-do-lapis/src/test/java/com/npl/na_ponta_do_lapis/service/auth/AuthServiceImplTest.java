@@ -201,5 +201,64 @@ class AuthServiceImplTest {
         assertThat(ok).isFalse();
         verify(usuarioRepository, never()).save(any());
     }
+
+    @Test
+    @DisplayName("Deve atualizar o e-mail de conta ainda não verificada mediante senha válida")
+    void deveAtualizarEmailPendenteComSenhaValida() {
+        Usuario usuario = new Usuario();
+        usuario.setId(55L);
+        usuario.setNome("João Silva");
+        usuario.setUsername("joaosilva");
+        usuario.setEmail("joao@gmal.com");
+        usuario.setSenha("hash-senha");
+        usuario.setEmailVerificado(false);
+
+        when(usuarioRepository.findByEmailIgnoreCase("joao@gmal.com")).thenReturn(Optional.of(usuario));
+        when(passwordEncoder.matches("senha123", "hash-senha")).thenReturn(true);
+        when(usuarioRepository.findByEmailIgnoreCase("joao@gmail.com")).thenReturn(Optional.empty());
+        when(usuarioRepository.save(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        authService.changePendingVerificationEmail("joao@gmal.com", "senha123", "joao@gmail.com");
+
+        assertThat(usuario.getEmail()).isEqualTo("joao@gmail.com");
+        verify(usuarioRepository).save(usuario);
+    }
+
+    @Test
+    @DisplayName("Não deve atualizar e-mail de conta já verificada")
+    void naoDeveAtualizarEmailDeContaJaVerificada() {
+        Usuario usuario = new Usuario();
+        usuario.setEmail("joao@gmail.com");
+        usuario.setSenha("hash-senha");
+        usuario.setEmailVerificado(true);
+
+        when(usuarioRepository.findByEmailIgnoreCase("joao@gmail.com")).thenReturn(Optional.of(usuario));
+
+        assertThatThrownBy(() -> authService.changePendingVerificationEmail("joao@gmail.com", "senha123", "outro@gmail.com"))
+                .isInstanceOf(org.springframework.security.authentication.BadCredentialsException.class);
+
+        verify(usuarioRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Não deve atualizar e-mail pendente para um endereço já cadastrado")
+    void naoDeveAtualizarEmailPendenteParaEmailJaExistente() {
+        Usuario pendente = new Usuario();
+        pendente.setEmail("joao@gmal.com");
+        pendente.setSenha("hash-senha");
+        pendente.setEmailVerificado(false);
+
+        Usuario existente = new Usuario();
+        existente.setEmail("joao@gmail.com");
+
+        when(usuarioRepository.findByEmailIgnoreCase("joao@gmal.com")).thenReturn(Optional.of(pendente));
+        when(passwordEncoder.matches("senha123", "hash-senha")).thenReturn(true);
+        when(usuarioRepository.findByEmailIgnoreCase("joao@gmail.com")).thenReturn(Optional.of(existente));
+
+        assertThatThrownBy(() -> authService.changePendingVerificationEmail("joao@gmal.com", "senha123", "joao@gmail.com"))
+                .isInstanceOf(EmailJaCadastradoException.class);
+
+        verify(usuarioRepository, never()).save(any());
+    }
 }
 

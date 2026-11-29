@@ -456,7 +456,7 @@ public class AuthServiceImpl implements AuthService{
         String tokenHash = sha256Hex(token.strip());
         Optional<Usuario> usuarioOptional = usuarioRepository.findByEmailVerificacaoTokenHash(tokenHash);
         if (usuarioOptional.isEmpty()) {
-            return false;
+            return confirmarAlteracaoEmailPendente(tokenHash);
         }
 
         Usuario usuario = usuarioOptional.get();
@@ -476,6 +476,49 @@ public class AuthServiceImpl implements AuthService{
             adminBootstrapService.promoverSeElegivel(usuario);
         }
         authRateLimitService.resetEmailSend("verify-email", usuario.getEmail());
+        return true;
+    }
+
+    private boolean confirmarAlteracaoEmailPendente(String tokenHash) {
+        Optional<Usuario> pendenteOpt = usuarioRepository.findByEmailPendenteTokenHash(tokenHash);
+        if (pendenteOpt.isEmpty()) {
+            return false;
+        }
+
+        Usuario usuario = pendenteOpt.get();
+        Instant expiraEm = usuario.getEmailPendenteExpiraEm();
+        String novoEmail = usuario.getEmailPendente() == null ? "" : usuario.getEmailPendente().strip();
+        if (novoEmail.isBlank() || expiraEm == null || !expiraEm.isAfter(Instant.now())) {
+            usuario.setEmailPendente(null);
+            usuario.setEmailPendenteTokenHash(null);
+            usuario.setEmailPendenteExpiraEm(null);
+            usuarioRepository.save(usuario);
+            return false;
+        }
+
+        boolean jaEmUso = usuarioRepository.findByEmailIgnoreCase(novoEmail)
+                .filter(existente -> !existente.getId().equals(usuario.getId()))
+                .isPresent();
+        if (jaEmUso) {
+            usuario.setEmailPendente(null);
+            usuario.setEmailPendenteTokenHash(null);
+            usuario.setEmailPendenteExpiraEm(null);
+            usuarioRepository.save(usuario);
+            return false;
+        }
+
+        String emailAnterior = usuario.getEmail();
+        usuario.setEmail(novoEmail);
+        usuario.setEmailVerificado(true);
+        usuario.setEmailPendente(null);
+        usuario.setEmailPendenteTokenHash(null);
+        usuario.setEmailPendenteExpiraEm(null);
+        usuarioRepository.save(usuario);
+
+        if (usuarioAuthCacheService != null) {
+            usuarioAuthCacheService.evict(emailAnterior, usuario.getUsername(), novoEmail, usuario.getUsername());
+        }
+        authRateLimitService.resetEmailSend("change-email", novoEmail);
         return true;
     }
 
@@ -516,6 +559,62 @@ public class AuthServiceImpl implements AuthService{
         emailSenderService.sendEmailVerificationEmail(usuario.getEmail(), resolverNomeExibicao(usuario), verificationLink);
     }
 
+    @Override
+    @Transactional
+    public void changePendingVerificationEmail(String emailAtual, String senha, String novoEmail) {
+        String atualNormalizado = emailAtual == null ? "" : emailAtual.strip();
+        String novoNormalizado = novoEmail == null ? "" : novoEmail.strip();
+
+        if (atualNormalizado.isBlank() || novoNormalizado.isBlank() || senha == null || senha.isBlank()) {
+            throw new IllegalArgumentException("Preencha o e-mail atual, a senha e o novo e-mail.");
+        }
+
+        Usuario usuario = usuarioRepository.findByEmailIgnoreCase(atualNormalizado)
+                .filter(u -> !u.isEmailVerificado())
+                .filter(u -> passwordEncoder.matches(senha, u.getPassword()))
+                .orElseThrow(() -> new org.springframework.security.authentication.BadCredentialsException(
+                        "Não foi possível atualizar o e-mail. Verifique os dados informados."));
+
+        if (novoNormalizado.equalsIgnoreCase(usuario.getEmail())) {
+            throw new IllegalArgumentException("Informe um e-mail diferente do atual.");
+        }
+
+        if (usuarioRepository.findByEmailIgnoreCase(novoNormalizado).isPresent()) {
+            throw new EmailJaCadastradoException("Este e-mail já está cadastrado.");
+        }
+
+        boolean requerConfirmacao = emailSenderService != null && emailSenderService.isEnabled();
+        if (requerConfirmacao) {
+            long backoffSegundos = authRateLimitService.tryConsumeEmailSend("verify-email", novoNormalizado);
+            if (backoffSegundos > 0) {
+                throw new IllegalStateException("Aguarde " + backoffSegundos + "s antes de enviar um novo link para este e-mail.");
+            }
+        }
+
+        String emailAnterior = usuario.getEmail();
+        usuario.setEmail(novoNormalizado);
+
+        String rawToken = null;
+        if (requerConfirmacao) {
+            rawToken = gerarTokenAleatorio();
+            usuario.setEmailVerificacaoTokenHash(sha256Hex(rawToken));
+            usuario.setEmailVerificacaoExpiraEm(Instant.now().plus(EMAIL_VERIFICATION_TOKEN_DURATION));
+        }
+
+        usuarioRepository.save(usuario);
+        authRateLimitService.resetEmailSend("verify-email", emailAnterior);
+
+        if (requerConfirmacao && rawToken != null) {
+            String verificationLink = resolverBaseUrl() + "/confirmar-email?token="
+                    + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
+            emailSenderService.sendEmailVerificationEmail(
+                    usuario.getEmail(),
+                    resolverNomeExibicao(usuario),
+                    verificationLink
+            );
+        }
+    }
+
     private String gerarTokenAleatorio() {
         byte[] randomBytes = new byte[32];
         SECURE_RANDOM.nextBytes(randomBytes);
@@ -542,6 +641,14 @@ public class AuthServiceImpl implements AuthService{
         } catch (NoSuchAlgorithmException e) {
             throw new IllegalStateException("Algoritmo SHA-256 indisponível.", e);
         }
+    }
+
+    @Override
+    public boolean isUsernameAvailable(String username) {
+        if (username == null || username.isBlank()) {
+            return false;
+        }
+        return !usuarioRepository.existsByUsernameIgnoreCase(username.strip());
     }
 
     @Override

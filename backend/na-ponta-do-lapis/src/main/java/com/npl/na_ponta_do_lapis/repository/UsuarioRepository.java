@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -27,6 +28,10 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     Optional<Usuario> findByRecuperacaoTokenHash(String recuperacaoTokenHash);
 
     Optional<Usuario> findByEmailVerificacaoTokenHash(String emailVerificacaoTokenHash);
+
+    Optional<Usuario> findByEmailPendenteTokenHash(String emailPendenteTokenHash);
+
+    Optional<Usuario> findByEmailPendenteIgnoreCase(String emailPendente);
 
     boolean existsByUsernameIgnoreCase(String username);
 
@@ -59,6 +64,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
 
     @Query("SELECT u FROM Usuario u WHERE u.ativo IS NULL OR u.ativo = true")
     List<Usuario> listarAtivos();
+
+    @Query("SELECT u FROM Usuario u WHERE u.emailVerificado = false AND u.ultimoAcessoEm IS NULL AND COALESCE(u.criadoEm, u.termosAceitosEm) < :limiteCriacao AND (u.emailVerificacaoExpiraEm IS NULL OR u.emailVerificacaoExpiraEm < :agora)")
+    List<Usuario> listarNaoVerificadosExpirados(
+            @Param("limiteCriacao") LocalDateTime limiteCriacao,
+            @Param("agora") Instant agora);
 
     @Modifying
     @Query("UPDATE Usuario u SET u.ultimoAcessoEm = :agora WHERE u.id = :id")
