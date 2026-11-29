@@ -59,6 +59,11 @@ p-toggleswitch.p-toggleswitch .p-toggleswitch-handle {
   margin-block-start: -0.5rem;
 }
 
+html,
+body {
+  scrollbar-gutter: stable;
+}
+
 html.app-dark {
   color-scheme: dark;
   --npl-dark-background: #141318;
