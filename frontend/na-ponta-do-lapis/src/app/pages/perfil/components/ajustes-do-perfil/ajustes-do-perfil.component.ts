@@ -285,6 +285,20 @@ export class AjustesPerfilComponent implements OnInit {
     });
   }
 
+  private atualizarStatusCampoUsername(
+    status: 'idle' | 'checking' | 'available' | 'unavailable' | 'invalid',
+    feedback: string
+  ): void {
+    this.usernameStatus = status;
+    this.usernameFeedback = feedback;
+    const campo = this.camposDetalhes.find((c) => c.key === 'username');
+    if (campo) {
+      campo.statusTipo = status;
+      campo.statusMensagem = feedback;
+    }
+    this.cdr.detectChanges();
+  }
+
   private configurarVerificacaoUsername(): void {
     const control = this.perfilForm.get('username');
     if (!control) return;
@@ -297,33 +311,26 @@ export class AjustesPerfilComponent implements OnInit {
           const limpo = typeof valor === 'string' ? valor.trim() : '';
           const atual = (this.usuarioLogado?.username || '').trim();
           if (!this.editandoDados || !limpo || limpo.toLowerCase() === atual.toLowerCase()) {
-            this.usernameStatus = 'idle';
-            this.usernameFeedback = '';
-            this.cdr.detectChanges();
+            this.atualizarStatusCampoUsername('idle', '');
             return of(null);
           }
           if (limpo.length < 4) {
-            this.usernameStatus = 'invalid';
-            this.usernameFeedback = 'Use pelo menos 4 caracteres.';
-            this.cdr.detectChanges();
+            this.atualizarStatusCampoUsername('invalid', 'Use pelo menos 4 caracteres.');
             return of(null);
           }
           if (limpo.length > 30) {
-            this.usernameStatus = 'invalid';
-            this.usernameFeedback = 'Use no máximo 30 caracteres.';
-            this.cdr.detectChanges();
+            this.atualizarStatusCampoUsername('invalid', 'Use no máximo 30 caracteres.');
             return of(null);
           }
           if (!/^[a-zA-Z0-9._-]+$/.test(limpo)) {
-            this.usernameStatus = 'invalid';
-            this.usernameFeedback = 'Use apenas letras, números, ponto (.), underline (_) ou hífen (-), sem espaços.';
-            this.cdr.detectChanges();
+            this.atualizarStatusCampoUsername(
+              'invalid',
+              'Use apenas letras, números, ponto (.), underline (_) ou hífen (-), sem espaços.'
+            );
             return of(null);
           }
 
-          this.usernameStatus = 'checking';
-          this.usernameFeedback = 'Verificando disponibilidade...';
-          this.cdr.detectChanges();
+          this.atualizarStatusCampoUsername('checking', 'Verificando disponibilidade...');
           return this.authService.checkUsername(limpo).pipe(catchError(() => of(null)));
         }),
         takeUntilDestroyed(this.destroyRef)
@@ -331,16 +338,12 @@ export class AjustesPerfilComponent implements OnInit {
       .subscribe((res) => {
         if (!res) return;
         if (!res.valido) {
-          this.usernameStatus = 'invalid';
-          this.usernameFeedback = res.mensagem;
+          this.atualizarStatusCampoUsername('invalid', res.mensagem);
         } else if (res.disponivel) {
-          this.usernameStatus = 'available';
-          this.usernameFeedback = res.mensagem;
+          this.atualizarStatusCampoUsername('available', res.mensagem);
         } else {
-          this.usernameStatus = 'unavailable';
-          this.usernameFeedback = res.mensagem;
+          this.atualizarStatusCampoUsername('unavailable', res.mensagem);
         }
-        this.cdr.detectChanges();
       });
   }
 

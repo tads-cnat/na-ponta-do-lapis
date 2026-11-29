@@ -59,6 +59,22 @@
         </div>
       </ng-template>
 
+      <span *ngIf="campo.statusTipo && campo.statusTipo !== 'idle' && campo.statusMensagem"
+            class="flex items-center gap-1.5 text-xs font-semibold mt-0.5 leading-4"
+            [ngClass]="{
+              'text-slate-500': campo.statusTipo === 'checking',
+              'text-emerald-700': campo.statusTipo === 'available',
+              'text-[#C24E4E]': campo.statusTipo === 'unavailable' || campo.statusTipo === 'invalid'
+            }">
+        <i class="pi text-[11px]"
+           [ngClass]="{
+             'pi-spin pi-spinner': campo.statusTipo === 'checking',
+             'pi-check-circle': campo.statusTipo === 'available',
+             'pi-times-circle': campo.statusTipo === 'unavailable' || campo.statusTipo === 'invalid'
+           }"></i>
+        <span>{{ campo.statusMensagem }}</span>
+      </span>
+
       <span *ngIf="campo.helperText" class="text-[11px] text-slate-400 mt-0.5">
         {{ campo.helperText }}
       </span>
