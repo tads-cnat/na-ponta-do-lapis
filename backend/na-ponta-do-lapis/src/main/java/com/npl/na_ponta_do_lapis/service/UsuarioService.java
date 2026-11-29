@@ -174,6 +174,12 @@ public class UsuarioService {
 
         if (dto.moedaPadrao() != null) {
             usuario.setMoedaPadrao(dto.moedaPadrao());
+            if (entityManager != null) {
+                entityManager.createQuery("UPDATE ContaFinanceira c SET c.moeda = :moeda WHERE c.usuario.id = :uid")
+                        .setParameter("moeda", dto.moedaPadrao())
+                        .setParameter("uid", usuario.getId())
+                        .executeUpdate();
+            }
         }
 
         if (dto.onboardingConcluido() != null) {

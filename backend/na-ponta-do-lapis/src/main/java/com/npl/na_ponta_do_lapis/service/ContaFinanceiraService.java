@@ -40,6 +40,7 @@ public class ContaFinanceiraService {
         String email = JwtAuthFilter.getEmailUsuarioLogado();
         Usuario usuario = usuarioService.buscarUsuarioPorEmail(email);
         ContaFinanceira novaConta = contaDTO.toEntity(usuario);
+        novaConta.setMoeda(usuario.getMoedaPadrao());
         try {
             contaFinanceiraRepository.save(novaConta);  
         }
@@ -68,7 +69,11 @@ public class ContaFinanceiraService {
         conta.setNome(contaDTO.nome());
         conta.setSaldo(contaDTO.saldo());
         conta.setCor(contaDTO.cor());
-        conta.setMoeda(contaDTO.moeda());
+        if (conta.getUsuario() != null) {
+            conta.setMoeda(conta.getUsuario().getMoedaPadrao());
+        } else if (contaDTO.moeda() != null) {
+            conta.setMoeda(contaDTO.moeda());
+        }
         if (contaDTO.tipoConta() != null) {
             conta.setTipoConta(contaDTO.tipoConta());
         }
@@ -103,7 +108,9 @@ public class ContaFinanceiraService {
         contaPatchDTO.nome().ifPresent(conta::setNome);
         contaPatchDTO.saldo().ifPresent(conta::setSaldo);
         contaPatchDTO.cor().ifPresent(conta::setCor);
-        contaPatchDTO.moeda().ifPresent(conta::setMoeda);
+        if (conta.getUsuario() != null) {
+            conta.setMoeda(conta.getUsuario().getMoedaPadrao());
+        }
 
         try {
             contaFinanceiraRepository.save(conta);
