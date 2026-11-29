@@ -638,4 +638,32 @@
     </ng-template>
   </p-dialog>
 
+  <!-- ================= MODAL DE CONFIRMAÇÃO PADRONIZADO ================= -->
+  <p-dialog
+    [header]="confirmacaoModal?.titulo || 'Confirmar ação'"
+    [visible]="!!confirmacaoModal"
+    (visibleChange)="!$event && fecharConfirmacaoModal()"
+    [modal]="true"
+    [dismissableMask]="true"
+    [breakpoints]="{ '640px': '95vw' }"
+    [style]="{ width: '24rem', maxWidth: '95vw' }">
+    <div class="flex items-start gap-3 py-1">
+      <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+        <i class="pi pi-exclamation-triangle text-base"></i>
+      </div>
+      <p class="text-sm text-slate-600 m-0 leading-relaxed">
+        {{ confirmacaoModal?.mensagem }}
+      </p>
+    </div>
+
+    <ng-template pTemplate="footer">
+      <div class="flex items-center justify-end gap-2 w-full">
+        <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+          styleClass="rounded-xl! text-xs px-4" (onClick)="fecharConfirmacaoModal()"></p-button>
+        <p-button [label]="confirmacaoModal?.labelConfirmar || 'Confirmar'" severity="danger" icon="pi pi-trash" size="small"
+          styleClass="rounded-xl! text-xs px-4" (onClick)="executarConfirmacaoModal()"></p-button>
+      </div>
+    </ng-template>
+  </p-dialog>
+
 </div>

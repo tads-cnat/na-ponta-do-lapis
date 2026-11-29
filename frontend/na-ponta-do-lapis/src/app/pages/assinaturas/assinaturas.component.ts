@@ -39,32 +39,44 @@ import {
             Acompanhe seus gastos fixos recorrentes e o andamento das suas compras parceladas em um só lugar.
           </p>
         </div>
-        <button
-          type="button"
-          (click)="abrirNova()"
-          class="btn-npl-primary text-white font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 border-0 cursor-pointer shrink-0">
-          <i class="pi pi-plus"></i>
-          <span>Nova Assinatura</span>
-        </button>
+        @if (abaAtiva() === 'assinaturas') {
+          <button
+            type="button"
+            (click)="abrirNova()"
+            class="btn-npl-primary text-white font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 border-0 cursor-pointer shrink-0">
+            <i class="pi pi-plus"></i>
+            <span>Nova Assinatura</span>
+          </button>
+        } @else {
+          <button
+            type="button"
+            (click)="clicarNovoParcelamento()"
+            class="btn-npl-primary text-white font-semibold text-sm px-4 py-2.5 rounded-xl flex items-center justify-center gap-2 border-0 cursor-pointer shrink-0">
+            <i class="pi pi-plus"></i>
+            <span>Novo Parcelamento</span>
+          </button>
+        }
       </div>
 
       <!-- Abas internas: Assinaturas vs Parcelamentos -->
-      <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div class="flex flex-wrap sm:inline-flex w-full sm:w-fit items-center gap-1.5 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200/60">
         <button
           type="button"
           (click)="abaAtiva.set('assinaturas')"
           [class]="abaAtiva() === 'assinaturas'
-            ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer transition-colors'
-            : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50'">
-          Assinaturas / Recorrentes ({{ resumo()?.ativas ?? 0 }})
+            ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap text-xs sm:text-sm'
+            : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap text-xs sm:text-sm'">
+          <i class="pi pi-sync text-sm" [ngClass]="abaAtiva() === 'assinaturas' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+          <span>Assinaturas / Recorrentes ({{ resumo()?.ativas ?? 0 }})</span>
         </button>
         <button
           type="button"
           (click)="abaAtiva.set('parcelamentos')"
           [class]="abaAtiva() === 'parcelamentos'
-            ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer transition-colors'
-            : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50'">
-          Parcelamentos em aberto ({{ parcelamentos().length }})
+            ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap text-xs sm:text-sm'
+            : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap text-xs sm:text-sm'">
+          <i class="pi pi-credit-card text-sm" [ngClass]="abaAtiva() === 'parcelamentos' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+          <span>Parcelamentos em aberto ({{ parcelamentos().length }})</span>
         </button>
       </div>
       }
@@ -278,6 +290,21 @@ import {
           </div>
         </div>
 
+        @if (embutido) {
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <span class="text-xs font-semibold text-slate-500">
+              {{ parcelamentos().length === 0 ? 'Nenhuma compra parcelada ativa' : parcelamentos().length + ' compra(s) parcelada(s) em aberto' }}
+            </span>
+            <button
+              type="button"
+              (click)="clicarNovoParcelamento()"
+              class="btn-npl-primary text-white font-semibold text-xs sm:text-sm px-3.5 py-2 rounded-xl flex items-center gap-1.5 border-0 cursor-pointer shrink-0">
+              <i class="pi pi-plus text-xs"></i>
+              <span>Novo Parcelamento</span>
+            </button>
+          </div>
+        }
+
         @if (carregandoParcelamentos()) {
           <div class="bg-white rounded-2xl border border-slate-200/80 p-10 flex justify-center">
             <p-progressSpinner styleClass="w-10 h-10" />
@@ -289,13 +316,22 @@ import {
             <p class="text-sm text-slate-500 mt-1 mb-4">
               Quando você registrar uma compra parcelada em Transações, ela aparecerá aqui com o progresso de pagamento.
             </p>
-            <button
-              type="button"
-              (click)="clicarIrParaLancamentos()"
-              class="btn-npl-primary text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2 border-0 cursor-pointer">
-              <i class="pi pi-list text-xs"></i>
-              Ir para Lançamentos
-            </button>
+            <div class="flex items-center justify-center gap-2 flex-wrap">
+              <button
+                type="button"
+                (click)="clicarNovoParcelamento()"
+                class="btn-npl-primary text-white font-semibold text-xs sm:text-sm px-4 py-2 rounded-xl inline-flex items-center gap-2 border-0 cursor-pointer">
+                <i class="pi pi-plus text-xs"></i>
+                Novo Parcelamento
+              </button>
+              <button
+                type="button"
+                (click)="clicarIrParaLancamentos()"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 inline-flex items-center gap-2 cursor-pointer">
+                <i class="pi pi-list text-xs"></i>
+                Ir para Lançamentos
+              </button>
+            </div>
           </div>
         } @else {
           <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -508,6 +544,7 @@ export class AssinaturasComponent implements OnInit {
   @Output() verParcelas = new EventEmitter<ParcelamentoResumo>();
   @Output() verTransacoesParcelamento = new EventEmitter<ParcelamentoResumo>();
   @Output() irParaLancamentos = new EventEmitter<void>();
+  @Output() novoParcelamento = new EventEmitter<void>();
 
   abaAtiva = signal<'assinaturas' | 'parcelamentos'>('assinaturas');
   resumo = signal<AssinaturasResumo | null>(null);
@@ -747,6 +784,14 @@ export class AssinaturasComponent implements OnInit {
       },
       error: () => this.messageService.add({ severity: 'error', summary: 'Erro ao excluir assinatura' }),
     });
+  }
+
+  clicarNovoParcelamento(): void {
+    if (this.embutido) {
+      this.novoParcelamento.emit();
+    } else {
+      this.router.navigate(['/app/transacoes'], { queryParams: { openDialog: 'parcelamento' } });
+    }
   }
 
   labelFrequencia(freq: FrequenciaRecorrencia): string {

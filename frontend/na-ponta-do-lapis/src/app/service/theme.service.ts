@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, signal } from '@angular/core';
+import { StorageService } from '../auth/service/storage.service';
 
 export type TemaApp = 'claro' | 'escuro';
 
@@ -62,6 +63,10 @@ export class ThemeService {
     effect(() => {
       document.documentElement.classList.toggle(CLASSE_ESCURO, this.escuro());
     });
+
+    StorageService.sessaoAlterada$.subscribe(() => {
+      this.preferencia.set(this.lerPreferencia());
+    });
   }
 
   alternar(): void {
@@ -71,7 +76,7 @@ export class ThemeService {
   definir(tema: TemaApp): void {
     this.preferencia.set(tema);
     try {
-      localStorage.setItem(CHAVE_STORAGE, tema);
+      localStorage.setItem(this.obterChaveStorage(), tema);
     } catch {
       /* storage indisponível (modo privado, etc.): mantém só em memória */
     }
@@ -87,9 +92,18 @@ export class ThemeService {
     this.areasInternasAtivas.update((n) => Math.max(0, n - 1));
   }
 
+  private obterChaveStorage(): string {
+    const id = StorageService.getIdentificadorUsuario();
+    return id ? `${CHAVE_STORAGE}:${id}` : CHAVE_STORAGE;
+  }
+
   private lerPreferencia(): TemaApp {
     try {
-      return localStorage.getItem(CHAVE_STORAGE) === 'escuro' ? 'escuro' : 'claro';
+      const id = StorageService.getIdentificadorUsuario();
+      if (!id) {
+        return localStorage.getItem(CHAVE_STORAGE) === 'escuro' ? 'escuro' : 'claro';
+      }
+      return localStorage.getItem(`${CHAVE_STORAGE}:${id}`) === 'escuro' ? 'escuro' : 'claro';
     } catch {
       return 'claro';
     }

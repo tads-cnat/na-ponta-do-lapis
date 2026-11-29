@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { StorageService } from '../../auth/service/storage.service';
 
 export interface MensagemConsultor {
   role: 'user' | 'assistant';
@@ -46,24 +47,67 @@ export class ConsultorService {
 
   readonly aberto = signal(false);
   readonly perguntaPendente = signal<string | null>(null);
+  readonly avisoBoasVindas = signal<string | null>(null);
   readonly exibirBotaoFlutuante = signal<boolean>(this.carregarPreferenciaBotao());
+  private avisoTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    StorageService.sessaoAlterada$.subscribe(() => {
+      this.aberto.set(false);
+      this.perguntaPendente.set(null);
+      this.dispensarAviso();
+      this.exibirBotaoFlutuante.set(this.carregarPreferenciaBotao());
+    });
+  }
+
+  notificarIaAtivada(
+    mensagem = 'Tudo pronto! Agora podemos conversar por aqui e você já pode importar faturas em PDF com IA.'
+  ): void {
+    if (!this.exibirBotaoFlutuante()) {
+      this.definirExibirBotaoFlutuante(true);
+    }
+    this.dispensarAviso();
+    this.avisoBoasVindas.set(mensagem);
+    this.avisoTimer = setTimeout(() => {
+      this.avisoBoasVindas.set(null);
+      this.avisoTimer = null;
+    }, 12000);
+  }
+
+  dispensarAviso(): void {
+    if (this.avisoTimer !== null) {
+      clearTimeout(this.avisoTimer);
+      this.avisoTimer = null;
+    }
+    this.avisoBoasVindas.set(null);
+  }
 
   definirExibirBotaoFlutuante(visivel: boolean): void {
     this.exibirBotaoFlutuante.set(visivel);
+    const chave = this.obterChavePreferenciaBotao();
+    if (!chave) return;
     try {
-      localStorage.setItem(BOTAO_VISIVEL_KEY, String(visivel));
+      localStorage.setItem(chave, String(visivel));
     } catch {}
   }
 
+  private obterChavePreferenciaBotao(): string | null {
+    const id = StorageService.getIdentificadorUsuario();
+    return id ? `${BOTAO_VISIVEL_KEY}:${id}` : null;
+  }
+
   private carregarPreferenciaBotao(): boolean {
+    const chave = this.obterChavePreferenciaBotao();
+    if (!chave) return true;
     try {
-      const salvo = localStorage.getItem(BOTAO_VISIVEL_KEY);
+      const salvo = localStorage.getItem(chave);
       if (salvo === 'false') return false;
     } catch {}
     return true;
   }
 
   abrir(): void {
+    this.dispensarAviso();
     this.aberto.set(true);
   }
 

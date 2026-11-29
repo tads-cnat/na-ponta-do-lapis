@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { BehaviorSubject, Observable } from 'rxjs';
+import { StorageService } from '../../auth/service/storage.service';
 import { Usuario } from '../../model/IUsuario.models';
 
 export type CodigoMoeda = 'BRL' | 'USD' | 'EUR';
@@ -26,9 +27,21 @@ export class PreferenciaMoedaService {
   private readonly moedaSubject = new BehaviorSubject<string>(this.recuperarMoedaInicial());
   public readonly moeda$ = this.moedaSubject.asObservable();
 
+  constructor() {
+    StorageService.sessaoAlterada$.subscribe(() => {
+      this.moedaSubject.next(this.recuperarMoedaInicial());
+    });
+  }
+
+  private obterChaveStorage(): string | null {
+    const id = StorageService.getIdentificadorUsuario();
+    return id ? `${PreferenciaMoedaService.STORAGE_KEY}:${id}` : null;
+  }
+
   private recuperarMoedaInicial(): string {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const salva = localStorage.getItem(PreferenciaMoedaService.STORAGE_KEY);
+    const chave = this.obterChaveStorage();
+    if (chave && typeof window !== 'undefined' && window.localStorage) {
+      const salva = localStorage.getItem(chave);
       if (salva && (salva === 'BRL' || salva === 'USD' || salva === 'EUR')) {
         return salva;
       }
@@ -73,8 +86,9 @@ export class PreferenciaMoedaService {
   public definirMoedaPadrao(moeda: string): void {
     const limpa = (moeda || 'BRL').toUpperCase();
     this.moedaSubject.next(limpa);
-    if (typeof window !== 'undefined' && window.localStorage) {
-      localStorage.setItem(PreferenciaMoedaService.STORAGE_KEY, limpa);
+    const chave = this.obterChaveStorage();
+    if (chave && typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(chave, limpa);
     }
   }
 

@@ -8,8 +8,8 @@
       <button type="button"
               (click)="abaAtiva = 'dados'"
               [class]="abaAtiva === 'dados' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-user text-sm" [ngClass]="abaAtiva === 'dados' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Ajustes do Perfil</span>
       </button>
@@ -18,8 +18,8 @@
       <button type="button"
               (click)="abaAtiva = 'conquistas'"
               [class]="abaAtiva === 'conquistas' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-trophy text-sm" [ngClass]="abaAtiva === 'conquistas' ? 'text-[#EEC046]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Conquistas & Nível</span>
       </button>
@@ -28,8 +28,8 @@
       <button type="button"
               (click)="abaAtiva = 'open-finance'"
               [class]="abaAtiva === 'open-finance' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-building-columns text-sm" [ngClass]="abaAtiva === 'open-finance' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">Open Finance</span>
       </button>
@@ -38,8 +38,8 @@
       <button type="button"
               (click)="abaAtiva = 'ia'"
               [class]="abaAtiva === 'ia' 
-                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap' 
-                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-semibold shadow-xs border-0 border-b-2 border-[#EEC046] transition-colors cursor-pointer whitespace-nowrap' 
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 border-b-2 border-transparent text-slate-500 font-semibold hover:text-slate-800 transition-colors cursor-pointer whitespace-nowrap'">
         <i class="pi pi-sparkles text-sm" [ngClass]="abaAtiva === 'ia' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
         <span class="text-xs sm:text-sm">IA</span>
       </button>
@@ -90,11 +90,18 @@
         </div>
 
         <!-- MODO DE LEITURA (Padrão limpo, sem expor inputs abertos) -->
-        <div *ngIf="!editandoDados" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div *ngIf="!editandoDados" class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
           <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 flex flex-col gap-1">
             <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Nome Completo</span>
             <span class="text-sm font-bold text-slate-900 truncate" title="{{ usuarioLogado?.nome }}">
               {{ usuarioLogado?.nome || 'Não informado' }}
+            </span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50/70 border border-slate-100 flex flex-col gap-1">
+            <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider">Nome de Usuário</span>
+            <span class="text-sm font-bold text-slate-900 truncate" title="{{ usuarioLogado?.username }}">
+              &#64;{{ usuarioLogado?.username || 'Não informado' }}
             </span>
           </div>
 
@@ -124,7 +131,28 @@
               formControlName="senhaAtual"
               placeholder="Digite sua senha atual"
               class="w-full px-3 py-2 text-sm rounded-xl border border-amber-200 bg-white text-slate-800 focus:outline-none focus:border-[#7843CD]" />
+            <span class="text-[11px] text-amber-900/80 leading-snug">
+              Enviaremos um link de confirmação para o novo endereço antes de efetivar a troca. Se você entrou com o Google e não tem senha, defina uma em "Esqueci minha senha".
+            </span>
           </div>
+        </div>
+
+        <!-- Aviso de alteração de e-mail aguardando confirmação -->
+        <div *ngIf="usuarioLogado?.emailPendente" class="mt-4 p-3.5 rounded-xl bg-purple-50/70 border border-purple-200/80 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <i class="pi pi-envelope text-[#7843CD] text-sm mt-0.5 shrink-0"></i>
+            <p class="text-xs text-slate-700 m-0 leading-relaxed">
+              Alteração de e-mail pendente para <strong class="text-slate-900">{{ usuarioLogado?.emailPendente }}</strong>.
+              Clique no link enviado para esse endereço para concluir a troca.
+            </p>
+          </div>
+          <button
+            type="button"
+            [disabled]="cancelandoEmailPendente"
+            (click)="cancelarAlteracaoEmailPendente()"
+            class="px-3 py-1.5 rounded-lg border border-purple-200 bg-white hover:bg-purple-50 text-xs font-semibold text-[#7843CD] cursor-pointer transition-colors shrink-0">
+            {{ cancelandoEmailPendente ? 'Cancelando...' : 'Cancelar troca' }}
+          </button>
         </div>
 
       </div>
@@ -169,7 +197,10 @@
             [formGroupPai]="perfilForm"
             class="w-full block">
           </app-formulario-secao>
-          <p class="text-[11px] text-slate-400 m-0">A nova senha deve possuir no mínimo 6 caracteres.</p>
+          <app-forca-senha [senha]="perfilForm.get('novaSenha')?.value" [minLength]="8" />
+          <p *ngIf="!perfilForm.get('novaSenha')?.value" class="text-[11px] text-slate-400 m-0">
+            A nova senha deve possuir no mínimo 8 caracteres.
+          </p>
         </div>
 
       </div>

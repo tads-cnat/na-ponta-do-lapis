@@ -4,6 +4,8 @@ import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.repository.UsuarioRepository;
 import com.npl.na_ponta_do_lapis.security.UsuarioAuthCacheService;
 import com.npl.na_ponta_do_lapis.security.jwt.JwtAuthFilter;
+import com.npl.na_ponta_do_lapis.service.auth.AuthRateLimitService;
+import com.npl.na_ponta_do_lapis.service.email.EmailSenderService;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioDTO;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioUpdateDTO;
 import com.npl.na_ponta_do_lapis.web.exception.BusinessException;
@@ -12,19 +14,42 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.security.Principal;
+import java.security.SecureRandom;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.Base64;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 
 @Service
 public class UsuarioService {
 
+    private static final SecureRandom SECURE_RANDOM = new SecureRandom();
+    private static final Duration EMAIL_CHANGE_TOKEN_DURATION = Duration.ofHours(24);
+
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
     private final UsuarioAuthCacheService usuarioAuthCacheService;
+
+    @Autowired(required = false)
+    private EmailSenderService emailSenderService;
+
+    @Autowired(required = false)
+    private AuthRateLimitService authRateLimitService;
+
+    @Value("${app.web.url:http://localhost:4200}")
+    private String appWebUrl = "http://localhost:4200";
 
     @PersistenceContext
     private EntityManager entityManager;
@@ -74,6 +99,24 @@ public class UsuarioService {
             usuario.setNome(dto.nome().trim());
         }
 
+        if (dto.username() != null && !dto.username().trim().isEmpty()) {
+            String novoUsername = dto.username().trim();
+            if (!novoUsername.equals(usernameAnterior)) {
+                if (novoUsername.length() < 4 || novoUsername.length() > 30) {
+                    throw new BusinessException("O nome de usuário deve ter entre 4 e 30 caracteres.");
+                }
+                if (!novoUsername.matches("^[a-zA-Z0-9._-]+$")) {
+                    throw new BusinessException("O nome de usuário deve conter apenas letras, números, ponto (.), underline (_) ou hífen (-), sem espaços.");
+                }
+                usuarioRepository.findByUsernameIgnoreCase(novoUsername)
+                        .filter(existente -> !existente.getId().equals(usuario.getId()))
+                        .ifPresent(existente -> {
+                            throw new BusinessException("Este nome de usuário já está em uso.");
+                        });
+                usuario.setUsername(novoUsername);
+            }
+        }
+
         if (dto.email() != null && !dto.email().trim().isEmpty()) {
             String novoEmail = dto.email().trim();
             if (!novoEmail.equalsIgnoreCase(emailAnterior)) {
@@ -86,7 +129,36 @@ public class UsuarioService {
                         .ifPresent(existente -> {
                             throw new com.npl.na_ponta_do_lapis.web.exception.EmailJaCadastradoException("Este e-mail já está em uso por outra conta.");
                         });
-                usuario.setEmail(novoEmail);
+                usuarioRepository.findByEmailPendenteIgnoreCase(novoEmail)
+                        .filter(existente -> !existente.getId().equals(usuario.getId()))
+                        .ifPresent(existente -> {
+                            throw new com.npl.na_ponta_do_lapis.web.exception.EmailJaCadastradoException("Este e-mail já está em processo de confirmação por outra conta.");
+                        });
+
+                if (emailSenderService == null || !emailSenderService.isEnabled()) {
+                    throw new BusinessException("O envio de e-mail não está configurado no servidor no momento. Não é possível alterar o e-mail agora.");
+                }
+
+                if (authRateLimitService != null) {
+                    long backoff = authRateLimitService.tryConsumeEmailSend("change-email", novoEmail);
+                    if (backoff > 0) {
+                        throw new BusinessException("Aguarde " + backoff + "s antes de solicitar uma nova confirmação para este e-mail.");
+                    }
+                }
+                String rawToken = gerarTokenAleatorio();
+                usuario.setEmailPendente(novoEmail);
+                usuario.setEmailPendenteTokenHash(sha256Hex(rawToken));
+                usuario.setEmailPendenteExpiraEm(Instant.now().plus(EMAIL_CHANGE_TOKEN_DURATION));
+
+                String baseUrl = (appWebUrl == null || appWebUrl.isBlank())
+                        ? "http://localhost:4200"
+                        : appWebUrl.strip().replaceAll("/+$", "");
+                String verificationLink = baseUrl + "/confirmar-email?token="
+                        + URLEncoder.encode(rawToken, StandardCharsets.UTF_8);
+                String nomeExibicao = (usuario.getNome() != null && !usuario.getNome().isBlank())
+                        ? usuario.getNome()
+                        : usuario.getUsername();
+                emailSenderService.sendEmailVerificationEmail(novoEmail, nomeExibicao, verificationLink);
             }
         }
 
@@ -114,6 +186,31 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario cancelarEmailPendente() {
+        Usuario usuario = buscarUsuarioLogado();
+        usuario.setEmailPendente(null);
+        usuario.setEmailPendenteTokenHash(null);
+        usuario.setEmailPendenteExpiraEm(null);
+        return usuarioRepository.save(usuario);
+    }
+
+    private String gerarTokenAleatorio() {
+        byte[] randomBytes = new byte[32];
+        SECURE_RANDOM.nextBytes(randomBytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(randomBytes);
+    }
+
+    private String sha256Hex(String value) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hashBytes = digest.digest(value.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(hashBytes);
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Algoritmo SHA-256 indisponível.", e);
+        }
+    }
+
+    @Transactional
     public void excluirUsuario(Long id){
         Usuario usuario = usuarioRepository.findById(id)
                 .orElseThrow(() -> new UsuarioIdNaoExisteException("Usuário de ID " + id + " não existe!"));
@@ -127,6 +224,17 @@ public class UsuarioService {
     public void excluirContaLogada() {
         Usuario usuario = buscarUsuarioLogado();
         excluirUsuarioEDependencias(usuario);
+    }
+
+    @Transactional
+    public int limparContasNaoVerificadasExpiradas(java.time.Duration retencao) {
+        java.time.LocalDateTime limiteCriacao = java.time.LocalDateTime.now().minus(retencao);
+        java.time.Instant agora = java.time.Instant.now();
+        List<Usuario> expirados = usuarioRepository.listarNaoVerificadosExpirados(limiteCriacao, agora);
+        for (Usuario usuario : expirados) {
+            excluirUsuarioEDependencias(usuario);
+        }
+        return expirados.size();
     }
 
     private void excluirUsuarioEDependencias(Usuario usuario) {

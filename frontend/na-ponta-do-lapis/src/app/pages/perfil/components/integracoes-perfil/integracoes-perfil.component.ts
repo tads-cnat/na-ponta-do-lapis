@@ -6,6 +6,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
+import { MessageService } from 'primeng/api';
 import { IntegracoesService } from '../../../../service/integracoes.service';
 import { ConsultorService } from '../../../../shared/service/consultor.service';
 import { IconeBancoComponent } from '../../../../shared/components/icone-banco/icone-banco.component';
@@ -53,6 +54,15 @@ export class IntegracoesPerfilComponent implements OnInit {
   public salvandoChaveIa = false;
   public chaveIaMensagem: { tipo: 'sucesso' | 'erro'; texto: string } | null = null;
 
+  // Modal de confirmação padronizado (substitui confirm() nativo do navegador)
+  public confirmacaoModal: {
+    titulo: string;
+    mensagem: string;
+    labelConfirmar: string;
+    acao: () => void;
+  } | null = null;
+  public executandoConfirmacao = false;
+
   // Seção exibida (controlada pelas abas principais do Perfil)
   @Input() public subabaAtiva: 'bancos' | 'ia' = 'bancos';
 
@@ -69,8 +79,21 @@ export class IntegracoesPerfilComponent implements OnInit {
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef,
     private route: ActivatedRoute,
+    private messageService: MessageService,
     public consultorService: ConsultorService
   ) {}
+
+  public fecharConfirmacaoModal(): void {
+    if (this.executandoConfirmacao) return;
+    this.confirmacaoModal = null;
+  }
+
+  public executarConfirmacaoModal(): void {
+    const modal = this.confirmacaoModal;
+    if (!modal || this.executandoConfirmacao) return;
+    this.confirmacaoModal = null;
+    modal.acao();
+  }
 
   ngOnInit(): void {
     this.inicializarFormularios();
@@ -174,24 +197,28 @@ export class IntegracoesPerfilComponent implements OnInit {
   }
 
   public removerItemConectado(item: IOpenFinanceItem): void {
-    if (!confirm(`Deseja desvincular a conexão com "${item.nomeInstituicao}"?`)) {
-      return;
-    }
-
-    this.integracoesService.removerItemOpenFinance(item.itemId).subscribe({
-      next: () => {
-        this.openFinanceMensagem = {
-          tipo: 'sucesso',
-          texto: `Conexão com "${item.nomeInstituicao}" desvinculada.`
-        };
-        this.carregarItensConectados();
-        this.executarSincronizacaoOpenFinance();
-      },
-      error: (err) => {
-        console.error('Erro ao remover item:', err);
-        this.openFinanceMensagem = { tipo: 'erro', texto: 'Não foi possível desvincular a conexão.' };
+    this.confirmacaoModal = {
+      titulo: 'Desvincular banco',
+      mensagem: `Deseja desvincular a conexão com "${item.nomeInstituicao}"?`,
+      labelConfirmar: 'Desvincular',
+      acao: () => {
+        this.integracoesService.removerItemOpenFinance(item.itemId).subscribe({
+          next: () => {
+            const texto = `Conexão com "${item.nomeInstituicao}" desvinculada.`;
+            this.openFinanceMensagem = { tipo: 'sucesso', texto };
+            this.messageService.add({ severity: 'success', summary: 'Banco desvinculado', detail: texto, life: 3500 });
+            this.carregarItensConectados();
+            this.executarSincronizacaoOpenFinance();
+          },
+          error: (err) => {
+            console.error('Erro ao remover item:', err);
+            const texto = 'Não foi possível desvincular a conexão.';
+            this.openFinanceMensagem = { tipo: 'erro', texto };
+            this.messageService.add({ severity: 'error', summary: 'Erro', detail: texto, life: 4000 });
+          }
+        });
       }
-    });
+    };
   }
 
   public conectarOpenFinance(): void {
@@ -269,37 +296,42 @@ export class IntegracoesPerfilComponent implements OnInit {
   }
 
   public desconectarOpenFinance(): void {
-    if (!confirm('Deseja realmente desconectar a integração com a Pluggy? Suas contas e transações já registradas serão preservadas.')) {
-      return;
-    }
+    this.confirmacaoModal = {
+      titulo: 'Desconectar Open Finance',
+      mensagem: 'Deseja realmente desconectar a integração com a Pluggy? Suas contas e transações já registradas serão preservadas.',
+      labelConfirmar: 'Desconectar',
+      acao: () => {
+        this.carregandoOpenFinance = true;
+        this.openFinanceMensagem = null;
 
-    this.carregandoOpenFinance = true;
-    this.openFinanceMensagem = null;
-
-    this.integracoesService.desconectarOpenFinance().subscribe({
-      next: () => {
-        this.openFinanceStatus = {
-          conectado: false,
-          ultimaSincronizacao: null,
-          syncsRestantesHoje: 5,
-          limiteDiario: 5,
-          totalContasSincronizadas: 0
-        };
-        this.itensConectados = [];
-        this.openFinanceMensagem = {
-          tipo: 'sucesso',
-          texto: 'Integração desconectada com sucesso.'
-        };
-        this.carregandoOpenFinance = false;
-        this.cdr.detectChanges();
-      },
-      error: (err) => {
-        console.error('Erro ao desconectar:', err);
-        this.openFinanceMensagem = { tipo: 'erro', texto: 'Não foi possível desconectar a integração.' };
-        this.carregandoOpenFinance = false;
-        this.cdr.detectChanges();
+        this.integracoesService.desconectarOpenFinance().subscribe({
+          next: () => {
+            this.openFinanceStatus = {
+              conectado: false,
+              ultimaSincronizacao: null,
+              syncsRestantesHoje: 5,
+              limiteDiario: 5,
+              totalContasSincronizadas: 0
+            };
+            this.itensConectados = [];
+            this.openFinanceMensagem = {
+              tipo: 'sucesso',
+              texto: 'Integração desconectada com sucesso.'
+            };
+            this.messageService.add({ severity: 'success', summary: 'Desconectado', detail: 'Integração com a Pluggy encerrada.', life: 3500 });
+            this.carregandoOpenFinance = false;
+            this.cdr.detectChanges();
+          },
+          error: (err) => {
+            console.error('Erro ao desconectar:', err);
+            this.openFinanceMensagem = { tipo: 'erro', texto: 'Não foi possível desconectar a integração.' };
+            this.messageService.add({ severity: 'error', summary: 'Erro', detail: 'Não foi possível desconectar a integração.', life: 4000 });
+            this.carregandoOpenFinance = false;
+            this.cdr.detectChanges();
+          }
+        });
       }
-    });
+    };
   }
 
   // --- Chaves de IA ---
@@ -358,6 +390,7 @@ export class IntegracoesPerfilComponent implements OnInit {
   }
 
   private cadastrarChaveIa(payload: IChaveIaRequest): void {
+    const eraPrimeiraChave = this.chavesIa.length === 0;
     this.salvandoChaveIa = true;
     this.chaveIaMensagem = null;
 
@@ -366,6 +399,15 @@ export class IntegracoesPerfilComponent implements OnInit {
         this.salvandoChaveIa = false;
         this.fecharModalNovaChave();
         this.chaveIaMensagem = { tipo: 'sucesso', texto: 'Chave de IA cadastrada com sucesso!' };
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Chave cadastrada',
+          detail: 'Sua chave de IA foi salva com criptografia.',
+          life: 3500
+        });
+        if (eraPrimeiraChave) {
+          this.consultorService.notificarIaAtivada();
+        }
         this.carregarChavesIa();
       },
       error: (err) => {
@@ -394,20 +436,34 @@ export class IntegracoesPerfilComponent implements OnInit {
   }
 
   public excluirChave(chave: IChaveIaResponse): void {
-    if (!confirm(`Deseja excluir a chave "${chave.apelido}"?`)) {
-      return;
-    }
-
-    this.integracoesService.excluirChaveIa(chave.id).subscribe({
-      next: () => {
-        this.chaveIaMensagem = { tipo: 'sucesso', texto: 'Chave excluída com sucesso.' };
-        this.carregarChavesIa();
-      },
-      error: (err) => {
-        console.error('Erro ao excluir chave:', err);
-        this.chaveIaMensagem = { tipo: 'erro', texto: 'Erro ao excluir chave.' };
+    this.confirmacaoModal = {
+      titulo: 'Excluir chave de IA',
+      mensagem: `Deseja excluir a chave "${chave.apelido}"? Essa ação não pode ser desfeita.`,
+      labelConfirmar: 'Excluir chave',
+      acao: () => {
+        this.integracoesService.excluirChaveIa(chave.id).subscribe({
+          next: () => {
+            this.chaveIaMensagem = null;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Chave excluída',
+              detail: `A chave "${chave.apelido}" foi removida com sucesso.`,
+              life: 3500
+            });
+            this.carregarChavesIa();
+          },
+          error: (err) => {
+            console.error('Erro ao excluir chave:', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Erro ao excluir',
+              detail: err?.error?.message || 'Não foi possível excluir a chave de IA.',
+              life: 4000
+            });
+          }
+        });
       }
-    });
+    };
   }
 
   public get provedorSelecionado(): ProvedorIa {

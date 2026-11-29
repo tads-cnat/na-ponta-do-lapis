@@ -45,8 +45,8 @@ class UsuarioUpdateDTOTest {
     }
 
     @Test
-    void senhaComMenosDeSeisCaracteresDeveFalharValidacao() {
-        UsuarioUpdateDTO dto = new UsuarioUpdateDTO(null, null, "12345");
+    void senhaComMenosDeOitoCaracteresDeveFalharValidacao() {
+        UsuarioUpdateDTO dto = new UsuarioUpdateDTO(null, null, "1234567");
         Set<ConstraintViolation<UsuarioUpdateDTO>> violacoes = validator.validate(dto);
 
         assertTrue(violacoes.stream().anyMatch(v -> v.getPropertyPath().toString().equals("senha")));

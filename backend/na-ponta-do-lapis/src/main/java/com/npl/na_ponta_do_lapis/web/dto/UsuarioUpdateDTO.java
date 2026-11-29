@@ -6,12 +6,13 @@ import jakarta.validation.constraints.Size;
 
 public record UsuarioUpdateDTO (
     String nome,
+    String username,
     @Email(message = "O email deve ser válido")
     String email,
 
     String senhaAtual,
 
-    @Size(min = 6, message = "A senha deve ter no mínimo 6 caracteres ")
+    @Size(min = 8, message = "A senha deve ter no mínimo 8 caracteres")
     String senha,
 
     Moeda moedaPadrao,
@@ -19,6 +20,6 @@ public record UsuarioUpdateDTO (
     Boolean onboardingConcluido
 ) {
     public UsuarioUpdateDTO(String nome, String email, String senha) {
-        this(nome, email, null, senha, null, null);
+        this(nome, null, email, null, senha, null, null);
     }
 }

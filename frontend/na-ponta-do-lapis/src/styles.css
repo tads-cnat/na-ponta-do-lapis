@@ -59,6 +59,11 @@ p-toggleswitch.p-toggleswitch .p-toggleswitch-handle {
   margin-block-start: -0.5rem;
 }
 
+html,
+body {
+  scrollbar-gutter: stable;
+}
+
 html.app-dark {
   color-scheme: dark;
   --npl-dark-background: #141318;
@@ -194,6 +199,21 @@ html.app-dark {
     background-color: #3c1e26 !important;
     border-color: #743444 !important;
     color: #fda4af !important;
+  }
+
+  html.app-dark .npl-meta-preview {
+    background-image: linear-gradient(to right, rgba(52, 38, 77, 0.72), var(--npl-dark-surface-elevated), #24212d) !important;
+    border-color: var(--npl-dark-accent-border) !important;
+  }
+
+  html.app-dark .npl-grafith-callout {
+    background-color: var(--npl-dark-surface-elevated) !important;
+    border-color: var(--npl-dark-accent-border) !important;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48) !important;
+  }
+
+  html.app-dark .npl-grafith-callout-title {
+    color: var(--npl-dark-accent-text) !important;
   }
 
   html.app-dark :is(app-main-layout, app-admin-layout) [class*="hover:bg-emerald-50"]:hover {

@@ -18,7 +18,7 @@ public record RegisterRequestDTO(
         String email,
         @NotBlank
         @NotNull
-        @Size(min = 5)
+        @Size(min = 4, max = 30)
         String username,
 
         String telefone,

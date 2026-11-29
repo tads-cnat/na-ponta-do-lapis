@@ -3,6 +3,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 import com.npl.na_ponta_do_lapis.service.auth.AuthRateLimitService;
 import com.npl.na_ponta_do_lapis.service.auth.AuthService;
 import com.npl.na_ponta_do_lapis.service.email.EmailSenderService;
+import com.npl.na_ponta_do_lapis.web.dto.auth.ChangePendingEmailRequestDTO;
 import com.npl.na_ponta_do_lapis.web.dto.auth.GoogleAuthRequestDTO;
 import com.npl.na_ponta_do_lapis.web.dto.auth.GoogleAuthResponseDTO;
 import com.npl.na_ponta_do_lapis.web.dto.auth.LoginRequestDTO;
@@ -81,6 +82,51 @@ public class AuthController {
                 authService.loginWithGoogle(request.idToken(), Boolean.TRUE.equals(request.termosAceitos()))
         );
     }
+    @GetMapping("/check-username")
+    public ResponseEntity<Map<String, Object>> checkUsername(
+            @RequestParam(name = "username", required = false) String username,
+            HttpServletRequest httpRequest
+    ) {
+        if (!authRateLimitService.allowIpRequest("check-username", resolverClientIp(httpRequest), 30)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Map.of(
+                            "valido", false,
+                            "disponivel", false,
+                            "mensagem", "Muitas verificações em sequência. Aguarde um instante."
+                    ));
+        }
+
+        String limpo = username == null ? "" : username.strip();
+        if (limpo.length() < 4) {
+            return ResponseEntity.ok(Map.of(
+                    "valido", false,
+                    "disponivel", false,
+                    "mensagem", "Use pelo menos 4 caracteres."
+            ));
+        }
+        if (limpo.length() > 30) {
+            return ResponseEntity.ok(Map.of(
+                    "valido", false,
+                    "disponivel", false,
+                    "mensagem", "Use no máximo 30 caracteres."
+            ));
+        }
+        if (!limpo.matches("^[a-zA-Z0-9._-]+$")) {
+            return ResponseEntity.ok(Map.of(
+                    "valido", false,
+                    "disponivel", false,
+                    "mensagem", "Use apenas letras, números, ponto (.), underline (_) ou hífen (-), sem espaços."
+            ));
+        }
+
+        boolean disponivel = authService.isUsernameAvailable(limpo);
+        return ResponseEntity.ok(Map.of(
+                "valido", true,
+                "disponivel", disponivel,
+                "mensagem", disponivel ? "Nome de usuário disponível." : "Este nome de usuário já está em uso."
+        ));
+    }
+
     @PostMapping("/register")
     public ResponseEntity<?> register(
             @RequestBody @Valid RegisterRequestDTO registerRequestDTO,
@@ -126,6 +172,22 @@ public class AuthController {
         return ResponseEntity.ok(Collections.singletonMap(
                 "message",
                 "Se a conta estiver pendente de confirmação, enviaremos um novo link para o seu e-mail."
+        ));
+    }
+
+    @PostMapping("/verify-email/change")
+    public ResponseEntity<Map<String, String>> changePendingVerificationEmail(
+            @RequestBody @Valid ChangePendingEmailRequestDTO request,
+            HttpServletRequest httpRequest
+    ) {
+        if (!authRateLimitService.allowIpRequest("change-pending-email", resolverClientIp(httpRequest), 5)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Collections.singletonMap("message", "Muitas tentativas. Aguarde alguns minutos e tente novamente."));
+        }
+        authService.changePendingVerificationEmail(request.emailAtual(), request.senha(), request.novoEmail());
+        return ResponseEntity.ok(Collections.singletonMap(
+                "message",
+                "E-mail atualizado! Enviamos um novo link de confirmação para o endereço informado."
         ));
     }
 

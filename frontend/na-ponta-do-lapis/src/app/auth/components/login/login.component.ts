@@ -10,10 +10,11 @@ import { Token } from '../../../model/IToken.models';
 import { MessageService } from 'primeng/api';
 import { MascoteEstado, MascoteLoginComponent } from '../mascote-login/mascote-login.component';
 import { GoogleConsentDialogComponent } from '../google-consent-dialog/google-consent-dialog.component';
+import { ForcaSenhaComponent } from '../../../shared/components/forca-senha/forca-senha.component';
 
 @Component({
   selector: 'app-login',
-  imports: [PrimeNGModuleModule, ReactiveFormsModule, RouterLink, MascoteLoginComponent, GoogleConsentDialogComponent],
+  imports: [PrimeNGModuleModule, ReactiveFormsModule, RouterLink, MascoteLoginComponent, GoogleConsentDialogComponent, ForcaSenhaComponent],
   providers: [MessageService],
   templateUrl: './login.component.html',
   styleUrl: './login.component.css',

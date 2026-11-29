@@ -27,6 +27,10 @@ export class UsuarioService {
     return this.http.patch<Usuario>(`${this.BASE_URL}/usuario/me`, dadosParciais);
   }
 
+  public cancelarEmailPendente(): Observable<Usuario> {
+    return this.http.delete<Usuario>(`${this.BASE_URL}/usuario/me/email-pendente`);
+  }
+
   public excluirMinhaConta(): Observable<void> {
     return this.http.delete<void>(`${this.BASE_URL}/usuario/me`);
   }

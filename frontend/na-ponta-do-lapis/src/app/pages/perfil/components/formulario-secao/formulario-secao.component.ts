@@ -10,6 +10,8 @@ export interface CampoFormulario {
   helperText?: string;
   icon?: string;
   colSpan?: number;
+  statusTipo?: 'idle' | 'checking' | 'available' | 'unavailable' | 'invalid';
+  statusMensagem?: string;
 }
 
 @Component({

@@ -351,6 +351,8 @@ export class TransacoesComponent {
 
           if (openDialog === 'escolha') {
             this.abrirDialogEscolha();
+          } else if (openDialog === 'parcelamento') {
+            this.abrirDialogParcelamento();
           } else {
             this.abrirDialog();
           }
@@ -1016,6 +1018,17 @@ export class TransacoesComponent {
     this.novaTransacao = this.resetForm();
     this.salvandoTransacao = false;
     this.exibirDialog = true;
+  }
+
+  abrirDialogParcelamento() {
+    this.abrirDialog();
+    this.formTransacao.patchValue({
+      parcelado: true,
+      recorrente: false,
+      totalParcelas: 2,
+      numeroParcela: 1,
+    });
+    this.ajustarValidacaoParcelas(true);
   }
 
   abrirDialogEscolha() {
@@ -1969,6 +1982,7 @@ export class TransacoesComponent {
     this.messageService.add({ severity: 'success', summary: mensagem, life: 2000 });
     this.listarTransacoes();
     this.atualizarSaldo();
+    this.assinaturasComponent?.carregarParcelamentos();
     this.id = null;
   }
 

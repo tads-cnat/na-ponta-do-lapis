@@ -239,7 +239,7 @@
                     <div>
                         <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight m-0">Criar nova senha</h1>
                         <p class="text-sm text-slate-500 mt-1.5 leading-relaxed mb-0">
-                            Escolha uma nova senha com pelo menos 6 caracteres para acessar sua conta.
+                            Escolha uma nova senha com pelo menos 8 caracteres para acessar sua conta.
                         </p>
                     </div>
 
@@ -247,11 +247,12 @@
                         <div class="flex flex-col gap-1.5">
                             <label for="recovery-new-password" class="text-xs font-semibold text-slate-700">Nova senha</label>
                             <p-password id="recovery-new-password" autocomplete="new-password" formControlName="newPassword"
-                                [toggleMask]="true" [feedback]="false" placeholder="Mínimo de 6 caracteres"
+                                [toggleMask]="true" [feedback]="false" placeholder="Mínimo de 8 caracteres"
                                 inputStyleClass="w-full text-sm rounded-xl!" styleClass="w-full" />
-                            @if (recoveryForm.get('newPassword')?.touched && (recoveryForm.get('newPassword')?.value || '').length < 6) {
-                                <small class="text-[#C24E4E] text-xs font-semibold">A senha deve ter pelo menos 6 caracteres.</small>
+                            @if (recoveryForm.get('newPassword')?.touched && (recoveryForm.get('newPassword')?.value || '').length < 8) {
+                                <small class="text-[#C24E4E] text-xs font-semibold">A senha deve ter pelo menos 8 caracteres.</small>
                             }
+                            <app-forca-senha [senha]="recoveryForm.get('newPassword')?.value" [minLength]="8" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
@@ -267,7 +268,7 @@
 
                     <p-button type="submit" label="Redefinir senha" icon="pi pi-check"
                         styleClass="w-full btn-npl-primary rounded-xl! py-3 text-sm sm:text-base font-bold shadow-sm"
-                        [disabled]="(recoveryForm.get('newPassword')?.value || '').length < 6 || recoveryForm.get('newPassword')?.value !== recoveryForm.get('confirmNewPassword')?.value || recoveryLoading()"
+                        [disabled]="(recoveryForm.get('newPassword')?.value || '').length < 8 || recoveryForm.get('newPassword')?.value !== recoveryForm.get('confirmNewPassword')?.value || recoveryLoading()"
                         [loading]="recoveryLoading()" />
                 } @else {
                     <div>

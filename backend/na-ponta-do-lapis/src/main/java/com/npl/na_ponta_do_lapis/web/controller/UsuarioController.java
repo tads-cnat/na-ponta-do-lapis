@@ -91,9 +91,14 @@ public class UsuarioController {
     public ResponseEntity<?> atualizarUsuarioLogado(@RequestBody @Valid UsuarioUpdateDTO usuarioDTO) {
         Usuario usuarioAtualizado = usuarioService.atualizarUsuarioLogado(usuarioDTO);
 
-        boolean emailAlterado = usuarioDTO.email() != null && !usuarioDTO.email().trim().isEmpty();
+        String emailSolicitado = usuarioDTO.email() != null ? usuarioDTO.email().trim() : "";
+        boolean emailConfirmacaoPendente = !emailSolicitado.isEmpty()
+                && usuarioAtualizado.getEmailPendente() != null
+                && usuarioAtualizado.getEmailPendente().equalsIgnoreCase(emailSolicitado);
+        boolean usernameAlterado = usuarioDTO.username() != null && !usuarioDTO.username().trim().isEmpty();
         boolean senhaAlterada = usuarioDTO.senha() != null && !usuarioDTO.senha().trim().isEmpty();
-        if (emailAlterado || senhaAlterada) {
+
+        if (usernameAlterado || senhaAlterada) {
             String novoToken = jwtUtil.generateToken(
                 usuarioAtualizado,
                 new Date(),
@@ -101,11 +106,26 @@ public class UsuarioController {
             );
             return ResponseEntity.status(HttpStatus.OK).body(Map.of(
                 "usuario", new UsuarioResponseDTO(usuarioAtualizado),
-                "token", novoToken
+                "token", novoToken,
+                "emailConfirmacaoPendente", emailConfirmacaoPendente
+            ));
+        }
+
+        if (emailConfirmacaoPendente) {
+            return ResponseEntity.status(HttpStatus.OK).body(Map.of(
+                "usuario", new UsuarioResponseDTO(usuarioAtualizado),
+                "emailConfirmacaoPendente", true
             ));
         }
 
         return ResponseEntity.status(HttpStatus.OK).body(new UsuarioResponseDTO(usuarioAtualizado));
+    }
+
+    @Operation(summary = "Cancelar alteração de e-mail pendente de confirmação")
+    @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
+    @DeleteMapping("/me/email-pendente")
+    public ResponseEntity<UsuarioResponseDTO> cancelarEmailPendente() {
+        return ResponseEntity.ok(new UsuarioResponseDTO(usuarioService.cancelarEmailPendente()));
     }
 
     @Operation(summary = "Excluir definitivamente a conta do usuário autenticado (LGPD)")
