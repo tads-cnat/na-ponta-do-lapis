@@ -15,6 +15,19 @@ import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
 import { HttpErrorResponse } from '@angular/common/http';
 
+export interface DetalheConviteModal {
+  conviteId: number | null;
+  notificacaoId: number;
+  remetenteNome: string;
+  familiaNome: string;
+  fotoFamilia?: string;
+  mensagemOriginal: string;
+  dataCriacao: string;
+  status: 'PENDENTE' | 'ACEITO' | 'RECUSADO';
+  carregando: boolean;
+  informativo: boolean;
+}
+
 @Component({
   selector: 'app-header',
   imports: [CommonModule, PrimeNGModuleModule, RouterLink, IconComponent, MedalhaConquistaComponent],
@@ -35,6 +48,9 @@ export class HeaderComponent implements OnInit {
   respondendoConviteId: number | null = null;
   convitesRespondidos: { [conviteId: number]: 'ACEITO' | 'RECUSADO' } = {};
   statusPorNotificacaoId: { [notificacaoId: number]: 'ACEITO' | 'RECUSADO' } = {};
+
+  modalDetalhesConviteAberto: boolean = false;
+  conviteModal: DetalheConviteModal | null = null;
 
   constructor(
     private authService: AuthService,
@@ -92,8 +108,23 @@ export class HeaderComponent implements OnInit {
     if (!notificacao.lida) {
       this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
     }
-    if (notificacao.linkRedirecionamento) {
-      this.router.navigateByUrl(notificacao.linkRedirecionamento);
+    const link = notificacao.linkRedirecionamento;
+    // Links de convite (/convites/:id) não são rotas do front: o detalhe é exibido em modal
+    if (link && !link.startsWith('/convites/')) {
+      this.router.navigateByUrl(link);
+    }
+  }
+
+  /** Notificação de convite: tipo FAMILIA_CONVITE ou link /convites/:id */
+  public ehNotificacaoConvite(notificacao: Notificacao): boolean {
+    return notificacao.tipo === 'FAMILIA_CONVITE' || this.extrairConviteId(notificacao.linkRedirecionamento) !== null;
+  }
+
+  public clicarNotificacao(event: Event, notificacao: Notificacao, popover: any): void {
+    if (this.ehNotificacaoConvite(notificacao)) {
+      this.abrirDetalhesConvite(event, notificacao, popover);
+    } else {
+      this.marcarComoLida(notificacao);
     }
   }
 
@@ -358,6 +389,106 @@ export class HeaderComponent implements OnInit {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  public abrirDetalhesConvite(event: Event, notificacao: Notificacao, popover: any): void {
+    event.stopPropagation();
+    if (!this.ehNotificacaoConvite(notificacao)) {
+      this.marcarComoLida(notificacao);
+      return;
+    }
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+
+    const statusAtual = this.obterStatusConvite(notificacao);
+
+    this.conviteModal = {
+      conviteId,
+      notificacaoId: notificacao.id,
+      remetenteNome: '',
+      familiaNome: '',
+      mensagemOriginal: notificacao.mensagem,
+      dataCriacao: notificacao.dataCriacao,
+      status: statusAtual as 'PENDENTE' | 'ACEITO' | 'RECUSADO',
+      carregando: conviteId !== null,
+      informativo: conviteId === null,
+    };
+    this.modalDetalhesConviteAberto = true;
+    if (popover) popover.hide();
+    this.cdr.detectChanges();
+
+    if (conviteId) {
+      this.conviteService.buscarPorId(conviteId).subscribe({
+        next: (convite) => {
+          if (this.conviteModal) {
+            this.conviteModal = {
+              ...this.conviteModal,
+              familiaNome: convite.familia?.nome || '',
+              fotoFamilia: convite.familia?.fotoFamilia || undefined,
+              remetenteNome: this.extrairRemetenteDoTexto(notificacao.mensagem) || convite.familia?.nome || '',
+              status: convite.status ?? this.conviteModal.status,
+              carregando: false,
+            };
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          if (this.conviteModal) {
+            this.conviteModal = {
+              ...this.conviteModal,
+              familiaNome: this.extrairFamiliaDoTexto(notificacao.mensagem),
+              remetenteNome: this.extrairRemetenteDoTexto(notificacao.mensagem),
+              informativo: true,
+              carregando: false,
+            };
+          }
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    if (!notificacao.lida) {
+      this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+    }
+  }
+
+  private extrairRemetenteDoTexto(mensagem: string): string {
+    const match = mensagem?.match(/^(.+?)\s+convidou/i);
+    return match ? match[1] : '';
+  }
+
+  private extrairFamiliaDoTexto(mensagem: string): string {
+    const match = mensagem?.match(/família\s+'([^']+)'/i);
+    return match ? match[1] : '';
+  }
+
+  public fecharModalConvite(): void {
+    this.modalDetalhesConviteAberto = false;
+    this.conviteModal = null;
+    this.cdr.detectChanges();
+  }
+
+  public aceitarConviteDoModal(): void {
+    if (!this.conviteModal || this.respondendoConviteId) return;
+    const notificacao = this.notificacoes.find((n) => n.id === this.conviteModal!.notificacaoId);
+    if (notificacao) {
+      const fakeEvent = new MouseEvent('click');
+      this.conviteModal = { ...this.conviteModal, status: 'ACEITO' };
+      this.cdr.detectChanges();
+      this.aceitarConvite(fakeEvent, notificacao);
+    }
+    this.fecharModalConvite();
+  }
+
+  public recusarConviteDoModal(): void {
+    if (!this.conviteModal || this.respondendoConviteId) return;
+    const notificacao = this.notificacoes.find((n) => n.id === this.conviteModal!.notificacaoId);
+    if (notificacao) {
+      const fakeEvent = new MouseEvent('click');
+      this.conviteModal = { ...this.conviteModal, status: 'RECUSADO' };
+      this.cdr.detectChanges();
+      this.recusarConvite(fakeEvent, notificacao);
+    }
+    this.fecharModalConvite();
   }
 
   logout(): void {

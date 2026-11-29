@@ -21,6 +21,10 @@ export class ConviteService {
     return this.http.get<ConviteResponse[]>(`${this.baseUrl}/me`);
   }
 
+  public buscarPorId(conviteId: number): Observable<ConviteResponse> {
+    return this.http.get<ConviteResponse>(`${this.baseUrl}/${conviteId}`);
+  }
+
   public responderConvite(conviteId: number, status: StatusConvite): Observable<ConviteResponse> {
     const params = new HttpParams().set('status', status);
     return this.http.patch<ConviteResponse>(`${this.baseUrl}/${conviteId}`, null, { params });

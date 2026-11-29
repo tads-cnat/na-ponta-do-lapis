@@ -187,4 +187,16 @@ public class ConviteService {
                 .map(convite -> new ConviteResponseDTO(convite))
                 .toList();
     }
+
+    public ConviteResponseDTO buscarPorId(Long conviteId, Usuario usuario) {
+        Convite convite = conviteRepository.findById(conviteId)
+                .orElseThrow(() -> new NotFoundException("Convite não encontrado."));
+
+        if (!convite.getDestinatario().equals(usuario) &&
+                (usuario.getFamilia() == null || !convite.getFamilia().equals(usuario.getFamilia()))) {
+            throw new AccessDeniedException("Você não tem permissão para visualizar este convite.");
+        }
+
+        return new ConviteResponseDTO(convite);
+    }
 }
