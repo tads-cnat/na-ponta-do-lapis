@@ -8,31 +8,34 @@
         </div>
     </div>
 
-    <!-- Abas de Navegação: Lançamentos | Assinaturas | Parcelamentos -->
-    <div class="flex items-center gap-2 border-b border-slate-200 pb-2.5 overflow-x-auto">
+    <!-- Abas de Navegação: Lançamentos | Assinaturas | Parcelamentos (mesmo padrão do Perfil) -->
+    <div class="flex flex-wrap sm:inline-flex w-full sm:w-fit items-center gap-1.5 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200/60">
         <button
             type="button"
             (click)="abaMovimentacoes = 'lancamentos'"
             [class]="abaMovimentacoes === 'lancamentos'
-                ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer whitespace-nowrap transition-colors'
-                : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50 whitespace-nowrap'">
-            <i class="pi pi-list mr-1.5 text-xs"></i>Lançamentos
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-0 border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap'
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+            <i class="pi pi-list text-sm" [ngClass]="abaMovimentacoes === 'lancamentos' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+            <span class="text-xs sm:text-sm">Lançamentos</span>
         </button>
         <button
             type="button"
             (click)="abaMovimentacoes = 'assinaturas'"
             [class]="abaMovimentacoes === 'assinaturas'
-                ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer whitespace-nowrap transition-colors'
-                : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50 whitespace-nowrap'">
-            <i class="pi pi-sync mr-1.5 text-xs"></i>Assinaturas
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-0 border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap'
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+            <i class="pi pi-sync text-sm" [ngClass]="abaMovimentacoes === 'assinaturas' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+            <span class="text-xs sm:text-sm">Assinaturas</span>
         </button>
         <button
             type="button"
             (click)="abaMovimentacoes = 'parcelamentos'"
             [class]="abaMovimentacoes === 'parcelamentos'
-                ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer whitespace-nowrap transition-colors'
-                : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50 whitespace-nowrap'">
-            <i class="pi pi-credit-card mr-1.5 text-xs"></i>Parcelamentos
+                ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-0 border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap'
+                : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap'">
+            <i class="pi pi-credit-card text-sm" [ngClass]="abaMovimentacoes === 'parcelamentos' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+            <span class="text-xs sm:text-sm">Parcelamentos</span>
         </button>
     </div>
 

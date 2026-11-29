@@ -59,22 +59,24 @@ import {
       </div>
 
       <!-- Abas internas: Assinaturas vs Parcelamentos -->
-      <div class="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div class="flex flex-wrap sm:inline-flex w-full sm:w-fit items-center gap-1.5 p-1.5 bg-slate-100/80 rounded-2xl border border-slate-200/60">
         <button
           type="button"
           (click)="abaAtiva.set('assinaturas')"
           [class]="abaAtiva() === 'assinaturas'
-            ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer transition-colors'
-            : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50'">
-          Assinaturas / Recorrentes ({{ resumo()?.ativas ?? 0 }})
+            ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-0 border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm'
+            : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm'">
+          <i class="pi pi-sync text-sm" [ngClass]="abaAtiva() === 'assinaturas' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+          <span>Assinaturas / Recorrentes ({{ resumo()?.ativas ?? 0 }})</span>
         </button>
         <button
           type="button"
           (click)="abaAtiva.set('parcelamentos')"
           [class]="abaAtiva() === 'parcelamentos'
-            ? 'px-4 py-2 rounded-xl text-sm font-bold bg-[#7843CD] text-white border-0 cursor-pointer transition-colors'
-            : 'px-4 py-2 rounded-xl text-sm font-semibold bg-white text-slate-600 border border-slate-200 cursor-pointer hover:bg-slate-50'">
-          Parcelamentos em aberto ({{ parcelamentos().length }})
+            ? 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-white text-[#6214CC] font-bold shadow-xs border-0 border-b-2 border-[#EEC046] transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm'
+            : 'flex-1 sm:flex-initial justify-center flex items-center gap-2 px-3 sm:px-5 py-2.5 rounded-xl bg-transparent border-0 text-slate-500 font-semibold hover:text-slate-800 transition-all cursor-pointer whitespace-nowrap text-xs sm:text-sm'">
+          <i class="pi pi-credit-card text-sm" [ngClass]="abaAtiva() === 'parcelamentos' ? 'text-[#6214CC]' : 'text-slate-400'"></i>
+          <span>Parcelamentos em aberto ({{ parcelamentos().length }})</span>
         </button>
       </div>
       }
