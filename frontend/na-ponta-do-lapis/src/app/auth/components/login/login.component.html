@@ -252,6 +252,7 @@
                             @if (recoveryForm.get('newPassword')?.touched && (recoveryForm.get('newPassword')?.value || '').length < 6) {
                                 <small class="text-[#C24E4E] text-xs font-semibold">A senha deve ter pelo menos 6 caracteres.</small>
                             }
+                            <app-forca-senha [senha]="recoveryForm.get('newPassword')?.value" [minLength]="6" />
                         </div>
 
                         <div class="flex flex-col gap-1.5">
