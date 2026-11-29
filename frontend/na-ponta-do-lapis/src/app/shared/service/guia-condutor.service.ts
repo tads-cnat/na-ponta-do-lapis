@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from '../../auth/service/auth.service';
+import { StorageService } from '../../auth/service/storage.service';
 import { MascoteEstado, MascoteGracinha } from '../../auth/components/mascote-login/mascote-login.component';
 import { SidebarService } from '../../service/sidebar-service.service';
 import { CapacitorService } from './capacitor.service';
@@ -111,6 +112,15 @@ export class GuiaCondutorService {
   readonly passoAtual = computed(() => this.passos[this.indiceAtual()] ?? this.passos[0]);
   readonly totalPassos = this.passos.length;
   readonly ehUltimoPasso = computed(() => this.indiceAtual() >= this.passos.length - 1);
+
+  constructor() {
+    StorageService.sessaoAlterada$.subscribe(() => {
+      this.ativo.set(false);
+      this.indiceAtual.set(0);
+      this.nomeUsuario.set('');
+      this.onboardingPersistido = false;
+    });
+  }
 
   marcarPersistido(jaConcluido: boolean): void {
     this.onboardingPersistido = jaConcluido;

@@ -35,9 +35,7 @@ interface SpotlightBox {
 
         <!-- Overlay com recorte spotlight ou backdrop centralizado -->
         @if (spotlight(); as box) {
-          <div
-            class="fixed inset-0 bg-transparent"
-            (click)="guia.pular()"></div>
+          <div class="fixed inset-0 bg-transparent"></div>
           <div
             class="fixed pointer-events-none rounded-2xl transition-all duration-300 ease-out ring-2 ring-[#EEC046] border-2 border-[#7843CD]"
             [style.top.px]="box.top"
@@ -47,9 +45,7 @@ interface SpotlightBox {
             style="box-shadow: 0 0 0 9999px rgba(15, 23, 42, 0.65);">
           </div>
         } @else {
-          <div
-            class="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px] transition-opacity"
-            (click)="guia.pular()"></div>
+          <div class="fixed inset-0 bg-slate-950/65 backdrop-blur-[2px] transition-opacity"></div>
         }
 
         <!-- Card flutuante com o Grafith -->
