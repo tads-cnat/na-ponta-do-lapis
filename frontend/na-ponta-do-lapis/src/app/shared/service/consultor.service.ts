@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import { StorageService } from '../../auth/service/storage.service';
 
 export interface MensagemConsultor {
   role: 'user' | 'assistant';
@@ -48,16 +49,33 @@ export class ConsultorService {
   readonly perguntaPendente = signal<string | null>(null);
   readonly exibirBotaoFlutuante = signal<boolean>(this.carregarPreferenciaBotao());
 
+  constructor() {
+    StorageService.sessaoAlterada$.subscribe(() => {
+      this.aberto.set(false);
+      this.perguntaPendente.set(null);
+      this.exibirBotaoFlutuante.set(this.carregarPreferenciaBotao());
+    });
+  }
+
   definirExibirBotaoFlutuante(visivel: boolean): void {
     this.exibirBotaoFlutuante.set(visivel);
+    const chave = this.obterChavePreferenciaBotao();
+    if (!chave) return;
     try {
-      localStorage.setItem(BOTAO_VISIVEL_KEY, String(visivel));
+      localStorage.setItem(chave, String(visivel));
     } catch {}
   }
 
+  private obterChavePreferenciaBotao(): string | null {
+    const id = StorageService.getIdentificadorUsuario();
+    return id ? `${BOTAO_VISIVEL_KEY}:${id}` : null;
+  }
+
   private carregarPreferenciaBotao(): boolean {
+    const chave = this.obterChavePreferenciaBotao();
+    if (!chave) return true;
     try {
-      const salvo = localStorage.getItem(BOTAO_VISIVEL_KEY);
+      const salvo = localStorage.getItem(chave);
       if (salvo === 'false') return false;
     } catch {}
     return true;

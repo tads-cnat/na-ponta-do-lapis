@@ -20,10 +20,12 @@ import { PrimeNGModuleModule } from '../../primeNg.module';
 import { MascoteEstado, MascoteLoginComponent } from '../../../auth/components/mascote-login/mascote-login.component';
 import { IntegracoesService } from '../../../service/integracoes.service';
 import { IChaveIaResponse } from '../../../model/IIntegracoes.models';
+import { StorageService } from '../../../auth/service/storage.service';
 import { ConsultorService, ConsultorStatus, MensagemConsultor } from '../../service/consultor.service';
 import { GuiaCondutorService } from '../../service/guia-condutor.service';
 
-const CHAT_STORAGE_KEY = 'npl_grafith_consultor_chat_v1';
+const LEGACY_CHAT_STORAGE_KEY = 'npl_grafith_consultor_chat_v1';
+const CHAT_STORAGE_PREFIX = 'npl_grafith_consultor_chat_v2_';
 
 const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
   role: 'assistant',
@@ -415,8 +417,17 @@ export class ConsultorIaComponent implements OnDestroy {
   ];
 
   private readonly destroyRef = inject(DestroyRef);
+  private usuarioSessaoAtual: string | null = StorageService.getIdentificadorUsuario();
 
   constructor() {
+    this.removerChaveLegada();
+
+    StorageService.sessaoAlterada$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => {
+        this.resetarEstadoParaUsuarioAtual();
+      });
+
     this.integracoesService.chavesIaAlteradas$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => {
@@ -451,6 +462,7 @@ export class ConsultorIaComponent implements OnDestroy {
   private iniciarAbertura(): void {
     const ciclo = ++this.cicloAnimacao;
     this.cancelarAnimacoes();
+    this.sincronizarUsuarioSessao();
 
     this.carregarContextoInicial();
     this.reagirAbertura();
@@ -733,6 +745,7 @@ export class ConsultorIaComponent implements OnDestroy {
     const pergunta = this.perguntaAtual.trim();
     if (!pergunta || this.carregando()) return;
 
+    const usuarioDaPergunta = StorageService.getIdentificadorUsuario();
     const historico = this.mensagens()
       .slice(-8)
       .map((m) => ({ role: m.role, content: m.content }));
@@ -751,6 +764,7 @@ export class ConsultorIaComponent implements OnDestroy {
       })
       .subscribe({
         next: (res) => {
+          if (StorageService.getIdentificadorUsuario() !== usuarioDaPergunta) return;
           this.carregando.set(false);
           this.pedirChave.set(false);
           this.estadoGrafith.set('success');
@@ -766,6 +780,7 @@ export class ConsultorIaComponent implements OnDestroy {
           }, 2200);
         },
         error: (err) => {
+          if (StorageService.getIdentificadorUsuario() !== usuarioDaPergunta) return;
           this.carregando.set(false);
           this.estadoGrafith.set('error');
           if (err?.status === 428) {
@@ -905,9 +920,44 @@ export class ConsultorIaComponent implements OnDestroy {
     this.router.navigate(['/app/perfil'], { queryParams: { aba: 'ia' } });
   }
 
-  private carregarMensagensSalvas(): MensagemConsultor[] {
+  private sincronizarUsuarioSessao(): void {
+    const atual = StorageService.getIdentificadorUsuario();
+    if (atual !== this.usuarioSessaoAtual) {
+      this.resetarEstadoParaUsuarioAtual();
+    }
+  }
+
+  private resetarEstadoParaUsuarioAtual(): void {
+    this.usuarioSessaoAtual = StorageService.getIdentificadorUsuario();
+    this.pararDigitacao();
+    this.perguntaAtual = '';
+    this.carregando.set(false);
+    this.mostrarConfigChave.set(false);
+    this.status.set(null);
+    this.chavesSalvas.set([]);
+    this.chaveSelecionadaId = null;
+    this.estadoGrafith.set('idle');
+    this.mensagens.set(this.carregarMensagensSalvas());
+  }
+
+  private removerChaveLegada(): void {
     try {
-      const raw = sessionStorage.getItem(CHAT_STORAGE_KEY);
+      sessionStorage.removeItem(LEGACY_CHAT_STORAGE_KEY);
+    } catch {}
+  }
+
+  private obterChaveStorageUsuario(): string | null {
+    const id = StorageService.getIdentificadorUsuario();
+    return id ? `${CHAT_STORAGE_PREFIX}${id}` : null;
+  }
+
+  private carregarMensagensSalvas(): MensagemConsultor[] {
+    const chave = this.obterChaveStorageUsuario();
+    if (!chave) {
+      return [MENSAGEM_BOAS_VINDAS];
+    }
+    try {
+      const raw = sessionStorage.getItem(chave);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (Array.isArray(parsed) && parsed.length > 0) {
@@ -919,8 +969,10 @@ export class ConsultorIaComponent implements OnDestroy {
   }
 
   private salvarMensagens(lista: MensagemConsultor[]): void {
+    const chave = this.obterChaveStorageUsuario();
+    if (!chave) return;
     try {
-      sessionStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(lista.slice(-30)));
+      sessionStorage.setItem(chave, JSON.stringify(lista.slice(-30)));
     } catch {}
   }
 
