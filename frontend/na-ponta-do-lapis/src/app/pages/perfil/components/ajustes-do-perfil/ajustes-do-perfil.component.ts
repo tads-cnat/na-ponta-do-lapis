@@ -55,7 +55,7 @@ export class AjustesPerfilComponent implements OnInit {
       if (preencheuAlgum) {
         return camposSenha.every(this.temTexto)
           && valores.novaSenha === valores.confirmarNovaSenha
-          && valores.novaSenha.length >= 6;
+          && valores.novaSenha.length >= 8;
       }
     }
 
@@ -246,7 +246,7 @@ export class AjustesPerfilComponent implements OnInit {
       { 
         key: 'novaSenha', 
         label: 'Nova senha', 
-        placeholder: 'Mínimo de 6 caracteres...', 
+        placeholder: 'Mínimo de 8 caracteres...', 
         type: 'password',
         icon: 'pi pi-key',
         colSpan: 1
@@ -434,11 +434,11 @@ export class AjustesPerfilComponent implements OnInit {
           return;
         }
 
-        if (valoresFormulario.novaSenha.length < 6) {
+        if (valoresFormulario.novaSenha.length < 8) {
           this.messageService.add({
             severity: 'error',
             summary: 'Senha curta',
-            detail: 'A nova senha deve ter no mínimo 6 caracteres.',
+            detail: 'A nova senha deve ter no mínimo 8 caracteres.',
             life: 3000
           });
           return;

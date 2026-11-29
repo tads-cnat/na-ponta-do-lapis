@@ -12,7 +12,7 @@ public record UsuarioUpdateDTO (
 
     String senhaAtual,
 
-    @Size(min = 6, message = "A senha deve ter no mínimo 6 caracteres ")
+    @Size(min = 8, message = "A senha deve ter no mínimo 8 caracteres")
     String senha,
 
     Moeda moedaPadrao,

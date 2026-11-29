@@ -242,6 +242,9 @@ public class AuthServiceImpl implements AuthService{
         if (usuarioRepository.findByEmailIgnoreCase(email).isPresent()) {
             throw new EmailJaCadastradoException("E-mail já cadastrado");
         }
+        if (username.length() < 4 || username.length() > 30 || !username.matches("^[a-zA-Z0-9._-]+$")) {
+            throw new IllegalArgumentException("Nome de usuário deve ter entre 4 e 30 caracteres (apenas letras, números, ., _ ou -, sem espaços).");
+        }
         if (usuarioRepository.findByUsernameIgnoreCase(username).isPresent()) {
             throw new IllegalArgumentException("Nome de usuário já está em uso.");
         }
