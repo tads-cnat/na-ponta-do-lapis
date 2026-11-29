@@ -14,9 +14,5 @@ export default {
       runMode: 1,
       openMode: 0,
     },
-    env: {
-      USER_EMAIL: process.env.CYPRESS_USER_EMAIL || '',
-      USER_PASSWORD: process.env.CYPRESS_USER_PASSWORD || '',
-    },
   },
 };

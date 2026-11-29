@@ -58,6 +58,7 @@ bazel-out/
 coverage/
 e2e/cypress/screenshots/
 e2e/cypress/videos/
+e2e/cypress.env.json
 
 # Logs de erro de pacotes
 npm-debug.log*

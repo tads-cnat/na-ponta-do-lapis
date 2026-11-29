@@ -24,9 +24,8 @@ describe('Infraestrutura: HTTPS, Nginx e Proxy Reverso -> Backend (Tomcat)', () 
       cy.location('protocol').should('eq', 'https:');
     }
 
-    cy.contains('app-login h1', 'Entrar').should('be.visible');
-    cy.get('app-login #email').should('be.visible');
-    cy.get('app-login #password input').should('be.visible');
+    cy.getByTestId('login-titulo').should('be.visible').and('contain.text', 'Entrar');
+    cy.getByTestId('login-email').should('be.visible');
+    cy.getByTestId('login-password').find('input').should('be.visible');
   });
 });
-

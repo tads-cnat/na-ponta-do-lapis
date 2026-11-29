@@ -3,9 +3,9 @@ describe('Fluxo E2E: Autenticação e Navegação Frontend <-> Backend', () => {
     cy.intercept('POST', '**/auth/login').as('loginInvalido');
 
     cy.visit('/login');
-    cy.get('app-login #email').should('be.visible').type('usuario.inexistente@napontadolapis.test');
-    cy.get('app-login #password input').should('be.visible').type('SenhaInvalida123!', { log: false });
-    cy.get('app-login button[type="submit"]').should('not.be.disabled').click();
+    cy.getByTestId('login-email').should('be.visible').type('usuario.inexistente@napontadolapis.test');
+    cy.getByTestId('login-password').find('input').should('be.visible').type('SenhaInvalida123!', { log: false });
+    cy.getByTestId('login-submit').find('button').should('not.be.disabled').click();
 
     cy.wait('@loginInvalido').its('response.statusCode').should('be.oneOf', [401, 403]);
     cy.url().should('include', '/login');
@@ -30,4 +30,3 @@ describe('Fluxo E2E: Autenticação e Navegação Frontend <-> Backend', () => {
     cy.wait('@categoriasRequest').its('response.statusCode').should('eq', 200);
   });
 });
-
