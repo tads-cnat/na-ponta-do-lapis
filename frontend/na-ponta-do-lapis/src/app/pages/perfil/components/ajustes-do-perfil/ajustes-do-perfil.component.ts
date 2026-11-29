@@ -9,7 +9,6 @@ import { BotoesAcaoComponent } from '../botoes-acao/botoes-acao.component';
 import { FormularioSecaoComponent, CampoFormulario } from '../formulario-secao/formulario-secao.component';
 import { IntegracoesPerfilComponent } from '../integracoes-perfil/integracoes-perfil.component';
 import { ConquistasPerfilComponent } from '../conquistas-perfil/conquistas-perfil.component';
-import { IconeBandeiraComponent } from '../../../../shared/components/icone-bandeira/icone-bandeira.component';
 import { ForcaSenhaComponent } from '../../../../shared/components/forca-senha/forca-senha.component';
 import { UsuarioService } from '../../service/perfil.services';
 import { AuthService } from '../../../../auth/service/auth.service';
@@ -22,7 +21,7 @@ import { Usuario } from '../../../../model/IUsuario.models';
 @Component({
   selector: 'app-ajustes-do-perfil',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, PrimeNGModuleModule, FormularioSecaoComponent, BotoesAcaoComponent, IntegracoesPerfilComponent, ConquistasPerfilComponent, IconeBandeiraComponent, ForcaSenhaComponent],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, PrimeNGModuleModule, FormularioSecaoComponent, BotoesAcaoComponent, IntegracoesPerfilComponent, ConquistasPerfilComponent, ForcaSenhaComponent],
   templateUrl: './ajustes-do-perfil.component.html'
 })
 export class AjustesPerfilComponent implements OnInit {
