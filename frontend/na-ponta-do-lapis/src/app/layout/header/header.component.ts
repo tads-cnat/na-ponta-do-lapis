@@ -57,7 +57,7 @@ export class HeaderComponent implements OnInit {
     private router: Router,
     private messageService: MessageService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.carregarDadosUsuario();
@@ -234,7 +234,7 @@ export class HeaderComponent implements OnInit {
       salvas[`notif_${notificacaoId}`] = status;
       if (conviteId) salvas[`conv_${conviteId}`] = status;
       sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
-    } catch {}
+    } catch { }
   }
 
   private removerResposta(notificacaoId: number, conviteId: number | null): void {
@@ -247,7 +247,7 @@ export class HeaderComponent implements OnInit {
       delete salvas[`notif_${notificacaoId}`];
       if (conviteId) delete salvas[`conv_${conviteId}`];
       sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
-    } catch {}
+    } catch { }
   }
 
   public obterStatusArmazenado(notificacaoId: number, conviteId: number | null): 'ACEITO' | 'RECUSADO' | null {
@@ -423,7 +423,7 @@ export class HeaderComponent implements OnInit {
             this.conviteModal = {
               ...this.conviteModal,
               familiaNome: convite.familia?.nome || '',
-              fotoFamilia: convite.familia?.fotoFamilia || undefined,
+              fotoFamilia: convite.familia?.foto || convite.familia?.fotoFamilia || undefined,
               remetenteNome: this.extrairRemetenteDoTexto(notificacao.mensagem) || convite.familia?.nome || '',
               status: convite.status ?? this.conviteModal.status,
               carregando: false,

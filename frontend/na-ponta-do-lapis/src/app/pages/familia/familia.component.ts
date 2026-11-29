@@ -102,7 +102,7 @@ export class FamiliaComponent {
           next: (res: any) => {
             if (res && res.nome) {
               this.nomeFamilia = res.nome;
-              this.foto = res.fotoFamilia || "";
+              this.foto = res.foto || res.fotoFamilia || "";
               this.cdr.detectChanges();
             }
           }

@@ -16,6 +16,7 @@ export interface ConviteResponse {
   familia: {
     id: number;
     nome: string;
+    foto?: string;
     fotoFamilia?: string;
   };
   status: StatusConvite;
