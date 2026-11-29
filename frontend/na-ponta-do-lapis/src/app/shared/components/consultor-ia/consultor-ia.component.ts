@@ -40,6 +40,39 @@ const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
   template: `
     <!-- Mini foto circular do Grafith flutuando embaixo com destaque leve da marca -->
     @if (consultorService.exibirBotaoFlutuante() && !guiaCondutor.ativo()) {
+      @if (consultorService.avisoBoasVindas(); as aviso) {
+        @if (!fabOculto() && !renderizarModal()) {
+          <div
+            role="status"
+            class="fixed right-5 md:right-7 bottom-40 md:bottom-26 z-40 w-[min(310px,calc(100vw-2.5rem))] bg-white rounded-2xl border border-purple-200 shadow-[0_14px_36px_rgba(120,67,205,0.22)] p-3.5 flex flex-col gap-2.5 animate-fadeIn">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 text-xs font-extrabold text-[#6214CC]">
+                <i class="pi pi-sparkles text-[11px] text-[#D97706]"></i>
+                <span>Grafith ativado!</span>
+              </div>
+              <button
+                type="button"
+                aria-label="Fechar aviso"
+                (click)="consultorService.dispensarAviso()"
+                class="w-6 h-6 rounded-lg flex items-center justify-center text-slate-400 hover:text-slate-700 hover:bg-slate-100 bg-transparent border-0 cursor-pointer shrink-0">
+                <i class="pi pi-times text-[10px]"></i>
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 m-0 leading-relaxed">
+              {{ aviso }}
+            </p>
+            <div class="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                (click)="consultorService.abrir()"
+                class="px-3 py-1.5 rounded-xl text-xs font-bold btn-npl-primary text-white border-0 cursor-pointer inline-flex items-center gap-1.5">
+                <i class="pi pi-comments text-[11px]"></i>
+                <span>Conversar agora</span>
+              </button>
+            </div>
+          </div>
+        }
+      }
     <button
       #fabGrafith
       type="button"

@@ -390,6 +390,7 @@ export class IntegracoesPerfilComponent implements OnInit {
   }
 
   private cadastrarChaveIa(payload: IChaveIaRequest): void {
+    const eraPrimeiraChave = this.chavesIa.length === 0;
     this.salvandoChaveIa = true;
     this.chaveIaMensagem = null;
 
@@ -398,6 +399,15 @@ export class IntegracoesPerfilComponent implements OnInit {
         this.salvandoChaveIa = false;
         this.fecharModalNovaChave();
         this.chaveIaMensagem = { tipo: 'sucesso', texto: 'Chave de IA cadastrada com sucesso!' };
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Chave cadastrada',
+          detail: 'Sua chave de IA foi salva com criptografia.',
+          life: 3500
+        });
+        if (eraPrimeiraChave) {
+          this.consultorService.notificarIaAtivada();
+        }
         this.carregarChavesIa();
       },
       error: (err) => {

@@ -47,14 +47,39 @@ export class ConsultorService {
 
   readonly aberto = signal(false);
   readonly perguntaPendente = signal<string | null>(null);
+  readonly avisoBoasVindas = signal<string | null>(null);
   readonly exibirBotaoFlutuante = signal<boolean>(this.carregarPreferenciaBotao());
+  private avisoTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
     StorageService.sessaoAlterada$.subscribe(() => {
       this.aberto.set(false);
       this.perguntaPendente.set(null);
+      this.dispensarAviso();
       this.exibirBotaoFlutuante.set(this.carregarPreferenciaBotao());
     });
+  }
+
+  notificarIaAtivada(
+    mensagem = 'Tudo pronto! Agora podemos conversar por aqui e você já pode importar faturas em PDF com IA.'
+  ): void {
+    if (!this.exibirBotaoFlutuante()) {
+      this.definirExibirBotaoFlutuante(true);
+    }
+    this.dispensarAviso();
+    this.avisoBoasVindas.set(mensagem);
+    this.avisoTimer = setTimeout(() => {
+      this.avisoBoasVindas.set(null);
+      this.avisoTimer = null;
+    }, 12000);
+  }
+
+  dispensarAviso(): void {
+    if (this.avisoTimer !== null) {
+      clearTimeout(this.avisoTimer);
+      this.avisoTimer = null;
+    }
+    this.avisoBoasVindas.set(null);
   }
 
   definirExibirBotaoFlutuante(visivel: boolean): void {
@@ -82,6 +107,7 @@ export class ConsultorService {
   }
 
   abrir(): void {
+    this.dispensarAviso();
     this.aberto.set(true);
   }
 
