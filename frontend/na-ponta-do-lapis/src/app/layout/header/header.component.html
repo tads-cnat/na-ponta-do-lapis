@@ -83,6 +83,27 @@
                       </div>
                       <p class="text-xs text-slate-600 line-clamp-2 mt-0.5 leading-snug">{{ n.mensagem }}</p>
                       <span class="text-[10px] text-slate-500 mt-1 block">{{ n.dataCriacao | date:'short' }}</span>
+
+                      @if (n.tipo === 'FAMILIA_CONVITE' && extrairConviteId(n.linkRedirecionamento)) {
+                        <div class="flex items-center gap-2 mt-2" (click)="$event.stopPropagation()">
+                          <button
+                            type="button"
+                            (click)="aceitarConvite($event, n)"
+                            [disabled]="respondendoConviteId !== null"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-lg bg-[#7843CD] hover:bg-[#6214CC] text-white transition-all cursor-pointer border-0 shadow-2xs disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="pi pi-check text-[10px]" [class.pi-spin]="respondendoConviteId === extrairConviteId(n.linkRedirecionamento)"></i>
+                            Aceitar
+                          </button>
+                          <button
+                            type="button"
+                            (click)="recusarConvite($event, n)"
+                            [disabled]="respondendoConviteId !== null"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-all cursor-pointer border-0 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="pi pi-times text-[10px]"></i>
+                            Recusar
+                          </button>
+                        </div>
+                      }
                     </div>
                     <button
                       type="button"

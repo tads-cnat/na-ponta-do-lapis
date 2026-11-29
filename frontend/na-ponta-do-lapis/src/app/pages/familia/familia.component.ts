@@ -6,6 +6,7 @@ import { FormsModule } from "@angular/forms";
 import { InputText } from "primeng/inputtext";
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { FamiliaService } from './service/familia.service';
+import { ConviteService } from '../../shared/service/convite.service';
 import { inject } from '@angular/core';
 import { StorageService } from '../../auth/service/storage.service';
 import { Router } from '@angular/router';
@@ -34,6 +35,7 @@ export class FamiliaComponent {
   cdr = inject(ChangeDetectorRef);
   router = inject(Router);
   familiaService = inject(FamiliaService);
+  conviteService = inject(ConviteService);
   saldoTotal: number = 0;
   userLogado = StorageService.getUsuarioDecodificado();
   nomeFamilia: string = "";
@@ -197,15 +199,19 @@ export class FamiliaComponent {
               this.cdr.detectChanges();
               return;
             }
-            this.familiaService.vincularUsuarioAFamilia(nickname, this.familiaId!).subscribe(() => {
-              this.sucessoAoSalvar("Usuário adicionado à família com sucesso!");
-              this.carregarDadosFamilia();
-              this.handleModalAdicionarAberto();
-              this.convidados = [...this.convidados, [nickname, user]];
-              this.message = "";
-              this.value = "";
-              this.submitted = false;
-              this.cdr.detectChanges();
+            this.conviteService.enviarConvite(nickname, this.familiaId!).subscribe({
+              next: () => {
+                this.sucessoAoSalvar("Convite enviado com sucesso!");
+                this.handleModalAdicionarAberto();
+                this.message = "";
+                this.value = "";
+                this.submitted = false;
+                this.cdr.detectChanges();
+              },
+              error: (erro: HttpErrorResponse) => {
+                this.message = erro.error?.message || "Erro ao enviar convite.";
+                this.cdr.detectChanges();
+              }
             });
           });
         });
@@ -269,11 +275,19 @@ export class FamiliaComponent {
 
       forkJoin(
         convidados.map(nickname =>
-          this.familiaService.vincularUsuarioAFamilia(nickname, familiaId)
+          this.conviteService.enviarConvite(nickname, familiaId)
         )
-      ).subscribe(() => {
-        this.sucessoAoSalvar("Família criada e usuários convidados com sucesso!");
-        this.resetarFormulario();
+      ).subscribe({
+        next: () => {
+          this.sucessoAoSalvar("Família criada e convites enviados com sucesso!");
+          this.resetarFormulario();
+          this.carregarDadosFamilia();
+        },
+        error: () => {
+          this.sucessoAoSalvar("Família criada com sucesso!");
+          this.resetarFormulario();
+          this.carregarDadosFamilia();
+        }
       });
     });
   }

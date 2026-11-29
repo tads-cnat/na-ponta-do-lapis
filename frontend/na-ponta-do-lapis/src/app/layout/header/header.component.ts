@@ -10,8 +10,10 @@ import { MessageService } from 'primeng/api';
 import { SidebarService } from '../../service/sidebar-service.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { NotificacaoService } from '../../shared/service/notificacao.service';
+import { ConviteService } from '../../shared/service/convite.service';
 import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
+import { HttpErrorResponse } from '@angular/common/http';
 
 @Component({
   selector: 'app-header',
@@ -22,6 +24,7 @@ import { MedalhaConquistaComponent } from '../../shared/components/medalha-conqu
 export class HeaderComponent implements OnInit {
   sidebarService: SidebarService = inject(SidebarService);
   public notificacaoService: NotificacaoService = inject(NotificacaoService);
+  private conviteService: ConviteService = inject(ConviteService);
   private destroyRef = inject(DestroyRef);
 
   nomeUsuario: string | undefined = undefined;
@@ -29,6 +32,7 @@ export class HeaderComponent implements OnInit {
 
   notificacoes: Notificacao[] = [];
   totalNaoLidas: number = 0;
+  respondendoConviteId: number | null = null;
 
   constructor(
     private authService: AuthService,
@@ -143,6 +147,80 @@ export class HeaderComponent implements OnInit {
           detail: 'Erro ao se conectar ao servidor.',
           life: 3000,
         });
+      },
+    });
+  }
+
+  public extrairConviteId(link?: string): number | null {
+    if (!link) return null;
+    const match = link.match(/\/convites\/(\d+)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  public aceitarConvite(event: Event, notificacao: Notificacao): void {
+    event.stopPropagation();
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    if (!conviteId || this.respondendoConviteId) return;
+
+    this.respondendoConviteId = conviteId;
+    this.conviteService.responderConvite(conviteId, 'ACEITO').subscribe({
+      next: () => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Bem-vindo!',
+          detail: 'Você agora faz parte da família!',
+          life: 4000,
+        });
+        this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+        this.notificacaoService.carregarNotificacoes();
+        this.carregarDadosUsuario();
+        this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
+          this.router.navigate(['/app/familia']);
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err.error?.message || 'Não foi possível aceitar o convite.',
+          life: 4000,
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  public recusarConvite(event: Event, notificacao: Notificacao): void {
+    event.stopPropagation();
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    if (!conviteId || this.respondendoConviteId) return;
+
+    this.respondendoConviteId = conviteId;
+    this.conviteService.responderConvite(conviteId, 'RECUSADO').subscribe({
+      next: () => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'info',
+          summary: 'Convite recusado',
+          detail: 'Você recusou o convite para a família.',
+          life: 3000,
+        });
+        this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+        this.notificacaoService.carregarNotificacoes();
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err.error?.message || 'Não foi possível recusar o convite.',
+          life: 4000,
+        });
+        this.cdr.detectChanges();
       },
     });
   }
