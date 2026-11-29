@@ -1,0 +1,18 @@
+{
+  "name": "na-ponta-do-lapis-e2e",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Testes E2E (Cypress) de conectividade Frontend <-> Nginx <-> Backend (Tomcat) sob HTTPS",
+  "scripts": {
+    "e2e:open": "cypress open",
+    "e2e:run": "cypress run",
+    "e2e:homolog": "CYPRESS_BASE_URL=https://homolog.napontadolapis.app cypress run",
+    "e2e:prod": "CYPRESS_BASE_URL=https://napontadolapis.app cypress run",
+    "e2e:local": "CYPRESS_BASE_URL=http://localhost:8081 cypress run"
+  },
+  "devDependencies": {
+    "cypress": "^14.3.1",
+    "typescript": "^5.9.2"
+  }
+}
+

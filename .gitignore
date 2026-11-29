@@ -54,8 +54,10 @@ bazel-out/
 # Cache local do Angular
 .angular/
 
-# Relatórios de testes e cobertura (Karma/Jasmine)
+# Relatórios de testes e cobertura (Karma/Jasmine/Cypress)
 coverage/
+e2e/cypress/screenshots/
+e2e/cypress/videos/
 
 # Logs de erro de pacotes
 npm-debug.log*
