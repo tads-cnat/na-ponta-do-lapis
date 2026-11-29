@@ -15,6 +15,14 @@ interface CategoriaResumoItem {
   quantidade: number;
 }
 
+interface MembroResumoItem {
+  nome: string;
+  username: string;
+  valor: number;
+  percentual: number;
+  quantidade: number;
+}
+
 @Component({
   selector: 'app-exportar-relatorio-modal',
   standalone: true,
@@ -26,7 +34,7 @@ interface CategoriaResumoItem {
       [modal]="true"
       [draggable]="false"
       [resizable]="false"
-      header="Exportar Relatório Financeiro"
+      [header]="modoFamilia ? 'Exportar Relatório da Família' : 'Exportar Relatório Financeiro'"
       [style]="{ width: '95vw', maxWidth: '540px' }">
 
       <div class="flex flex-col gap-5 pt-1">
@@ -98,10 +106,17 @@ interface CategoriaResumoItem {
             <span>Gastos por Categoria (ranking e percentual)</span>
           </label>
 
-          <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
-            <p-checkbox [(ngModel)]="incluirMetas" [binary]="true"></p-checkbox>
-            <span>Progresso das Metas Financeiras</span>
-          </label>
+          @if (modoFamilia) {
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <p-checkbox [(ngModel)]="incluirMembros" [binary]="true"></p-checkbox>
+              <span>Gastos por Membro (ranking e percentual)</span>
+            </label>
+          } @else {
+            <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
+              <p-checkbox [(ngModel)]="incluirMetas" [binary]="true"></p-checkbox>
+              <span>Progresso das Metas Financeiras</span>
+            </label>
+          }
 
           <label class="flex items-center gap-2.5 text-sm text-slate-700 cursor-pointer">
             <p-checkbox [(ngModel)]="incluirTransacoes" [binary]="true"></p-checkbox>
@@ -142,6 +157,9 @@ export class ExportarRelatorioModalComponent {
   @Input() transacoes: ITransacoes[] = [];
   @Input() metas: MetaResponse[] = [];
   @Input() saldoAtual = 0;
+  /** Modo família: relatório das movimentações compartilhadas (sem metas, com gastos por membro). */
+  @Input() modoFamilia = false;
+  @Input() nomeFamilia = '';
 
   periodoSelecionado: PeriodoRelatorio = 'mes_atual';
   dataInicioCustom = '';
@@ -151,6 +169,7 @@ export class ExportarRelatorioModalComponent {
   incluirCategorias = true;
   incluirMetas = true;
   incluirTransacoes = true;
+  incluirMembros = true;
 
   readonly opcoesPeriodo: { valor: PeriodoRelatorio; label: string }[] = [
     { valor: 'mes_atual', label: 'Mês atual' },
@@ -161,7 +180,41 @@ export class ExportarRelatorioModalComponent {
   ];
 
   get algumaSecaoMarcada(): boolean {
-    return this.incluirResumo || this.incluirCategorias || this.incluirMetas || this.incluirTransacoes;
+    return this.incluirResumo || this.incluirCategorias || this.exibeMetas || this.exibeMembros || this.incluirTransacoes;
+  }
+
+  get exibeMetas(): boolean {
+    return !this.modoFamilia && this.incluirMetas;
+  }
+
+  get exibeMembros(): boolean {
+    return this.modoFamilia && this.incluirMembros;
+  }
+
+  get tituloRelatorio(): string {
+    return this.modoFamilia ? 'Relatório da Família' : 'Relatório Financeiro';
+  }
+
+  get subtituloRelatorio(): string {
+    return this.modoFamilia && this.nomeFamilia ? ` — ${this.nomeFamilia}` : '';
+  }
+
+  /** Aceita categoria como objeto (transação pessoal) ou texto (transação da família). */
+  nomeCategoria(t: any): string {
+    const c = t?.categoria;
+    return (typeof c === 'string' ? c : c?.nome) || 'Sem categoria';
+  }
+
+  /** Coluna "Conta" no relatório pessoal; "Membro" no relatório da família. */
+  valorColunaOrigem(t: any): string {
+    if (this.modoFamilia) {
+      return t?.membroNome || t?.membroUsername || '-';
+    }
+    return t?.conta?.nome || '-';
+  }
+
+  get rotuloColunaOrigem(): string {
+    return this.modoFamilia ? 'Membro' : 'Conta';
   }
 
   selecionarPeriodo(periodo: PeriodoRelatorio): void {
@@ -271,7 +324,7 @@ export class ExportarRelatorioModalComponent {
 
     const mapa = new Map<string, { valor: number; quantidade: number }>();
     for (const d of despesas) {
-      const nome = d.categoria?.nome || 'Sem categoria';
+      const nome = this.nomeCategoria(d);
       const atual = mapa.get(nome) || { valor: 0, quantidade: 0 };
       atual.valor += Number(d.valor) || 0;
       atual.quantidade += 1;
@@ -288,6 +341,31 @@ export class ExportarRelatorioModalComponent {
       .sort((a, b) => b.valor - a.valor);
   }
 
+  get resumoPorMembro(): MembroResumoItem[] {
+    const despesas = this.transacoesFiltradas.filter((t) => t.tipo === 'DESPESA');
+    const total = this.totalDespesas;
+    if (!despesas.length || total <= 0) return [];
+
+    const mapa = new Map<string, MembroResumoItem>();
+    for (const d of despesas as any[]) {
+      const username = d.membroUsername || d.membroNome || 'Desconhecido';
+      const atual = mapa.get(username) || {
+        nome: d.membroNome || username,
+        username,
+        valor: 0,
+        quantidade: 0,
+        percentual: 0,
+      };
+      atual.valor += Number(d.valor) || 0;
+      atual.quantidade += 1;
+      mapa.set(username, atual);
+    }
+
+    return Array.from(mapa.values())
+      .map((m) => ({ ...m, percentual: (m.valor / total) * 100 }))
+      .sort((a, b) => b.valor - a.valor);
+  }
+
   formatarMoeda(valor: number): string {
     const moeda = this.moedaService.obterMoedaAtiva();
     const locale = this.moedaService.obterLocaleMoeda(moeda);
@@ -299,7 +377,7 @@ export class ExportarRelatorioModalComponent {
 
   exportarCSV(): void {
     const linhas: string[] = [];
-    linhas.push(`Relatório Financeiro - Na Ponta do Lápis`);
+    linhas.push(`${this.tituloRelatorio}${this.subtituloRelatorio} - Na Ponta do Lápis`);
     linhas.push(`Período;${this.descricaoPeriodoAtual}`);
     linhas.push(`Gerado em;${new Date().toLocaleString('pt-BR')}`);
     linhas.push('');
@@ -322,7 +400,16 @@ export class ExportarRelatorioModalComponent {
       linhas.push('');
     }
 
-    if (this.incluirMetas && this.metas?.length) {
+    if (this.exibeMembros) {
+      linhas.push('GASTOS POR MEMBRO');
+      linhas.push('Membro;Quantidade;Valor;Percentual');
+      for (const m of this.resumoPorMembro) {
+        linhas.push(`${this.escaparCSV(m.nome)};${m.quantidade};${this.formatarMoeda(m.valor)};${m.percentual.toFixed(1)}%`);
+      }
+      linhas.push('');
+    }
+
+    if (this.exibeMetas && this.metas?.length) {
       linhas.push('METAS FINANCEIRAS');
       linhas.push('Meta;Tipo;Status;Valor Atual;Valor Objetivo;Progresso');
       for (const m of this.metas) {
@@ -336,7 +423,7 @@ export class ExportarRelatorioModalComponent {
 
     if (this.incluirTransacoes) {
       linhas.push('MOVIMENTAÇÕES DO PERÍODO');
-      linhas.push('Data;Descrição;Categoria;Conta;Tipo;Estado;Valor');
+      linhas.push(`Data;Descrição;Categoria;${this.rotuloColunaOrigem};Tipo;Estado;Valor`);
       for (const t of this.transacoesFiltradas) {
         const dataFmt = t.dataHora ? new Date(t.dataHora).toLocaleDateString('pt-BR') : '';
         const sinal = t.tipo === 'RECEITA' ? '+' : '-';
@@ -344,8 +431,8 @@ export class ExportarRelatorioModalComponent {
           [
             dataFmt,
             this.escaparCSV(t.descricao || 'Sem descrição'),
-            this.escaparCSV(t.categoria?.nome || 'Sem categoria'),
-            this.escaparCSV(t.conta?.nome || '-'),
+            this.escaparCSV(this.nomeCategoria(t)),
+            this.escaparCSV(this.valorColunaOrigem(t)),
             t.tipo || '-',
             t.estado || '-',
             `${sinal} ${this.formatarMoeda(t.valor || 0)}`,
@@ -359,7 +446,7 @@ export class ExportarRelatorioModalComponent {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `relatorio-npl-${this.paraIsoDate(new Date())}.csv`;
+    link.download = `${this.modoFamilia ? 'relatorio-familia-npl' : 'relatorio-npl'}-${this.paraIsoDate(new Date())}.csv`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -434,7 +521,45 @@ export class ExportarRelatorioModalComponent {
       `
       : '';
 
-    const metasHtml = this.incluirMetas
+    const membrosHtml = this.exibeMembros
+      ? `
+        <section class="section">
+          <h2>Gastos por Membro</h2>
+          ${
+            this.resumoPorMembro.length === 0
+              ? '<p class="empty">Nenhuma despesa registrada no período selecionado.</p>'
+              : `
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Membro</th>
+                      <th class="right">Lançamentos</th>
+                      <th class="right">Valor</th>
+                      <th class="right">% do Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${this.resumoPorMembro
+                      .map(
+                        (m) => `
+                        <tr>
+                          <td><strong>${this.escaparHtml(m.nome)}</strong> <span style="color:#94a3b8">@${this.escaparHtml(m.username)}</span></td>
+                          <td class="right">${m.quantidade}</td>
+                          <td class="right">${this.escaparHtml(this.formatarMoeda(m.valor))}</td>
+                          <td class="right">${m.percentual.toFixed(1)}%</td>
+                        </tr>
+                      `
+                      )
+                      .join('')}
+                  </tbody>
+                </table>
+              `
+          }
+        </section>
+      `
+      : '';
+
+    const metasHtml = this.exibeMetas
       ? `
         <section class="section">
           <h2>Metas Financeiras</h2>
@@ -489,7 +614,7 @@ export class ExportarRelatorioModalComponent {
                       <th>Data</th>
                       <th>Descrição</th>
                       <th>Categoria</th>
-                      <th>Conta</th>
+                      <th>${this.rotuloColunaOrigem}</th>
                       <th class="right">Valor</th>
                     </tr>
                   </thead>
@@ -502,8 +627,8 @@ export class ExportarRelatorioModalComponent {
                           <tr>
                             <td>${dataFmt}</td>
                             <td><strong>${this.escaparHtml(t.descricao || 'Sem descrição')}</strong></td>
-                            <td>${this.escaparHtml(t.categoria?.nome || 'Sem categoria')}</td>
-                            <td>${this.escaparHtml(t.conta?.nome || '-')}</td>
+                            <td>${this.escaparHtml(this.nomeCategoria(t))}</td>
+                            <td>${this.escaparHtml(this.valorColunaOrigem(t))}</td>
                             <td class="right ${ehReceita ? 'text-green' : 'text-red'}">
                               ${ehReceita ? '+' : '-'} ${this.escaparHtml(this.formatarMoeda(t.valor || 0))}
                             </td>
@@ -524,7 +649,7 @@ export class ExportarRelatorioModalComponent {
       <html lang="pt-BR">
       <head>
         <meta charset="UTF-8" />
-        <title>Relatório Financeiro - Na Ponta do Lápis</title>
+        <title>${this.escaparHtml(this.tituloRelatorio + this.subtituloRelatorio)} - Na Ponta do Lápis</title>
         <style>
           * { box-sizing: border-box; font-family: 'Segoe UI', Roboto, Arial, sans-serif; }
           body { margin: 0; padding: 32px; color: #1e293b; background: #ffffff; }
@@ -566,13 +691,14 @@ export class ExportarRelatorioModalComponent {
       <body>
         <div class="header">
           <div>
-            <h1>Na Ponta do Lápis — Relatório Financeiro</h1>
+            <h1>Na Ponta do Lápis — ${this.escaparHtml(this.tituloRelatorio + this.subtituloRelatorio)}</h1>
             <p>Gerado em ${new Date().toLocaleString('pt-BR')}</p>
           </div>
           <span class="badge">${this.escaparHtml(this.descricaoPeriodoAtual)}</span>
         </div>
         ${resumoHtml}
         ${categoriasHtml}
+        ${membrosHtml}
         ${metasHtml}
         ${transacoesHtml}
         <script>
@@ -604,4 +730,3 @@ export class ExportarRelatorioModalComponent {
       .replace(/"/g, '&quot;');
   }
 }
-

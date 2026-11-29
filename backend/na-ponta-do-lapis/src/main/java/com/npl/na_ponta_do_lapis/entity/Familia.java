@@ -23,6 +23,33 @@ public class Familia {
     @Column(name = "fotoFamilia", columnDefinition = "TEXT", nullable = true)
     private String fotoFamilia;
 
+    /** Quem criou a família. Nunca pode ser removido por ninguém. Nulo em famílias legadas. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "criador_id")
+    private Usuario criador;
+
+    public Usuario getCriador() {
+        return criador;
+    }
+
+    public void setCriador(Usuario criador) {
+        this.criador = criador;
+    }
+
+    public Long resolverCriadorId() {
+        if (criador != null) {
+            return criador.getId();
+        }
+        if (membros == null) {
+            return null;
+        }
+        return membros.stream()
+                .filter(Usuario::isAdminFamilia)
+                .map(Usuario::getId)
+                .min(Long::compareTo)
+                .orElse(null);
+    }
+
     public List<Usuario> getMembros() {
         return membros;
     }

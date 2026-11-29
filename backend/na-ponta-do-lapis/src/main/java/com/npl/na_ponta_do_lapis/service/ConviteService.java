@@ -4,6 +4,7 @@ import com.npl.na_ponta_do_lapis.entity.Convite;
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.entity.enums.Papel;
 import com.npl.na_ponta_do_lapis.entity.enums.StatusConvite;
+import com.npl.na_ponta_do_lapis.entity.enums.TipoNotificacao;
 import com.npl.na_ponta_do_lapis.repository.ConviteRepository;
 import com.npl.na_ponta_do_lapis.repository.UsuarioRepository;
 import com.npl.na_ponta_do_lapis.security.UsuarioAuthCacheService;
@@ -25,15 +26,18 @@ public class ConviteService {
     private final ConviteRepository conviteRepository;
     private final UsuarioRepository usuarioRepository;
     private final UsuarioAuthCacheService usuarioAuthCacheService;
+    private final NotificacaoService notificacaoService;
 
     public ConviteService(
             ConviteRepository conviteRepository,
             UsuarioRepository usuarioRepository,
-            UsuarioAuthCacheService usuarioAuthCacheService
+            UsuarioAuthCacheService usuarioAuthCacheService,
+            NotificacaoService notificacaoService
     ) {
         this.conviteRepository = conviteRepository;
         this.usuarioRepository = usuarioRepository;
         this.usuarioAuthCacheService = usuarioAuthCacheService;
+        this.notificacaoService = notificacaoService;
     }
 
     @Transactional
@@ -76,7 +80,22 @@ public class ConviteService {
         convite.setFamilia(solicitante.getFamilia());
         convite.setStatus(StatusConvite.PENDENTE);
 
-        conviteRepository.save(convite);
+        convite = conviteRepository.save(convite);
+
+        String remetenteNome = (solicitante.getNome() != null && !solicitante.getNome().isBlank())
+                ? solicitante.getNome()
+                : solicitante.getUsername();
+        String nomeFamilia = solicitante.getFamilia().getNome();
+        String mensagem = String.format("%s convidou você para participar da família '%s'.", remetenteNome, nomeFamilia);
+
+        notificacaoService.criarNotificacao(
+                destinatario,
+                "Convite de Família",
+                mensagem,
+                TipoNotificacao.FAMILIA_CONVITE,
+                "/convites/" + convite.getId()
+        );
+
         return new ConviteResponseDTO(convite);
     }
 
@@ -103,6 +122,27 @@ public class ConviteService {
         usuarioRepository.save(usuario);
         conviteRepository.save(convite);
         usuarioAuthCacheService.evictPorUsuario(usuario);
+
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "ACEITO", convite.getFamilia().getNome());
+
+        // Atualiza a notificação do próprio convidado para refletir o aceite sem exibir botões
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "ACEITO", convite.getFamilia().getNome());
+
+        String usuarioNome = (usuario.getNome() != null && !usuario.getNome().isBlank())
+                ? usuario.getNome()
+                : usuario.getUsername();
+        if (convite.getFamilia().getMembros() != null) {
+            convite.getFamilia().getMembros().stream()
+                    .filter(m -> m.isAdminFamilia() && !m.equals(usuario))
+                    .forEach(admin -> notificacaoService.criarNotificacao(
+                            admin,
+                            "Novo Membro na Família",
+                            String.format("%s aceitou o convite e agora faz parte da família '%s'!", usuarioNome, convite.getFamilia().getNome()),
+                            TipoNotificacao.FAMILIA_CONVITE,
+                            "/app/familia"
+                    ));
+        }
+
         return new ConviteResponseDTO(convite);
     }
 
@@ -119,6 +159,25 @@ public class ConviteService {
         }
         convite.setStatus(StatusConvite.RECUSADO);
         conviteRepository.save(convite);
+
+        // Atualiza a notificação do próprio convidado para refletir a recusa sem exibir botões
+        notificacaoService.atualizarStatusConviteNotificacao(usuario.getId(), conviteId, "RECUSADO", convite.getFamilia().getNome());
+
+        String usuarioNome = (usuario.getNome() != null && !usuario.getNome().isBlank())
+                ? usuario.getNome()
+                : usuario.getUsername();
+        if (convite.getFamilia().getMembros() != null) {
+            convite.getFamilia().getMembros().stream()
+                    .filter(Usuario::isAdminFamilia)
+                    .forEach(admin -> notificacaoService.criarNotificacao(
+                            admin,
+                            "Convite Recusado",
+                            String.format("%s recusou o convite para a família '%s'.", usuarioNome, convite.getFamilia().getNome()),
+                            TipoNotificacao.FAMILIA_CONVITE,
+                            "/app/familia"
+                    ));
+        }
+
         return new ConviteResponseDTO(convite);
     }
 
@@ -127,5 +186,17 @@ public class ConviteService {
                 .stream()
                 .map(convite -> new ConviteResponseDTO(convite))
                 .toList();
+    }
+
+    public ConviteResponseDTO buscarPorId(Long conviteId, Usuario usuario) {
+        Convite convite = conviteRepository.findById(conviteId)
+                .orElseThrow(() -> new NotFoundException("Convite não encontrado."));
+
+        if (!convite.getDestinatario().equals(usuario) &&
+                (usuario.getFamilia() == null || !convite.getFamilia().equals(usuario.getFamilia()))) {
+            throw new AccessDeniedException("Você não tem permissão para visualizar este convite.");
+        }
+
+        return new ConviteResponseDTO(convite);
     }
 }

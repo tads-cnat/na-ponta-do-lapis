@@ -61,5 +61,21 @@ public class NotificacaoService {
         Notificacao notificacao = new Notificacao(usuario, titulo, mensagem, tipo, link);
         return notificacaoRepository.save(notificacao);
     }
+
+    @Transactional
+    public void atualizarStatusConviteNotificacao(Long usuarioId, Long conviteId, String status, String nomeFamilia) {
+        String linkOriginal = "/convites/" + conviteId;
+        List<Notificacao> notificacoes = notificacaoRepository.findByUsuarioIdAndLinkRedirecionamento(usuarioId, linkOriginal);
+        for (Notificacao n : notificacoes) {
+            n.setLida(true);
+            n.setLinkRedirecionamento(linkOriginal + "?status=" + status);
+            if ("ACEITO".equalsIgnoreCase(status)) {
+                n.setMensagem(String.format("Você aceitou o convite para a família '%s'.", nomeFamilia));
+            } else {
+                n.setMensagem(String.format("Você recusou o convite para a família '%s'.", nomeFamilia));
+            }
+            notificacaoRepository.save(n);
+        }
+    }
 }
 

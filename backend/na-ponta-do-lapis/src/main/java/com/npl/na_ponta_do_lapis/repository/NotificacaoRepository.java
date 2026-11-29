@@ -20,6 +20,8 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
 
     long countByUsuarioIdAndLidaFalse(Long usuarioId);
 
+    List<Notificacao> findByUsuarioIdAndLinkRedirecionamento(Long usuarioId, String linkRedirecionamento);
+
     @Modifying
     @Query("UPDATE Notificacao n SET n.lida = true WHERE n.usuario.id = :usuarioId AND n.lida = false")
     int marcarTodasComoLidasPorUsuario(@Param("usuarioId") Long usuarioId);
