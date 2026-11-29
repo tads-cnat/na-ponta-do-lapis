@@ -35,7 +35,7 @@
             </app-mascote-login>
 
             <div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight m-0">Entrar</h1>
+                <h1 data-test="login-titulo" class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight m-0">Entrar</h1>
                 <p class="text-sm text-slate-500 mt-1 mb-0">
                     Ainda não tem uma conta?
                     <a routerLink="/signup"
@@ -45,7 +45,7 @@
 
             <div class="flex flex-col gap-1.5">
                 <label for="email" class="text-xs font-semibold text-slate-700">E-mail ou Nome de usuário</label>
-                <input id="email" pInputText autocomplete="username" placeholder="nome@gmail.com ou seu nome de usuário" class="w-full text-sm rounded-xl!" formControlName="email"
+                <input id="email" data-test="login-email" pInputText autocomplete="username" placeholder="nome@gmail.com ou seu nome de usuário" class="w-full text-sm rounded-xl!" formControlName="email"
                     (focus)="onEmailFocus()"
                     (input)="onEmailInput($any($event.target).value)"
                     (blur)="onEmailBlur()"
@@ -70,7 +70,7 @@
                     (focusin)="onPasswordFocus(passwordWrapper)"
                     (focusout)="onPasswordBlur($event, passwordWrapper)"
                     (click)="onPasswordAreaClick(passwordWrapper)">
-                    <p-password id="password" autocomplete="current-password" [toggleMask]="true" [feedback]="false" placeholder="Digite sua senha aqui"
+                    <p-password id="password" data-test="login-password" autocomplete="current-password" [toggleMask]="true" [feedback]="false" placeholder="Digite sua senha aqui"
                         inputStyleClass="w-full text-sm rounded-xl!" formControlName="password"
                         [styleClass]="loginForm.get('password')?.invalid && loginForm.get('password')?.touched ? 'ng-invalid ng-dirty w-full' : 'w-full'" />
                 </div>
@@ -81,7 +81,7 @@
 
             <div class="flex flex-col gap-3 mt-1">
                 <div (mouseenter)="isHoveringSubmit.set(true)" (mouseleave)="isHoveringSubmit.set(false)">
-                    <p-button type="submit" label="Entrar" icon="pi pi-sign-in"
+                    <p-button type="submit" data-test="login-submit" label="Entrar" icon="pi pi-sign-in"
                         styleClass="w-full min-h-11 btn-npl-primary rounded-xl! py-3 text-sm sm:text-base font-bold shadow-sm"
                         [disabled]="loginForm.invalid || loading" [loading]="loading" />
                 </div>
