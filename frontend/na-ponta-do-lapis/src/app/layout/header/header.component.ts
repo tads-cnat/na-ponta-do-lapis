@@ -61,7 +61,7 @@ export class HeaderComponent implements OnInit {
 
   ngOnInit(): void {
     this.carregarDadosUsuario();
-    this.carregarRespostasArmazenadas();
+    this.limparRespostasLegadas();
 
     this.notificacaoService.notificacoes$
       .pipe(takeUntilDestroyed(this.destroyRef))
@@ -204,24 +204,10 @@ export class HeaderComponent implements OnInit {
     });
   }
 
-  private carregarRespostasArmazenadas(): void {
-    const salvas = this.getRespostasArmazenadas();
-    for (const [k, v] of Object.entries(salvas)) {
-      if (k.startsWith('notif_')) {
-        this.statusPorNotificacaoId[Number(k.replace('notif_', ''))] = v;
-      } else if (k.startsWith('conv_')) {
-        this.convitesRespondidos[Number(k.replace('conv_', ''))] = v;
-      }
-    }
-  }
-
-  private getRespostasArmazenadas(): { [id: string]: 'ACEITO' | 'RECUSADO' } {
+  private limparRespostasLegadas(): void {
     try {
-      const data = sessionStorage.getItem('npl_convites_respondidos');
-      return data ? JSON.parse(data) : {};
-    } catch {
-      return {};
-    }
+      sessionStorage.removeItem('npl_convites_respondidos');
+    } catch { }
   }
 
   private salvarResposta(notificacaoId: number, conviteId: number | null, status: 'ACEITO' | 'RECUSADO'): void {
@@ -229,12 +215,6 @@ export class HeaderComponent implements OnInit {
     if (conviteId) {
       this.convitesRespondidos[conviteId] = status;
     }
-    try {
-      const salvas = this.getRespostasArmazenadas();
-      salvas[`notif_${notificacaoId}`] = status;
-      if (conviteId) salvas[`conv_${conviteId}`] = status;
-      sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
-    } catch { }
   }
 
   private removerResposta(notificacaoId: number, conviteId: number | null): void {
@@ -242,12 +222,6 @@ export class HeaderComponent implements OnInit {
     if (conviteId) {
       delete this.convitesRespondidos[conviteId];
     }
-    try {
-      const salvas = this.getRespostasArmazenadas();
-      delete salvas[`notif_${notificacaoId}`];
-      if (conviteId) delete salvas[`conv_${conviteId}`];
-      sessionStorage.setItem('npl_convites_respondidos', JSON.stringify(salvas));
-    } catch { }
   }
 
   public obterStatusArmazenado(notificacaoId: number, conviteId: number | null): 'ACEITO' | 'RECUSADO' | null {
@@ -256,13 +230,6 @@ export class HeaderComponent implements OnInit {
     }
     if (conviteId && this.convitesRespondidos[conviteId]) {
       return this.convitesRespondidos[conviteId];
-    }
-    const salvas = this.getRespostasArmazenadas();
-    if (salvas[`notif_${notificacaoId}`]) {
-      return salvas[`notif_${notificacaoId}`];
-    }
-    if (conviteId && salvas[`conv_${conviteId}`]) {
-      return salvas[`conv_${conviteId}`];
     }
     return null;
   }

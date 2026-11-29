@@ -10,7 +10,8 @@ import { ConviteService } from '../../shared/service/convite.service';
 import { inject } from '@angular/core';
 import { StorageService } from '../../auth/service/storage.service';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
+import { forkJoin, from, of } from 'rxjs';
+import { catchError, concatMap, map, toArray } from 'rxjs/operators';
 import { Card } from "primeng/card";
 import { PrimeNGModuleModule } from '../../shared/primeNg.module';
 import { ITransacoes } from '../../model/ITransacoes.model';
@@ -80,6 +81,9 @@ export class FamiliaComponent {
   value: string = "";
   message: string = "";
   temFamilia: boolean = false;
+  ehAdminFamilia: boolean = false;
+  selecionadosParaRemover: string[] = [];
+  removendo: boolean = false;
   familiaId: number | null = null;
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
@@ -95,6 +99,7 @@ export class FamiliaComponent {
     this.familiaService.buscarUsuariosPorNickname(this.userLogado?.sub || "").subscribe(user => {
       this.familiaId = (user as any).idFamilia || null;
       this.temFamilia = this.familiaId != null;
+      this.ehAdminFamilia = !!(user as any).adminFamilia;
       this.cdr.detectChanges();
 
       if (this.familiaId) {
@@ -257,14 +262,17 @@ export class FamiliaComponent {
     this.cdr.detectChanges();
   }
   handleModalAdicionarAberto() {
+    if (!this.ehAdminFamilia) return;
     this.modalAdicionarAberto = !this.modalAdicionarAberto;
     this.submitted = false;
     this.valueMembro = "";
   }
   handleModalRemoverAberto() {
+    if (!this.ehAdminFamilia || this.removendo) return;
     this.modalRemoverAberto = !this.modalRemoverAberto;
     this.submitted = false;
     this.valueMembro = "";
+    this.selecionadosParaRemover = [];
   }
   handleModalPromoverAberto() {
     this.modalPromoverAberto = !this.modalPromoverAberto;
@@ -329,6 +337,7 @@ export class FamiliaComponent {
     this.cdr.detectChanges();
   }
   adicionarMembro(nickname:string) {
+    if (!this.ehAdminFamilia) return;
     this.submitted = true;
     if (nickname.trim() === "") {
       this.message = "O nickname não pode ser vazio.";
@@ -377,48 +386,73 @@ export class FamiliaComponent {
       }
     });
   }
-  removerMembro(nickname:string) {
-    this.submitted = true;
-    if (nickname.trim() === "") {
-      this.message = "O nickname não pode ser vazio.";
-      this.cdr.detectChanges();
-      return;
-    }
-    if (nickname.trim().toLowerCase() === this.userLogado?.sub?.trim().toLowerCase()) {
-      this.message = "Você não pode se remover da família.";
-      this.cdr.detectChanges();
-      return;
-    }
-    this.familiaService.buscarUsuariosPorNickname(nickname).subscribe(user => {
-      if (user === null || user === undefined) {
-        this.message = "Usuário não encontrado.";
-        this.cdr.detectChanges();
-        return;
+  /** Membros que podem ser removidos: todos, exceto o próprio usuário logado. */
+  get membrosRemoviveis(): Usuario[] {
+    const eu = (this.userLogado?.sub || '').trim().toLowerCase();
+    return this.membros.filter(m => (m.username || '').trim().toLowerCase() !== eu);
+  }
+
+  get todosSelecionados(): boolean {
+    return this.membrosRemoviveis.length > 0
+      && this.selecionadosParaRemover.length === this.membrosRemoviveis.length;
+  }
+
+  estaSelecionado(username: string): boolean {
+    return this.selecionadosParaRemover.includes(username);
+  }
+
+  alternarSelecao(username: string) {
+    this.selecionadosParaRemover = this.estaSelecionado(username)
+      ? this.selecionadosParaRemover.filter(u => u !== username)
+      : [...this.selecionadosParaRemover, username];
+  }
+
+  alternarTodos() {
+    this.selecionadosParaRemover = this.todosSelecionados
+      ? []
+      : this.membrosRemoviveis.map(m => m.username);
+  }
+
+  removerSelecionados() {
+    if (!this.ehAdminFamilia || this.removendo || !this.familiaId) return;
+    const eu = (this.userLogado?.sub || '').trim().toLowerCase();
+    const alvos = this.selecionadosParaRemover.filter(u => u.trim().toLowerCase() !== eu);
+    if (alvos.length === 0) return;
+
+    const familiaId = this.familiaId;
+    this.removendo = true;
+    this.cdr.detectChanges();
+
+    // Em sequência (e não em paralelo): o backend promove um novo admin ao remover o último admin.
+    from(alvos).pipe(
+      concatMap(username =>
+        this.familiaService.removerUsuarioDaFamilia(familiaId, username).pipe(
+          map(() => ({ username, ok: true })),
+          catchError((erro: HttpErrorResponse) => {
+            console.error(erro);
+            return of({ username, ok: false });
+          })
+        )
+      ),
+      toArray()
+    ).subscribe(resultados => {
+      const removidos = resultados.filter(r => r.ok).length;
+      const falhas = resultados.length - removidos;
+
+      this.removendo = false;
+      this.selecionadosParaRemover = [];
+      this.modalRemoverAberto = false;
+
+      if (falhas === 0) {
+        this.sucessoAoSalvar(removidos === 1 ? "Membro removido da família com sucesso!" : `${removidos} membros removidos da família com sucesso!`);
+      } else if (removidos === 0) {
+        this.messageService.add({ severity: 'error', summary: 'Não foi possível remover os membros selecionados.', life: 3000 });
+      } else {
+        this.messageService.add({ severity: 'warn', summary: `${removidos} removido(s); ${falhas} não puderam ser removidos.`, life: 4000 });
       }
-      const userId = (user as any).id;
-      if (this.familiaId && userId) {
-        this.familiaService.usuarioTemFamilia(nickname).subscribe(temFamilia => {
-          if (!temFamilia) {
-            this.message = "Este usuário não pertence a uma família.";
-            this.cdr.detectChanges();
-            return;
-        }});
-        this.familiaService.removerUsuarioDaFamilia(this.familiaId, nickname).subscribe({
-          next: () => {
-            this.sucessoAoSalvar("Usuário removido da família com sucesso!");
-            this.carregarDadosFamilia();
-            this.handleModalRemoverAberto();
-            this.convidados = this.convidados.filter(convidado => convidado[0] !== nickname);
-            this.message = "";
-            this.value = "";
-            this.submitted = false;
-            this.cdr.detectChanges();
-          },
-          error: (erro: HttpErrorResponse) => {
-            this.erroAoSalvar("Erro ao remover usuário da família", erro);
-          }
-        });
-      }
+
+      this.carregarDadosFamilia();
+      this.cdr.detectChanges();
     });
   }
   criarFamilia() {

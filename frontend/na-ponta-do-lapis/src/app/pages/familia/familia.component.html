@@ -222,10 +222,24 @@
             <p class="text-xs text-slate-500 mt-0.5">Gerencie quem participa do orçamento familiar</p>
           </div>
           <div class="flex items-center gap-2 shrink-0">
-            <button (click)="handleModalAdicionarAberto()" class="btn-icon-edit-npl cursor-pointer shadow-2xs" title="Novo membro">
+            <button
+              type="button"
+              (click)="handleModalAdicionarAberto()"
+              [disabled]="!ehAdminFamilia"
+              [title]="ehAdminFamilia ? 'Novo membro' : 'Apenas administradores da família podem convidar membros'"
+              [attr.aria-label]="ehAdminFamilia ? 'Novo membro' : 'Convidar membro indisponível: apenas administradores'"
+              class="btn-icon-edit-npl shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+              [class.cursor-pointer]="ehAdminFamilia">
               <i class="pi pi-plus text-xs"></i>
             </button>
-            <button (click)="handleModalRemoverAberto()" class="btn-icon-delete-npl cursor-pointer shadow-2xs" title="Remover membro">
+            <button
+              type="button"
+              (click)="handleModalRemoverAberto()"
+              [disabled]="!ehAdminFamilia"
+              [title]="ehAdminFamilia ? 'Remover membro' : 'Apenas administradores da família podem remover membros'"
+              [attr.aria-label]="ehAdminFamilia ? 'Remover membro' : 'Remover membro indisponível: apenas administradores'"
+              class="btn-icon-delete-npl shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
+              [class.cursor-pointer]="ehAdminFamilia">
               <i class="pi pi-trash text-xs"></i>
             </button>
           </div>
@@ -352,29 +366,80 @@
     </ng-template>
   </p-dialog>
 
-  <!-- MODAL REMOVER MEMBRO -->
+  <!-- MODAL REMOVER MEMBROS -->
   <p-dialog
-    header="Remover Membro"
+    header="Remover Membros"
     [(visible)]="modalRemoverAberto"
     [modal]="true"
-    [dismissableMask]="true"
+    [dismissableMask]="!removendo"
+    [closable]="!removendo"
     [style]="{ width: '28rem', maxWidth: '95vw' }"
     [breakpoints]="{ '640px': '95vw' }">
-    <div class="flex flex-col gap-4 py-2">
-      <div class="flex flex-col gap-1.5">
-        <label for="nicknameRemover" class="text-xs font-semibold text-slate-700">Nickname do membro</label>
-        <input id="nicknameRemover" pInputText [(ngModel)]="valueMembro" placeholder="Digite o nickname do membro" class="w-full text-sm rounded-xl" />
-        @if (submitted && message) {
-          <p class="text-red-500 text-xs mt-1">{{message}}</p>
+    <div class="flex flex-col gap-3 py-1">
+      @if (membrosRemoviveis.length === 0) {
+        <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 px-4 flex flex-col items-center gap-2 text-center">
+          <i class="pi pi-users text-2xl text-slate-300"></i>
+          <p class="text-sm text-slate-500 m-0">Não há outros membros para remover. Você é o único membro da família.</p>
+        </div>
+      } @else {
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs text-slate-500 m-0">Selecione quem vai sair da família.</p>
+          <button
+            type="button"
+            (click)="alternarTodos()"
+            [disabled]="removendo"
+            class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0 shrink-0 disabled:opacity-50">
+            {{ todosSelecionados ? 'Desmarcar todos' : 'Selecionar todos' }}
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
+          @for (m of membrosRemoviveis; track m.id) {
+            <label
+              class="flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors"
+              [ngClass]="estaSelecionado(m.username) ? 'border-[#F5D5D5] bg-[#FDF4F4]' : 'border-slate-200/80 bg-slate-50 hover:bg-slate-100'">
+              <input
+                type="checkbox"
+                class="w-4 h-4 accent-[#C24E4E] cursor-pointer shrink-0"
+                [checked]="estaSelecionado(m.username)"
+                [disabled]="removendo"
+                (change)="alternarSelecao(m.username)" />
+              <div class="w-9 h-9 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                @if (m.fotoPerfil) {
+                  <img class="h-9 w-9 rounded-full object-cover" [src]="m.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+                } @else {
+                  <span class="pi pi-user text-sm"></span>
+                }
+              </div>
+              <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-800 truncate m-0">{{ m.nome || m.username }}</p>
+                <p class="text-xs text-slate-500 truncate m-0">{{ m.username }}</p>
+              </div>
+              @if (m.adminFamilia) {
+                <span class="badge-npl-amarelo shrink-0">Administrador</span>
+              }
+            </label>
+          }
+        </div>
+
+        @if (selecionadosParaRemover.length > 0) {
+          <p class="text-xs text-[#9E3636] font-medium m-0">
+            {{ selecionadosParaRemover.length }} {{ selecionadosParaRemover.length === 1 ? 'membro deixará' : 'membros deixarão' }} a família.
+          </p>
         }
-      </div>
+      }
     </div>
     <ng-template pTemplate="footer">
       <div class="flex justify-end gap-2 w-full pt-2">
         <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+          [disabled]="removendo"
           styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalRemoverAberto()"></p-button>
-        <p-button label="Remover" icon="pi pi-trash" severity="danger" size="small"
-          styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="removerMembro(valueMembro)"></p-button>
+        <p-button
+          [label]="selecionadosParaRemover.length > 0 ? 'Remover (' + selecionadosParaRemover.length + ')' : 'Remover'"
+          icon="pi pi-trash" severity="danger" size="small"
+          [disabled]="selecionadosParaRemover.length === 0 || removendo"
+          [loading]="removendo"
+          styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="removerSelecionados()"></p-button>
       </div>
     </ng-template>
   </p-dialog>
