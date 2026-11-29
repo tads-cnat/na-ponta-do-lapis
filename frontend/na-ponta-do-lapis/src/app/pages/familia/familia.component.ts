@@ -24,6 +24,8 @@ import { Usuario } from '@models/IUsuario.models';
 import { AppMoedaPipe } from '../../shared/pipes/app-moeda.pipe';
 import { ExportarRelatorioModalComponent } from '../dashboard/components/exportar-relatorio/exportar-relatorio-modal.component';
 
+export type PeriodoRapidoRanking = 'TODOS' | 'MES_ATUAL' | 'MES_ANTERIOR' | 'ULTIMOS_30' | 'ANO_ATUAL';
+
 export interface ItemRankingGastos {
   posicao: number;
   username: string;
@@ -57,6 +59,15 @@ export class FamiliaComponent {
   variacaoSaldoInicial: number | null = null;
   totalGastosFamilia: number = 0;
   rankingGastos: ItemRankingGastos[] = [];
+  /** Mesmos atalhos de período da tela de Transações. */
+  filtroPeriodoRanking: PeriodoRapidoRanking = 'TODOS';
+  readonly opcoesPeriodoRanking: { valor: PeriodoRapidoRanking; label: string }[] = [
+    { valor: 'MES_ATUAL', label: 'Este mês' },
+    { valor: 'MES_ANTERIOR', label: 'Mês anterior' },
+    { valor: 'ULTIMOS_30', label: 'Últimos 30 dias' },
+    { valor: 'ANO_ATUAL', label: 'Ano atual' },
+    { valor: 'TODOS', label: 'Todo o histórico' },
+  ];
   todasTransacoes: any[] = [];
 
   readonly mesesNomes = [
@@ -214,7 +225,7 @@ export class FamiliaComponent {
     let totalGastoGeral = 0;
 
     for (const t of transacoes) {
-      if (t.tipo === 'DESPESA') {
+      if (t.tipo === 'DESPESA' && this.dentroDoPeriodoRanking(t.dataHora)) {
         const valor = Number(t.valor) || 0;
         totalGastoGeral += valor;
         const chave = (t.membroUsername || t.membroNome || 'Outro').toLowerCase();
@@ -267,6 +278,45 @@ export class FamiliaComponent {
     this.rankingGastos = listaRanking;
     this.cdr.detectChanges();
   }
+  selecionarPeriodoRanking(periodo: PeriodoRapidoRanking): void {
+    this.filtroPeriodoRanking = periodo;
+    this.atualizarCalculos();
+  }
+
+  /** Intervalo do filtro do ranking, com as mesmas regras dos atalhos de período de Transações. */
+  private intervaloRanking(): [Date, Date] | null {
+    const hoje = new Date();
+    switch (this.filtroPeriodoRanking) {
+      case 'MES_ATUAL':
+        return [new Date(hoje.getFullYear(), hoje.getMonth(), 1),
+                new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0, 23, 59, 59)];
+      case 'MES_ANTERIOR':
+        return [new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1),
+                new Date(hoje.getFullYear(), hoje.getMonth(), 0, 23, 59, 59)];
+      case 'ULTIMOS_30': {
+        const inicio = new Date();
+        inicio.setDate(inicio.getDate() - 30);
+        inicio.setHours(0, 0, 0, 0);
+        const fim = new Date();
+        fim.setHours(23, 59, 59, 999);
+        return [inicio, fim];
+      }
+      case 'ANO_ATUAL':
+        return [new Date(hoje.getFullYear(), 0, 1),
+                new Date(hoje.getFullYear(), 11, 31, 23, 59, 59)];
+      default:
+        return null;
+    }
+  }
+
+  private dentroDoPeriodoRanking(dataStr: string | undefined | null): boolean {
+    const intervalo = this.intervaloRanking();
+    if (!intervalo) return true;
+    if (!dataStr) return false;
+    const data = new Date(dataStr);
+    return !isNaN(data.getTime()) && data >= intervalo[0] && data <= intervalo[1];
+  }
+
   handleModalAdicionarAberto() {
     if (!this.ehAdminFamilia) return;
     this.modalAdicionarAberto = !this.modalAdicionarAberto;

@@ -306,6 +306,18 @@
           }
         </div>
 
+        <!-- Atalhos de período (mesmo padrão da tela de Transações) -->
+        <div class="flex flex-wrap gap-1.5" role="group" aria-label="Período do ranking de gastos">
+          @for (op of opcoesPeriodoRanking; track op.valor) {
+            <button type="button"
+              [attr.aria-pressed]="filtroPeriodoRanking === op.valor"
+              [class]="filtroPeriodoRanking === op.valor
+                ? 'px-3 py-1 text-xs font-semibold rounded-lg bg-[#7843cd] text-white cursor-pointer'
+                : 'px-3 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer'"
+              (click)="selecionarPeriodoRanking(op.valor)">{{ op.label }}</button>
+          }
+        </div>
+
         <div class="w-full max-h-48 overflow-y-auto overflow-x-auto rounded-xl border border-slate-100">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -318,7 +330,7 @@
               @if (rankingGastos.length === 0) {
                 <tr>
                   <td colspan="2" class="text-center text-xs text-slate-400 py-6">
-                    Nenhum gasto registrado para os membros da família.
+                    {{ filtroPeriodoRanking === 'TODOS' ? 'Nenhum gasto registrado para os membros da família.' : 'Nenhum gasto registrado neste período.' }}
                   </td>
                 </tr>
               } @else {
