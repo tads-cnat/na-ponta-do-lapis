@@ -553,7 +553,8 @@
             [abaInicial]="abaMovimentacoes"
             (verParcelas)="abrirGrupoPorId($event.grupoId)"
             (verTransacoesParcelamento)="verLancamentosDoParcelamento($event.descricao)"
-            (irParaLancamentos)="abaMovimentacoes = 'lancamentos'" />
+            (irParaLancamentos)="abaMovimentacoes = 'lancamentos'"
+            (novoParcelamento)="abrirDialogParcelamento()" />
     }
 </div>
 
