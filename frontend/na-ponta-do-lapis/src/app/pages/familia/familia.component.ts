@@ -22,6 +22,7 @@ import { ContaFinanceiraService } from '../contas/service/contas.service';
 import { IContas } from '../../model/IContas.models';
 import { Usuario } from '@models/IUsuario.models';
 import { AppMoedaPipe } from '../../shared/pipes/app-moeda.pipe';
+import { ExportarRelatorioModalComponent } from '../dashboard/components/exportar-relatorio/exportar-relatorio-modal.component';
 
 export interface ItemRankingGastos {
   posicao: number;
@@ -34,7 +35,7 @@ export interface ItemRankingGastos {
 
 @Component({
   selector: 'app-familia',
-  imports: [Button, FormsModule, InputText, IconComponent, Card, PrimeNGModuleModule, CommonModule, AppMoedaPipe],
+  imports: [Button, FormsModule, InputText, IconComponent, Card, PrimeNGModuleModule, CommonModule, AppMoedaPipe, ExportarRelatorioModalComponent],
   templateUrl: './familia.component.html',
   styleUrl: './familia.component.css',
 })
@@ -92,6 +93,7 @@ export class FamiliaComponent {
   modalAdicionarAberto: boolean = false;
   modalRemoverAberto: boolean = false;
   modalPromoverAberto: boolean = false;
+  modalRelatorioAberto: boolean = false;
   transacoesDados: ITransacoes[] = [];
 
   ngOnInit() {
@@ -427,6 +429,12 @@ export class FamiliaComponent {
     const eu = (this.userLogado?.sub || '').trim().toLowerCase();
     return this.membros.filter(m =>
       (m.username || '').trim().toLowerCase() !== eu && !this.ehCriador(m));
+  }
+
+  /** Relatório da família: disponível apenas para administradores da família. */
+  abrirRelatorio() {
+    if (!this.ehAdminFamilia) return;
+    this.modalRelatorioAberto = true;
   }
 
   ehCriador(membro: Usuario): boolean {

@@ -133,7 +133,12 @@
                 </div>
 
                 <div class="flex flex-wrap xl:flex-nowrap gap-2 justify-start xl:justify-end items-center">
-                  <p-button styleClass="btn-npl-secondary text-sm px-3.5 py-2 shadow-xs">
+                  <p-button
+                    styleClass="btn-npl-secondary text-sm px-3.5 py-2 shadow-xs"
+                    [disabled]="!ehAdminFamilia"
+                    [title]="ehAdminFamilia ? 'Gerar relatório da família' : 'Apenas administradores da família podem gerar o relatório'"
+                    [attr.aria-label]="ehAdminFamilia ? 'Gerar relatório da família' : 'Relatório indisponível: apenas administradores'"
+                    (onClick)="abrirRelatorio()">
                     <i class="pi pi-print mr-1.5"></i> Imprimir
                   </p-button>
 
@@ -359,6 +364,15 @@
         </div>
       </div>
     </div>
+  <!-- MODAL RELATÓRIO DA FAMÍLIA (somente administradores) -->
+  <app-exportar-relatorio-modal
+    [(visible)]="modalRelatorioAberto"
+    [modoFamilia]="true"
+    [nomeFamilia]="nomeFamilia"
+    [transacoes]="$any(todasTransacoes)"
+    [saldoAtual]="saldoTotal">
+  </app-exportar-relatorio-modal>
+
   <!-- MODAL NOVO MEMBRO -->
   <p-dialog
     header="Convidar Membro"
