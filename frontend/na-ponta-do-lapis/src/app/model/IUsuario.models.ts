@@ -7,6 +7,7 @@ export interface Usuario {
     id:number,
     nome:string,
     email:string,
+    emailPendente?: string | null,
     username:string,
     fotoPerfil:string,
     papel:string,

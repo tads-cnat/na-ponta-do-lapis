@@ -1,5 +1,7 @@
 import { AfterViewInit, Component, DestroyRef, ElementRef, Input, ViewChild, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Capacitor } from '@capacitor/core';
+import { catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import { PrimeNGModuleModule } from '../../../shared/primeNg.module';
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { AuthService } from '../../service/auth.service';
@@ -8,6 +10,7 @@ import { MessageService } from 'primeng/api';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { GoogleConsentDialogComponent } from '../google-consent-dialog/google-consent-dialog.component';
+import { ForcaSenhaComponent } from '../../../shared/components/forca-senha/forca-senha.component';
 
 function senhasIguaisValidator(group: AbstractControl): ValidationErrors | null {
   const password = group.get('password')?.value;
@@ -18,7 +21,7 @@ function senhasIguaisValidator(group: AbstractControl): ValidationErrors | null 
 
 @Component({
   selector: 'app-signup',
-  imports: [PrimeNGModuleModule, ReactiveFormsModule, CommonModule, RouterLink, GoogleConsentDialogComponent],
+  imports: [PrimeNGModuleModule, ReactiveFormsModule, CommonModule, RouterLink, GoogleConsentDialogComponent, ForcaSenhaComponent],
   providers: [MessageService],
   templateUrl: './signup.component.html',
   styleUrl: './signup.component.css',
@@ -30,10 +33,15 @@ export class SignupComponent implements AfterViewInit {
   registerForm: FormGroup;
   loading = false;
   readonly ehAppNativo = Capacitor.isNativePlatform();
+  readonly usernameStatus = signal<'idle' | 'checking' | 'available' | 'unavailable' | 'invalid'>('idle');
+  readonly usernameFeedback = signal('');
   readonly verificationPending = signal(false);
   readonly registeredEmail = signal('');
+  readonly editandoEmail = signal(false);
+  readonly corrigirEmailLoading = signal(false);
   readonly resendLoading = signal(false);
   readonly resendCooldownSeconds = signal(0);
+  corrigirEmailForm: FormGroup;
   private resendAttempts = 0;
   private resendTimerId: ReturnType<typeof setInterval> | null = null;
   readonly googleButtonState = signal<'loading' | 'ready' | 'unavailable'>('loading');
@@ -48,12 +56,16 @@ export class SignupComponent implements AfterViewInit {
     this.registerForm = fb.group({
       nomeCompleto: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
-      username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(200)]],
+      username: ['', [Validators.required, Validators.minLength(4), Validators.maxLength(30), Validators.pattern(/^[a-zA-Z0-9._-]+$/)]],
       telefone: ['', [Validators.maxLength(20)]],
       password: ['', [Validators.required, Validators.minLength(8)]],
       passwordConfirmation: ['', [Validators.required, Validators.minLength(8)]],
       termos: [false, [Validators.requiredTrue]]
     }, { validators: senhasIguaisValidator });
+    this.corrigirEmailForm = fb.group({
+      novoEmail: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
+    });
+    this.configurarVerificacaoUsername();
     this.destroyRef.onDestroy(() => this.limparTimerReenvio());
   }
 
@@ -86,7 +98,7 @@ export class SignupComponent implements AfterViewInit {
   public register() {
     if (this.loading) return;
 
-    if (this.registerForm.invalid) {
+    if (this.registerForm.invalid || this.usernameStatus() === 'unavailable' || this.usernameStatus() === 'checking') {
       this.registerForm.markAllAsTouched();
       return;
     }
@@ -160,10 +172,123 @@ export class SignupComponent implements AfterViewInit {
     });
   }
 
+  public abrirCorrecaoEmail(): void {
+    this.corrigirEmailForm.reset({ novoEmail: this.registeredEmail() });
+    this.editandoEmail.set(true);
+  }
+
+  public cancelarCorrecaoEmail(): void {
+    this.editandoEmail.set(false);
+  }
+
+  public confirmarCorrecaoEmail(): void {
+    if (this.corrigirEmailLoading()) return;
+    if (this.corrigirEmailForm.invalid) {
+      this.corrigirEmailForm.markAllAsTouched();
+      return;
+    }
+
+    const emailAtual = this.registeredEmail().trim();
+    const novoEmail = ((this.corrigirEmailForm.get('novoEmail')?.value as string) ?? '').trim();
+    const senha = ((this.registerForm.get('password')?.value as string) ?? '');
+
+    if (!novoEmail || novoEmail.toLowerCase() === emailAtual.toLowerCase()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Atenção',
+        detail: 'Informe um endereço de e-mail diferente do atual.',
+        life: 3500,
+      });
+      return;
+    }
+
+    this.corrigirEmailLoading.set(true);
+    this.authService.changePendingVerificationEmail(emailAtual, senha, novoEmail).subscribe({
+      next: (res) => {
+        this.corrigirEmailLoading.set(false);
+        this.registeredEmail.set(novoEmail);
+        this.registerForm.patchValue({ email: novoEmail });
+        this.editandoEmail.set(false);
+        this.resendAttempts = 1;
+        this.iniciarTimerReenvio(60);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'E-mail atualizado',
+          detail: res.message,
+          life: 4500,
+        });
+      },
+      error: (err: { error?: { message?: string; detail?: string }; message?: string }) => {
+        this.corrigirEmailLoading.set(false);
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Não foi possível corrigir o e-mail',
+          detail: err?.error?.message || err?.error?.detail || 'Tente novamente em instantes.',
+          life: 4500,
+        });
+      },
+    });
+  }
+
   public irParaLogin(): void {
     this.limparTimerReenvio();
+    this.editandoEmail.set(false);
     this.verificationPending.set(false);
     this.router.navigate(['/login']);
+  }
+
+  private configurarVerificacaoUsername(): void {
+    const control = this.registerForm.get('username');
+    if (!control) return;
+
+    control.valueChanges
+      .pipe(
+        debounceTime(450),
+        distinctUntilChanged(),
+        switchMap((valor) => {
+          const limpo = typeof valor === 'string' ? valor.trim() : '';
+          if (!limpo) {
+            this.usernameStatus.set('idle');
+            this.usernameFeedback.set('');
+            return of(null);
+          }
+          if (limpo.length < 4) {
+            this.usernameStatus.set('invalid');
+            this.usernameFeedback.set('Use pelo menos 4 caracteres.');
+            return of(null);
+          }
+          if (limpo.length > 30) {
+            this.usernameStatus.set('invalid');
+            this.usernameFeedback.set('Use no máximo 30 caracteres.');
+            return of(null);
+          }
+          if (!/^[a-zA-Z0-9._-]+$/.test(limpo)) {
+            this.usernameStatus.set('invalid');
+            this.usernameFeedback.set('Use apenas letras, números, ponto (.), underline (_) ou hífen (-), sem espaços.');
+            return of(null);
+          }
+
+          this.usernameStatus.set('checking');
+          this.usernameFeedback.set('Verificando disponibilidade...');
+          return this.authService.checkUsername(limpo).pipe(
+            catchError(() => of(null))
+          );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((res) => {
+        if (!res) return;
+        if (!res.valido) {
+          this.usernameStatus.set('invalid');
+          this.usernameFeedback.set(res.mensagem);
+        } else if (res.disponivel) {
+          this.usernameStatus.set('available');
+          this.usernameFeedback.set(res.mensagem);
+        } else {
+          this.usernameStatus.set('unavailable');
+          this.usernameFeedback.set(res.mensagem);
+        }
+      });
   }
 
   private iniciarTimerReenvio(segundos: number): void {

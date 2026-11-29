@@ -71,6 +71,13 @@ export class AuthService {
     return this.http.post<GoogleAuthResponse>(`${this.BASE_URL}/auth/google`, { idToken, termosAceitos });
   }
 
+  public checkUsername(username: string): Observable<{ valido: boolean; disponivel: boolean; mensagem: string }> {
+    return this.http.get<{ valido: boolean; disponivel: boolean; mensagem: string }>(
+      `${this.BASE_URL}/auth/check-username`,
+      { params: { username } }
+    );
+  }
+
   public register(signupRequest:SignupRequest): Observable<{ message: string; requiresEmailVerification?: boolean }> {
     return this.http.post<{ message: string; requiresEmailVerification?: boolean }>(`${this.BASE_URL}/auth/register`, signupRequest)
   }
@@ -86,6 +93,17 @@ export class AuthService {
     return this.http.post<{ message: string }>(
       `${this.BASE_URL}/auth/verify-email/resend`,
       { email }
+    );
+  }
+
+  public changePendingVerificationEmail(
+    emailAtual: string,
+    senha: string,
+    novoEmail: string
+  ): Observable<{ message: string }> {
+    return this.http.post<{ message: string }>(
+      `${this.BASE_URL}/auth/verify-email/change`,
+      { emailAtual, senha, novoEmail }
     );
   }
 

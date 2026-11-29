@@ -64,11 +64,25 @@
         <label for="username" class="text-xs font-semibold text-slate-700">Nome de usuário</label>
         <input id="username" pInputText autocomplete="username" placeholder="Ex: lucaasshq" formControlName="username"
           class="w-full text-sm rounded-xl!"
-          [class.ng-invalid]="registerForm.get('username')?.invalid && registerForm.get('username')?.touched"
-          [class.ng-dirty]="registerForm.get('username')?.touched">
-        @if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
-        <small class="text-[#C24E4E] text-xs font-semibold leading-4">Nome de usuário obrigatório (mín. 3
-          letras).</small>
+          [class.ng-invalid]="(registerForm.get('username')?.invalid && registerForm.get('username')?.touched) || usernameStatus() === 'unavailable'"
+          [class.ng-dirty]="registerForm.get('username')?.touched || usernameStatus() !== 'idle'">
+        @if (usernameStatus() === 'checking') {
+          <small class="text-slate-500 text-xs font-medium leading-4 flex items-center gap-1.5">
+            <i class="pi pi-spin pi-spinner text-[11px]"></i>
+            <span>{{ usernameFeedback() }}</span>
+          </small>
+        } @else if (usernameStatus() === 'available') {
+          <small class="text-emerald-700 text-xs font-semibold leading-4 flex items-center gap-1.5">
+            <i class="pi pi-check-circle text-[11px]"></i>
+            <span>{{ usernameFeedback() }}</span>
+          </small>
+        } @else if (usernameStatus() === 'unavailable' || usernameStatus() === 'invalid') {
+          <small class="text-[#C24E4E] text-xs font-semibold leading-4 flex items-center gap-1.5">
+            <i class="pi pi-times-circle text-[11px]"></i>
+            <span>{{ usernameFeedback() }}</span>
+          </small>
+        } @else if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
+          <small class="text-[#C24E4E] text-xs font-semibold leading-4">Nome de usuário obrigatório (mín. 4 caracteres, sem espaços).</small>
         }
       </div>
 
@@ -96,8 +110,7 @@
         <div class="flex flex-col gap-1.5">
           <label for="password" class="text-xs font-semibold text-slate-700">Senha</label>
           <p-password id="password" autocomplete="new-password" [toggleMask]="true" placeholder="Mínimo 8 caracteres"
-            inputStyleClass="w-full text-sm rounded-xl!" formControlName="password" [feedback]="true"
-            promptLabel="Força da senha" weakLabel="Fraca" mediumLabel="Média" strongLabel="Forte"
+            inputStyleClass="w-full text-sm rounded-xl!" formControlName="password" [feedback]="false"
             [styleClass]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched ? 'ng-invalid ng-dirty w-full' : 'w-full'"></p-password>
           @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
           <small class="text-[#C24E4E] text-xs font-semibold leading-4">Mínimo de 8 caracteres.</small>
@@ -120,6 +133,8 @@
         </div>
       </div>
 
+      <app-forca-senha [senha]="registerForm.get('password')?.value" [minLength]="8" />
+
       <div class="flex items-start gap-2.5 mt-1">
         <p-checkbox inputId="termos" formControlName="termos" [binary]="true" class="mt-0.5"></p-checkbox>
         <label for="termos" class="text-xs sm:text-sm text-slate-600 cursor-pointer leading-snug">
@@ -136,7 +151,7 @@
       <div class="flex flex-col gap-2 mt-1">
         <p-button type="submit" [label]="botaoPrincipalLabel" icon="pi pi-user-plus"
           styleClass="w-full min-h-11 btn-npl-primary rounded-xl! py-3 text-sm sm:text-base font-bold shadow-sm"
-          [disabled]="registerForm.invalid || loading" [loading]="loading"></p-button>
+          [disabled]="registerForm.invalid || usernameStatus() === 'unavailable' || usernameStatus() === 'checking' || loading" [loading]="loading"></p-button>
       </div>
     </form>
 
@@ -153,6 +168,35 @@
       <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs text-slate-600 leading-relaxed">
         O link é válido por 24 horas. Não encontrou? Verifique sua caixa de spam ou lixo eletrônico.
       </div>
+
+      @if (!editandoEmail()) {
+        <button type="button" (click)="abrirCorrecaoEmail()"
+          class="self-start text-xs font-semibold text-[#7843CD] hover:text-[#6214CC] underline underline-offset-4 decoration-[#EEC046] decoration-2 bg-transparent border-0 p-0 cursor-pointer">
+          Digitou o e-mail errado? Corrigir e-mail
+        </button>
+      } @else {
+        <form [formGroup]="corrigirEmailForm" (ngSubmit)="confirmarCorrecaoEmail()"
+          class="flex flex-col gap-3 rounded-2xl bg-purple-50/50 border border-purple-200/70 p-4">
+          <div class="flex flex-col gap-1.5">
+            <label for="novoEmailCadastro" class="text-xs font-semibold text-slate-700">Novo e-mail</label>
+            <input id="novoEmailCadastro" pInputText autocomplete="email" placeholder="seuemailcorreto@gmail.com"
+              formControlName="novoEmail" class="w-full text-sm rounded-xl!"
+              [class.ng-invalid]="corrigirEmailForm.get('novoEmail')?.invalid && corrigirEmailForm.get('novoEmail')?.touched"
+              [class.ng-dirty]="corrigirEmailForm.get('novoEmail')?.touched">
+            @if (corrigirEmailForm.get('novoEmail')?.invalid && corrigirEmailForm.get('novoEmail')?.touched) {
+              <small class="text-[#C24E4E] text-xs font-semibold leading-4">Informe um e-mail válido.</small>
+            }
+          </div>
+          <div class="flex items-center gap-2">
+            <p-button type="button" label="Cancelar"
+              styleClass="flex-1 btn-npl-secondary rounded-xl! py-2 text-xs font-bold"
+              [disabled]="corrigirEmailLoading()" (onClick)="cancelarCorrecaoEmail()"></p-button>
+            <p-button type="submit" label="Atualizar e reenviar" icon="pi pi-send"
+              styleClass="flex-1 btn-npl-primary rounded-xl! py-2 text-xs font-bold"
+              [disabled]="corrigirEmailForm.invalid || corrigirEmailLoading()" [loading]="corrigirEmailLoading()"></p-button>
+          </div>
+        </form>
+      }
 
       <p-button type="button"
         [label]="resendCooldownSeconds() > 0 ? 'Reenviar em ' + resendCooldownSeconds() + 's' : 'Reenviar link de confirmação'"
