@@ -19,18 +19,18 @@ import { PrimeNGModuleModule } from '../../../shared/primeNg.module';
       header="Confirmar criação de conta com Google"
       [style]="{ width: '28rem', maxWidth: '94vw' }"
       appendTo="body">
-      <div class="flex flex-col gap-4 text-sm text-[#413B59]">
-        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#F3EEFD] border border-[#DDD0FB]">
+      <div class="flex flex-col gap-4 text-sm text-[#413B59] dark:text-zinc-300">
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-[#F3EEFD] dark:bg-[#34264d] border border-[#DDD0FB] dark:border-[#6d44b8]">
           @if (fotoUrl) {
-            <img [src]="fotoUrl" referrerpolicy="no-referrer" [alt]="nome || 'Foto Google'" class="w-10 h-10 rounded-full object-cover border border-[#9F79F2]/40" />
+            <img [src]="fotoUrl" referrerpolicy="no-referrer" [alt]="nome || 'Foto Google'" class="w-10 h-10 rounded-full object-cover border border-[#9F79F2]/40 dark:border-[#6d44b8]" />
           } @else {
-            <div class="w-10 h-10 rounded-full bg-[#9F79F2]/20 flex items-center justify-center text-[#413B59] font-bold">
+            <div class="w-10 h-10 rounded-full bg-[#9F79F2]/20 dark:bg-[#9F79F2]/30 flex items-center justify-center text-[#413B59] dark:text-zinc-300 font-bold">
               {{ (nome || email || 'U').charAt(0).toUpperCase() }}
             </div>
           }
           <div class="min-w-0">
-            <p class="font-semibold text-[#0D0D0D] truncate">{{ nome || 'Usuário Google' }}</p>
-            <p class="text-xs text-[#413B59]/80 truncate">{{ email }}</p>
+            <p class="font-semibold text-[#0D0D0D] dark:text-[#f4f4f5] truncate">{{ nome || 'Usuário Google' }}</p>
+            <p class="text-xs text-[#413B59]/80 dark:text-[#a1a1aa] truncate">{{ email }}</p>
           </div>
         </div>
 
@@ -38,7 +38,7 @@ import { PrimeNGModuleModule } from '../../../shared/primeNg.module';
           Para criar sua conta no <strong>Na Ponta do Lápis</strong>, utilizaremos apenas os seguintes dados do seu perfil Google:
         </p>
 
-        <ul class="list-disc pl-5 space-y-1 text-xs text-[#413B59]/90">
+        <ul class="list-disc pl-5 space-y-1 text-xs text-[#413B59]/90 dark:text-zinc-300">
           <li><strong>Nome completo</strong> para identificar seu perfil</li>
           <li><strong>E-mail verificado</strong> para acesso e recuperação da conta</li>
           <li><strong>Foto de perfil</strong> para exibição na plataforma</li>
@@ -46,11 +46,11 @@ import { PrimeNGModuleModule } from '../../../shared/primeNg.module';
 
         <label class="flex items-start gap-2.5 cursor-pointer select-none pt-1">
           <p-checkbox [(ngModel)]="aceitouTermos" [binary]="true" inputId="googleLgpdTermos"></p-checkbox>
-          <span class="text-xs leading-snug text-[#0D0D0D]">
+          <span class="text-xs leading-snug text-[#0D0D0D] dark:text-[#f4f4f5]">
             Li e concordo com os
-            <a [routerLink]="['/termos']" [attr.target]="ehAppNativo ? null : '_blank'" [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'" (click)="onAbrirLinkLegal()" class="text-[#7843CD] font-bold underline decoration-[#EEC046] decoration-2 underline-offset-2">Termos de Serviço</a>
+            <a [routerLink]="['/termos']" [attr.target]="ehAppNativo ? null : '_blank'" [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'" (click)="onAbrirLinkLegal()" class="text-[#7843CD] dark:text-[#c4b5fd] font-bold underline decoration-[#EEC046] decoration-2 underline-offset-2">Termos de Serviço</a>
             e a
-            <a [routerLink]="['/privacidade']" [attr.target]="ehAppNativo ? null : '_blank'" [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'" (click)="onAbrirLinkLegal()" class="text-[#7843CD] font-bold underline decoration-[#EEC046] decoration-2 underline-offset-2">Política de Privacidade (LGPD)</a>
+            <a [routerLink]="['/privacidade']" [attr.target]="ehAppNativo ? null : '_blank'" [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'" (click)="onAbrirLinkLegal()" class="text-[#7843CD] dark:text-[#c4b5fd] font-bold underline decoration-[#EEC046] decoration-2 underline-offset-2">Política de Privacidade (LGPD)</a>
             para criar minha conta.
           </span>
         </label>

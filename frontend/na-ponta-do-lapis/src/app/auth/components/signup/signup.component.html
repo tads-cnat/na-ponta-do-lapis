@@ -1,6 +1,6 @@
 <p-toast position="top-right" [baseZIndex]="10000"></p-toast>
 <div
-  [class]="embedded ? 'flex h-full w-full bg-[#F7F4FF] md:bg-white overflow-hidden' : 'flex h-dvh w-full bg-[#F7F4FF] md:bg-white overflow-hidden'">
+  [class]="embedded ? 'flex h-full w-full bg-[#F7F4FF] md:bg-white dark:bg-[#141318] dark:md:bg-[#141318] overflow-hidden' : 'flex h-dvh w-full bg-[#F7F4FF] md:bg-white dark:bg-[#141318] dark:md:bg-[#141318] overflow-hidden'">
   <div class="flex flex-1 flex-col justify-between px-4 sm:px-10 overflow-y-auto"
     style="scrollbar-width: none; padding-top: max(1rem, var(--npl-safe-top)); padding-bottom: max(1rem, var(--npl-safe-bottom));">
 
@@ -8,25 +8,27 @@
     <div class="w-full flex items-center justify-between gap-3 shrink-0 mb-4 md:mb-0">
       @if (!ehAppNativo) {
       <button type="button" (click)="voltar()"
-        class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 hover:text-[#7843CD] bg-white/90 md:bg-slate-100/80 hover:bg-[#F3E8FF] px-3.5 py-2 rounded-xl border border-purple-100 md:border-transparent transition-all cursor-pointer">
+        class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-600 dark:text-zinc-300 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] bg-white/90 dark:bg-[#2a2733] md:bg-slate-100/80 dark:md:bg-[#2a2733] hover:bg-[#F3E8FF] dark:hover:bg-[#34264d] px-3.5 py-2 rounded-xl border border-purple-100 dark:border-[#383444] md:border-transparent transition-all cursor-pointer">
         <i class="pi pi-arrow-left text-xs"></i>
         <span>Voltar ao início</span>
       </button>
       } @else {
       <span></span>
       }
-      <img src="/logo.svg" alt="Na Ponta do Lápis" class="h-7 w-auto md:hidden">
+      <div class="flex items-center gap-2">
+                <img src="/logo.svg" alt="Na Ponta do Lápis" class="h-7 w-auto md:hidden">
+            </div>
     </div>
 
     <form [formGroup]="registerForm" (ngSubmit)="register()" [class.hidden]="verificationPending()"
       [attr.aria-hidden]="verificationPending()" [attr.inert]="verificationPending() ? '' : null"
-      class="npl-page-enter flex flex-col gap-3.5 w-full max-w-[400px] mx-auto my-auto bg-white rounded-3xl p-5 sm:p-6 shadow-sm border border-[#E9D5FF]/70 md:bg-transparent md:rounded-none md:p-0 md:shadow-none md:border-0 md:py-8">
+      class="npl-page-enter flex flex-col gap-3.5 w-full max-w-[400px] mx-auto my-auto bg-white dark:bg-[#1f1d26] rounded-3xl p-5 sm:p-6 shadow-sm border border-[#E9D5FF]/70 dark:border-[#383444] md:bg-transparent dark:md:bg-transparent md:rounded-none md:p-0 md:shadow-none md:border-0 md:py-8">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight m-0">Criar Conta</h1>
-        <p class="text-sm text-slate-500 mt-1 mb-0">
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-[#f4f4f5] tracking-tight m-0">Criar Conta</h1>
+        <p class="text-sm text-slate-500 dark:text-[#a1a1aa] mt-1 mb-0">
           Já possui uma conta?
           <a routerLink="/login"
-            class="text-[#7843CD] font-bold transition duration-200 hover:text-[#6214CC] underline decoration-[#EEC046] decoration-2 underline-offset-4 ml-1">Entrar</a>
+            class="text-[#7843CD] dark:text-[#c4b5fd] font-bold transition duration-200 hover:text-[#6214CC] dark:hover:text-[#e9d5ff] underline decoration-[#EEC046] decoration-2 underline-offset-4 ml-1">Entrar</a>
         </p>
       </div>
 
@@ -37,69 +39,69 @@
           </div>
 
           @if (googleButtonState() === 'loading') {
-          <div class="w-full h-[40px] rounded bg-slate-100 border border-slate-200 animate-pulse"></div>
+          <div class="w-full h-[40px] rounded bg-slate-100 dark:bg-[#2a2733] border border-slate-200 dark:border-[#383444] animate-pulse"></div>
           }
         </div>
 
         <div class="flex items-center gap-3">
-          <div class="h-px flex-1 bg-slate-200"></div>
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500">ou preencha seus dados</span>
-          <div class="h-px flex-1 bg-slate-200"></div>
+          <div class="h-px flex-1 bg-slate-200 dark:bg-[#383444]"></div>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-[#a1a1aa]">ou preencha seus dados</span>
+          <div class="h-px flex-1 bg-slate-200 dark:bg-[#383444]"></div>
         </div>
       </div>
       }
 
       <div class="flex flex-col gap-1.5">
-        <label for="nome" class="text-xs font-semibold text-slate-700">Nome Completo</label>
+        <label for="nome" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Nome Completo</label>
         <input id="nome" pInputText autocomplete="name" placeholder="Ex: Lucas Henrique" formControlName="nomeCompleto"
           class="w-full text-sm rounded-xl!"
           [class.ng-invalid]="registerForm.get('nomeCompleto')?.invalid && registerForm.get('nomeCompleto')?.touched"
           [class.ng-dirty]="registerForm.get('nomeCompleto')?.touched">
         @if (registerForm.get('nomeCompleto')?.invalid && registerForm.get('nomeCompleto')?.touched) {
-        <small class="text-[#C24E4E] text-xs font-semibold leading-4">O nome deve ter no mínimo 3 caracteres.</small>
+        <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">O nome deve ter no mínimo 3 caracteres.</small>
         }
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <label for="username" class="text-xs font-semibold text-slate-700">Nome de usuário</label>
+        <label for="username" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Nome de usuário</label>
         <input id="username" pInputText autocomplete="username" placeholder="Ex: lucaasshq" formControlName="username"
           class="w-full text-sm rounded-xl!"
           [class.ng-invalid]="(registerForm.get('username')?.invalid && registerForm.get('username')?.touched) || usernameStatus() === 'unavailable'"
           [class.ng-dirty]="registerForm.get('username')?.touched || usernameStatus() !== 'idle'">
         @if (usernameStatus() === 'checking') {
-          <small class="text-slate-500 text-xs font-medium leading-4 flex items-center gap-1.5">
+          <small class="text-slate-500 dark:text-[#a1a1aa] text-xs font-medium leading-4 flex items-center gap-1.5">
             <i class="pi pi-spin pi-spinner text-[11px]"></i>
             <span>{{ usernameFeedback() }}</span>
           </small>
         } @else if (usernameStatus() === 'available') {
-          <small class="text-emerald-700 text-xs font-semibold leading-4 flex items-center gap-1.5">
+          <small class="text-emerald-700 dark:text-[#6ee7b7] text-xs font-semibold leading-4 flex items-center gap-1.5">
             <i class="pi pi-check-circle text-[11px]"></i>
             <span>{{ usernameFeedback() }}</span>
           </small>
         } @else if (usernameStatus() === 'unavailable' || usernameStatus() === 'invalid') {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4 flex items-center gap-1.5">
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4 flex items-center gap-1.5">
             <i class="pi pi-times-circle text-[11px]"></i>
             <span>{{ usernameFeedback() }}</span>
           </small>
         } @else if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4">Nome de usuário obrigatório (mín. 4 caracteres, sem espaços).</small>
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">Nome de usuário obrigatório (mín. 4 caracteres, sem espaços).</small>
         }
       </div>
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div class="flex flex-col gap-1.5">
-          <label for="email" class="text-xs font-semibold text-slate-700">E-mail</label>
+          <label for="email" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">E-mail</label>
           <input id="email" pInputText autocomplete="email" placeholder="nome@gmail.com" formControlName="email"
             class="w-full text-sm rounded-xl!"
             [class.ng-invalid]="registerForm.get('email')?.invalid && registerForm.get('email')?.touched"
             [class.ng-dirty]="registerForm.get('email')?.touched">
           @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4">E-mail inválido.</small>
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">E-mail inválido.</small>
           }
         </div>
         <div class="flex flex-col gap-1.5">
-          <label for="celular" class="text-xs font-semibold text-slate-700">
-            Celular <span class="text-slate-500 font-normal text-[11px]">(opcional)</span>
+          <label for="celular" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">
+            Celular <span class="text-slate-500 dark:text-[#a1a1aa] font-normal text-[11px]">(opcional)</span>
           </label>
           <p-inputMask id="celular" type="tel" autocomplete="tel" mask="(99) 99999-9999" placeholder="(00) 00000-0000"
             formControlName="telefone" styleClass="w-full text-sm rounded-xl!"></p-inputMask>
@@ -108,26 +110,26 @@
 
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
         <div class="flex flex-col gap-1.5">
-          <label for="password" class="text-xs font-semibold text-slate-700">Senha</label>
+          <label for="password" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Senha</label>
           <p-password id="password" autocomplete="new-password" [toggleMask]="true" placeholder="Mínimo 8 caracteres"
             inputStyleClass="w-full text-sm rounded-xl!" formControlName="password" [feedback]="false"
             [styleClass]="registerForm.get('password')?.invalid && registerForm.get('password')?.touched ? 'ng-invalid ng-dirty w-full' : 'w-full'"></p-password>
           @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4">Mínimo de 8 caracteres.</small>
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">Mínimo de 8 caracteres.</small>
           }
         </div>
 
         <div class="flex flex-col gap-1.5">
-          <label for="confirmPassword" class="text-xs font-semibold text-slate-700">Confirmar Senha</label>
+          <label for="confirmPassword" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Confirmar Senha</label>
           <p-password id="confirmPassword" autocomplete="new-password" [toggleMask]="true" [feedback]="false"
             placeholder="Repita a senha" inputStyleClass="w-full text-sm rounded-xl!"
             formControlName="passwordConfirmation"
             [styleClass]="(registerForm.get('passwordConfirmation')?.invalid || registerForm.hasError('senhasDiferentes')) && registerForm.get('passwordConfirmation')?.touched ? 'ng-invalid ng-dirty w-full' : 'w-full'"></p-password>
           @if (registerForm.get('passwordConfirmation')?.touched) {
           @if (registerForm.get('passwordConfirmation')?.invalid) {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4">Confirme sua senha (mín. 8 caracteres).</small>
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">Confirme sua senha (mín. 8 caracteres).</small>
           } @else if (registerForm.hasError('senhasDiferentes')) {
-          <small class="text-[#C24E4E] text-xs font-semibold leading-4">As senhas não coincidem.</small>
+          <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">As senhas não coincidem.</small>
           }
           }
         </div>
@@ -137,13 +139,13 @@
 
       <div class="flex items-start gap-2.5 mt-1">
         <p-checkbox inputId="termos" formControlName="termos" [binary]="true" class="mt-0.5"></p-checkbox>
-        <label for="termos" class="text-xs sm:text-sm text-slate-600 cursor-pointer leading-snug">
+        <label for="termos" class="text-xs sm:text-sm text-slate-600 dark:text-zinc-300 cursor-pointer leading-snug">
           Eu concordo com os <a routerLink="/termos" [attr.target]="ehAppNativo ? null : '_blank'"
             [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'"
-            class="text-[#7843CD] font-semibold underline decoration-[#EEC046] decoration-2 underline-offset-2 hover:text-[#6214CC]">termos
+            class="text-[#7843CD] dark:text-[#c4b5fd] font-semibold underline decoration-[#EEC046] decoration-2 underline-offset-2 hover:text-[#6214CC] dark:hover:text-[#e9d5ff]">termos
             de serviço</a> e a <a routerLink="/privacidade" [attr.target]="ehAppNativo ? null : '_blank'"
             [attr.rel]="ehAppNativo ? null : 'noopener noreferrer'"
-            class="text-[#7843CD] font-semibold underline decoration-[#EEC046] decoration-2 underline-offset-2 hover:text-[#6214CC]">política
+            class="text-[#7843CD] dark:text-[#c4b5fd] font-semibold underline decoration-[#EEC046] decoration-2 underline-offset-2 hover:text-[#6214CC] dark:hover:text-[#e9d5ff]">política
             de privacidade</a>.
         </label>
       </div>
@@ -158,33 +160,33 @@
     @if (verificationPending()) {
     <div class="npl-page-enter flex flex-col gap-5 w-full max-w-[400px] mx-auto my-auto py-6 sm:py-8">
       <div>
-        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight m-0">Verifique seu e-mail</h1>
-        <p class="text-sm text-slate-500 mt-1.5 leading-relaxed mb-0">
-          Enviamos um link de confirmação para <strong class="text-slate-800">{{ registeredEmail() }}</strong>. Confirme
+        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-[#f4f4f5] tracking-tight m-0">Verifique seu e-mail</h1>
+        <p class="text-sm text-slate-500 dark:text-[#a1a1aa] mt-1.5 leading-relaxed mb-0">
+          Enviamos um link de confirmação para <strong class="text-slate-800 dark:text-[#f4f4f5]">{{ registeredEmail() }}</strong>. Confirme
           seu e-mail para liberar o acesso à sua conta.
         </p>
       </div>
 
-      <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+      <div class="rounded-xl bg-slate-50 dark:bg-[#2a2733] border border-slate-200/80 dark:border-[#383444] px-4 py-3 text-xs text-slate-600 dark:text-zinc-300 leading-relaxed">
         O link é válido por 24 horas. Não encontrou? Verifique sua caixa de spam ou lixo eletrônico.
       </div>
 
       @if (!editandoEmail()) {
         <button type="button" (click)="abrirCorrecaoEmail()"
-          class="self-start text-xs font-semibold text-[#7843CD] hover:text-[#6214CC] underline underline-offset-4 decoration-[#EEC046] decoration-2 bg-transparent border-0 p-0 cursor-pointer">
+          class="self-start text-xs font-semibold text-[#7843CD] dark:text-[#c4b5fd] hover:text-[#6214CC] dark:hover:text-[#e9d5ff] underline underline-offset-4 decoration-[#EEC046] decoration-2 bg-transparent border-0 p-0 cursor-pointer">
           Digitou o e-mail errado? Corrigir e-mail
         </button>
       } @else {
         <form [formGroup]="corrigirEmailForm" (ngSubmit)="confirmarCorrecaoEmail()"
-          class="flex flex-col gap-3 rounded-2xl bg-purple-50/50 border border-purple-200/70 p-4">
+          class="flex flex-col gap-3 rounded-2xl bg-purple-50/50 dark:bg-[#34264d]/50 border border-purple-200/70 dark:border-[#6d44b8]/50 p-4">
           <div class="flex flex-col gap-1.5">
-            <label for="novoEmailCadastro" class="text-xs font-semibold text-slate-700">Novo e-mail</label>
+            <label for="novoEmailCadastro" class="text-xs font-semibold text-slate-700 dark:text-zinc-200">Novo e-mail</label>
             <input id="novoEmailCadastro" pInputText autocomplete="email" placeholder="seuemailcorreto@gmail.com"
               formControlName="novoEmail" class="w-full text-sm rounded-xl!"
               [class.ng-invalid]="corrigirEmailForm.get('novoEmail')?.invalid && corrigirEmailForm.get('novoEmail')?.touched"
               [class.ng-dirty]="corrigirEmailForm.get('novoEmail')?.touched">
             @if (corrigirEmailForm.get('novoEmail')?.invalid && corrigirEmailForm.get('novoEmail')?.touched) {
-              <small class="text-[#C24E4E] text-xs font-semibold leading-4">Informe um e-mail válido.</small>
+              <small class="text-[#C24E4E] dark:text-[#fda4af] text-xs font-semibold leading-4">Informe um e-mail válido.</small>
             }
           </div>
           <div class="flex items-center gap-2">
@@ -214,11 +216,11 @@
   </div>
 
   @if (!embedded) {
-  <div class="hidden md:flex flex-1 bg-[#D1C4FF] items-center justify-center relative overflow-hidden">
+  <div class="hidden md:flex flex-1 bg-[#D1C4FF] dark:bg-[#34264d] items-center justify-center relative overflow-hidden">
     <div class="flex flex-col items-center gap-4 z-10 px-8 text-center max-w-sm">
       <img src="/logo.svg" alt="Na Ponta do Lápis" class="w-64 max-w-xs drop-shadow-xs">
       <div class="w-12 h-1 rounded-full bg-[#EEC046]"></div>
-      <p class="text-sm font-medium text-[#4A2585]/85 tracking-wide leading-relaxed">
+      <p class="text-sm font-medium text-[#4A2585]/85 dark:text-[#e9d5ff]/85 tracking-wide leading-relaxed">
         Seu controle financeiro pessoal e familiar, simples e na ponta do lápis.
       </p>
     </div>

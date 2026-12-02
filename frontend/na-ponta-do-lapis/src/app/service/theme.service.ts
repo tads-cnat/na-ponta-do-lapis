@@ -1,4 +1,6 @@
-import { Injectable, computed, effect, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { NavigationCancel, NavigationEnd, NavigationError, Router } from '@angular/router';
+import { filter, take } from 'rxjs';
 import { StorageService } from '../auth/service/storage.service';
 
 export type TemaApp = 'claro' | 'escuro';
@@ -40,17 +42,26 @@ const PALETA_ESCURA: PaletaGrafico = {
 /**
  * Estado global da "cor da aplicação".
  *
- * - `preferencia` é o que o usuário escolheu (persistido no localStorage).
- * - O tema escuro só é aplicado enquanto a área interna (MainLayout) está
- *   ativa; landing, login e cadastro continuam claros.
+ * - `preferencia` é o que o usuário escolheu (persistido no localStorage,
+ *   sem expiração: vale até o usuário trocar ou limpar os dados do navegador).
+ * - O tema escuro é aplicado nas páginas públicas (landing, entrar e cadastro)
+ *   e na área interna (MainLayout/AdminLayout). Demais telas (ex.: termos e
+ *   privacidade) continuam claras.
+ * - O script inline do index.html já aplica a classe antes do Angular subir,
+ *   então o efeito não mexe nela até a primeira navegação terminar.
  */
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
+  private readonly router = inject(Router);
   private readonly preferencia = signal<TemaApp>(this.lerPreferencia());
   private readonly areasInternasAtivas = signal(0);
+  private readonly paginasPublicasAtivas = signal(0);
+  private readonly primeiraNavegacaoConcluida = signal(false);
 
   /** true quando o tema escuro está efetivamente aplicado. */
-  readonly escuro = computed(() => this.areasInternasAtivas() > 0 && this.preferencia() === 'escuro');
+  readonly escuro = computed(
+    () => (this.areasInternasAtivas() > 0 || this.paginasPublicasAtivas() > 0) && this.preferencia() === 'escuro',
+  );
 
   /** Preferência do usuário, independente de a área interna estar ativa. */
   readonly tema = this.preferencia.asReadonly();
@@ -60,7 +71,15 @@ export class ThemeService {
   );
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd || e instanceof NavigationCancel || e instanceof NavigationError),
+        take(1),
+      )
+      .subscribe(() => this.primeiraNavegacaoConcluida.set(true));
+
     effect(() => {
+      if (!this.primeiraNavegacaoConcluida()) return;
       document.documentElement.classList.toggle(CLASSE_ESCURO, this.escuro());
     });
 
@@ -80,6 +99,16 @@ export class ThemeService {
     } catch {
       /* storage indisponível (modo privado, etc.): mantém só em memória */
     }
+  }
+
+  /** Chamado pela LandingPage e pela AuthPage (entrar/cadastro) ao abrir. */
+  ativarPaginaPublica(): void {
+    this.paginasPublicasAtivas.update((n) => n + 1);
+  }
+
+  /** Chamado pela LandingPage e pela AuthPage ao fechar. */
+  desativarPaginaPublica(): void {
+    this.paginasPublicasAtivas.update((n) => Math.max(0, n - 1));
   }
 
   /** Chamado pelo MainLayout / AdminLayout ao entrar na área interna. */
