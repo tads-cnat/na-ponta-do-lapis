@@ -2,6 +2,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.service.UsuarioService;
+import com.npl.na_ponta_do_lapis.service.cloudinary.CloudinaryService;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioDTO;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioResponseDTO;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioUpdateDTO;
@@ -14,10 +15,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/usuario")
@@ -28,10 +31,13 @@ public class UsuarioController {
     private JwtUtil jwtUtil;
     private PasswordEncoder passwordEncoder;
 
-    public UsuarioController(UsuarioService usuarioService, JwtUtil jwtUtil, PasswordEncoder passwordEncoder){
+    private CloudinaryService cloudinaryService;
+
+    public UsuarioController(UsuarioService usuarioService, JwtUtil jwtUtil, PasswordEncoder passwordEncoder, CloudinaryService cloudinaryService){
         this.usuarioService = usuarioService;
         this.jwtUtil = jwtUtil;
         this.passwordEncoder = passwordEncoder;
+        this.cloudinaryService = cloudinaryService;
     }
 
     @Operation(summary = "Listar Usuários")
@@ -50,6 +56,15 @@ public class UsuarioController {
     @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
     public ResponseEntity<UsuarioResponseDTO> me(){
         return ResponseEntity.ok(new UsuarioResponseDTO(usuarioService.buscarUsuarioLogado()));
+    }
+
+     @Operation(summary = "Alterar foto de perfil do usuário logado")
+    @PutMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
+    public ResponseEntity<UsuarioResponseDTO> alterarFotoPerfil(@RequestParam("foto") MultipartFile foto) throws java.io.IOException {
+        String fotoPerfilUrl = cloudinaryService.uploadFile(foto);
+        Usuario atualizado = usuarioService.atualizarFotoPerfil(fotoPerfilUrl);
+        return ResponseEntity.ok(new UsuarioResponseDTO(atualizado));
     }
 
     @PreAuthorize("hasRole('ADMIN_SITE') or (hasRole('USUARIO') and #id == authentication.principal.id)")
