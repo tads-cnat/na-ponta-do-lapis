@@ -192,6 +192,15 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario atualizarFotoPerfil(String fotoPerfil) {
+        Usuario usuario = buscarUsuarioLogado();
+        usuario.setFotoPerfil(fotoPerfil);
+        Usuario salvo = usuarioRepository.save(usuario);
+        usuarioAuthCacheService.evictPorUsuario(salvo);
+        return salvo;
+    }
+
+    @Transactional
     public Usuario cancelarEmailPendente() {
         Usuario usuario = buscarUsuarioLogado();
         usuario.setEmailPendente(null);

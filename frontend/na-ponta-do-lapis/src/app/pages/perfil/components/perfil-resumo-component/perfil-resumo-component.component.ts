@@ -1,10 +1,12 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { UsuarioService } from '../../service/perfil.services';
 import { ConquistaService } from '../../../../shared/service/conquista.service';
 import { Usuario } from '../../../../model/IUsuario.models';
 import { PerfilGamificado } from '../../../../model/IConquista.models';
 import { ChangeDetectorRef } from '@angular/core';
+import { MessageService } from 'primeng/api';
 
 @Component({
   selector: 'app-perfil-resumo',
@@ -18,11 +20,13 @@ export class PerfilResumoComponent implements OnInit {
   constructor(
     private usuarioService: UsuarioService,
     private conquistaService: ConquistaService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private messageService: MessageService
   ) {}
 
   public usuarioLogado: Usuario | null = null;
   public perfilGamificado: PerfilGamificado | null = null;
+  public enviandoFoto = false;
 
   ngOnInit(): void {
     this.carregarResumoPerfil();
@@ -53,6 +57,51 @@ export class PerfilResumoComponent implements OnInit {
 
   public usarFotoPadrao(event: any): void {
     event.target.src = 'user_anonimo.png';
+  }
+
+  public alterarFotoPerfil(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const foto = input.files?.[0];
+    input.value = '';
+
+    if (!foto || this.enviandoFoto) return;
+
+    if (!foto.type.startsWith('image/')) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Arquivo inválido',
+        detail: 'Selecione um arquivo de imagem.',
+        life: 3500
+      });
+      return;
+    }
+
+    this.enviandoFoto = true;
+    this.usuarioService.atualizarFotoPerfil(foto).subscribe({
+      next: (usuario) => {
+        this.usuarioLogado = usuario;
+        this.enviandoFoto = false;
+        this.cdr.detectChanges();
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Foto atualizada',
+          detail: 'Sua foto de perfil foi alterada com sucesso.',
+          life: 3000
+        });
+      },
+      error: (err: HttpErrorResponse) => {
+        this.enviandoFoto = false;
+        this.cdr.detectChanges();
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro ao atualizar foto',
+          detail: typeof err.error === 'string'
+            ? err.error
+            : err.error?.message || 'Não foi possível atualizar sua foto de perfil.',
+          life: 4000
+        });
+      }
+    });
   }
 
   public obterPapelFormatado(): string {
