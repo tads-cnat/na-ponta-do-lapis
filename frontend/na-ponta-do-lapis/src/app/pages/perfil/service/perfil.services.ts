@@ -16,6 +16,12 @@ export class UsuarioService {
     return this.http.get<Usuario>(`${this.BASE_URL}/usuario/me`);
   }
 
+  public atualizarFotoPerfil(foto: File): Observable<Usuario> {
+    const formData = new FormData();
+    formData.append('foto', foto);
+    return this.http.put<Usuario>(`${this.BASE_URL}/usuario/me/foto`, formData);
+  }
+
   /**
    * Dispara uma atualização parcial via PATCH para o ID especificado na URL
    */
