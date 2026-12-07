@@ -46,5 +46,21 @@ services:
     depends_on:
       backend: { condition: service_healthy }
 
+  zap:
+    image: zaproxy/zap-stable
+    container_name: owasp-zap
+    networks:
+      - app-network
+    volumes:
+      - ./zap-reports:/zap/wrk:rw
+    command: ["zap-api-scan.py", "-t", "http://host.docker.internal:8080/api/api-docs", "-f", "openapi", "-r", "/zap/wrk/zap-report.html", "-w", "/zap/wrk/zap-report.md"]
+    profiles:
+      - security-scan 
+
 volumes:
   pgdata:
+  zap-reports: # Volume para persistir os relatórios de segurança gerados pelo ZAP
+
+networks:
+  app-network:
+    driver: bridge
