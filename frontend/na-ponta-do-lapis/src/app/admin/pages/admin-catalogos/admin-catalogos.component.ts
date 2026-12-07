@@ -6,6 +6,7 @@ import {
   AdminApiService,
   AdminCategoriaResumo,
   AdminConquistaResumo,
+  AdminDemoConfig,
   AdminIaPainel,
   AdminModeloDisponivel,
   AdminProvedorIaConfig,
@@ -56,6 +57,18 @@ import {
             <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white leading-none">
               {{ painelIa()!.alertasAtivos }}
             </span>
+          }
+        </button>
+        <button
+          type="button"
+          (click)="aba.set('demo')"
+          class="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer inline-flex items-center gap-2"
+          [class.bg-[#7843CD]]="aba() === 'demo'"
+          [class.text-white]="aba() === 'demo'"
+          [class.text-slate-600]="aba() !== 'demo'">
+          <span>Modo Demonstração</span>
+          @if (demoConfig()?.habilitada) {
+            <span class="w-2 h-2 rounded-full bg-emerald-400" title="Ativo"></span>
           }
         </button>
       </div>
@@ -335,6 +348,216 @@ import {
           </div>
         }
       }
+
+      <!-- ABA MODO DEMONSTRAÇÃO -->
+      @if (aba() === 'demo') {
+        @if (demoConfig(); as cfg) {
+          <div class="flex flex-col gap-5">
+            <!-- Card 1: Status, Limites e Reset -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col gap-5">
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <h2 class="text-base font-bold text-slate-900 m-0">Conta Demonstração Pública</h2>
+                  <p class="text-xs text-slate-500 mt-1 mb-0">
+                    Controla o acesso sem cadastro na Landing Page e no Login, os limites de perguntas livres no Grafith e o reset periódico dos dados.
+                  </p>
+                </div>
+                <label class="inline-flex items-center gap-2.5 cursor-pointer select-none shrink-0">
+                  <input
+                    type="checkbox"
+                    [(ngModel)]="formDemo.habilitada"
+                    class="w-4 h-4 accent-[#7843CD] cursor-pointer" />
+                  <span class="text-sm font-semibold" [class.text-emerald-700]="formDemo.habilitada" [class.text-slate-500]="!formDemo.habilitada">
+                    {{ formDemo.habilitada ? 'Ativa' : 'Desativada' }}
+                  </span>
+                </label>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Perguntas livres por IP (12h)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="50"
+                    [(ngModel)]="formDemo.limitePerguntasLivresPorIp"
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                  <span class="text-[11px] text-slate-400">0 = apenas as 4 sugestões em cache.</span>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Limite diário global (24h)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="5000"
+                    [(ngModel)]="formDemo.limiteDiarioGlobal"
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                  <span class="text-[11px] text-slate-400">Teto total de perguntas livres por dia.</span>
+                </div>
+
+                <div class="flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Reset automático (em horas)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="168"
+                    [(ngModel)]="formDemo.intervaloResetHoras"
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                  <span class="text-[11px] text-slate-400">0 = desativado. Padrão: a cada 6h.</span>
+                </div>
+              </div>
+
+              <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-3 border-t border-slate-100">
+                <div class="flex flex-col gap-0.5 text-[11px] text-slate-400">
+                  @if (cfg.ultimoResetEm) {
+                    <span>Último reset dos dados: <strong>{{ cfg.ultimoResetEm | date:'dd/MM/yyyy HH:mm' }}</strong></span>
+                  }
+                  @if (cfg.atualizadoEm) {
+                    <span>Última alteração por <strong>{{ cfg.atualizadoPor }}</strong> em {{ cfg.atualizadoEm | date:'dd/MM/yyyy HH:mm' }}</span>
+                  }
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    (click)="resetarDadosDemo()"
+                    [disabled]="salvandoDemo() || resetandoDemo()"
+                    class="h-10 px-4 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold cursor-pointer inline-flex items-center gap-2 disabled:opacity-60">
+                    <i [class]="resetandoDemo() ? 'pi pi-spin pi-spinner text-xs' : 'pi pi-refresh text-xs'" aria-hidden="true"></i>
+                    <span>{{ resetandoDemo() ? 'Resetando...' : 'Resetar dados agora' }}</span>
+                  </button>
+                  <button
+                    type="button"
+                    (click)="salvarConfiguracaoDemo()"
+                    [disabled]="salvandoDemo() || resetandoDemo()"
+                    class="h-10 px-5 rounded-xl bg-[#7843CD] hover:bg-[#6635b5] text-white text-sm font-semibold cursor-pointer border-0 disabled:opacity-60">
+                    {{ salvandoDemo() ? 'Salvando...' : 'Salvar configurações' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 2: Pool de Chaves de IA com Fallback Automático -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col gap-5">
+              <div class="pb-4 border-b border-slate-100">
+                <h2 class="text-base font-bold text-slate-900 m-0">Chaves de IA da Demonstração (Fallback Automático)</h2>
+                <p class="text-xs text-slate-500 mt-1 mb-0">
+                  Adicione uma ou mais chaves (criptografadas com AES-256-GCM e usadas <strong>exclusivamente</strong> na conta demo). Se a cota da chave #1 acabar, o sistema tenta automaticamente a próxima chave ativa da fila.
+                </p>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                <div class="md:col-span-3 flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Provedor</label>
+                  <select
+                    [(ngModel)]="novaChaveDemo.provedor"
+                    class="h-10 px-3 rounded-xl border border-slate-200 text-sm bg-white">
+                    <option value="GEMINI">Gemini (Google)</option>
+                    <option value="GROQ">Groq</option>
+                    <option value="OPENAI">OpenAI</option>
+                    <option value="CLAUDE">Claude (Anthropic)</option>
+                    <option value="DEEPSEEK">DeepSeek</option>
+                  </select>
+                </div>
+
+                <div class="md:col-span-3 flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Apelido (opcional)</label>
+                  <input
+                    type="text"
+                    [(ngModel)]="novaChaveDemo.apelido"
+                    placeholder="Ex.: Gemini Conta 1"
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                </div>
+
+                <div class="md:col-span-4 flex flex-col gap-1.5">
+                  <label class="text-xs font-semibold text-slate-700">Chave de API</label>
+                  <input
+                    type="password"
+                    [(ngModel)]="novaChaveDemo.apiKey"
+                    autocomplete="off"
+                    placeholder="Cole a chave de API..."
+                    class="h-10 px-3.5 rounded-xl border border-slate-200 text-sm bg-white" />
+                </div>
+
+                <div class="md:col-span-2">
+                  <button
+                    type="button"
+                    (click)="adicionarChaveDemo()"
+                    [disabled]="salvandoDemo() || !novaChaveDemo.apiKey.trim()"
+                    class="w-full h-10 px-4 rounded-xl bg-[#7843CD] hover:bg-[#6635b5] text-white text-sm font-semibold cursor-pointer border-0 disabled:opacity-50">
+                    Adicionar
+                  </button>
+                </div>
+              </div>
+
+              @if (cfg.chaves.length > 0) {
+                <div class="border border-slate-200 rounded-xl overflow-hidden">
+                  <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                      <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs uppercase text-slate-500">
+                          <th class="py-2.5 px-4 font-semibold w-16">Ordem</th>
+                          <th class="py-2.5 px-4 font-semibold">Apelido</th>
+                          <th class="py-2.5 px-4 font-semibold">Provedor</th>
+                          <th class="py-2.5 px-4 font-semibold">Chave</th>
+                          <th class="py-2.5 px-4 font-semibold">Status</th>
+                          <th class="py-2.5 px-4 font-semibold text-right">Ações</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        @for (chave of cfg.chaves; track chave.id; let idx = $index) {
+                          <tr class="hover:bg-slate-50/70">
+                            <td class="py-2.5 px-4 font-bold text-slate-500">#{{ idx + 1 }}</td>
+                            <td class="py-2.5 px-4 font-semibold text-slate-800">{{ chave.apelido }}</td>
+                            <td class="py-2.5 px-4">
+                              <span class="px-2 py-0.5 rounded-md bg-purple-50 text-[#7843CD] text-xs font-semibold">{{ chave.provedor }}</span>
+                            </td>
+                            <td class="py-2.5 px-4 font-mono text-xs text-slate-600">{{ chave.chaveMascarada }}</td>
+                            <td class="py-2.5 px-4">
+                              <span
+                                class="px-2 py-0.5 rounded-full text-xs font-semibold"
+                                [class.bg-emerald-50]="chave.ativa"
+                                [class.text-emerald-700]="chave.ativa"
+                                [class.bg-slate-100]="!chave.ativa"
+                                [class.text-slate-500]="!chave.ativa">
+                                {{ chave.ativa ? 'Ativa' : 'Pausada' }}
+                              </span>
+                            </td>
+                            <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                              <button
+                                type="button"
+                                (click)="alternarChaveDemo(chave.id)"
+                                [disabled]="salvandoDemo()"
+                                class="text-xs font-semibold text-[#7843CD] hover:underline bg-transparent border-0 cursor-pointer mr-3">
+                                {{ chave.ativa ? 'Pausar' : 'Ativar' }}
+                              </button>
+                              <button
+                                type="button"
+                                (click)="removerChavePoolDemo(chave.id)"
+                                [disabled]="salvandoDemo()"
+                                class="text-xs font-semibold text-rose-600 hover:underline bg-transparent border-0 cursor-pointer">
+                                Remover
+                              </button>
+                            </td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              } @else {
+                <div class="rounded-xl bg-slate-50 border border-slate-200/80 px-4 py-3 text-xs text-slate-600 leading-relaxed">
+                  Nenhuma chave cadastrada na fila ainda. Mesmo sem chaves, as <strong>4 perguntas sugeridas</strong> no Grafith continuam respondendo instantaneamente pelo cache (0 gasto de cota).
+                </div>
+              }
+            </div>
+          </div>
+        } @else {
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            Carregando configurações da demonstração...
+          </div>
+        }
+      }
     </div>
   `,
 })
@@ -342,14 +565,30 @@ export class AdminCatalogosComponent implements OnInit {
   private readonly adminApi = inject(AdminApiService);
   private readonly route = inject(ActivatedRoute);
 
-  readonly aba = signal<'categorias' | 'conquistas' | 'ia'>('categorias');
+  readonly aba = signal<'categorias' | 'conquistas' | 'ia' | 'demo'>('categorias');
   readonly categorias = signal<AdminCategoriaResumo[]>([]);
   readonly conquistas = signal<AdminConquistaResumo[]>([]);
   readonly painelIa = signal<AdminIaPainel | null>(null);
+  readonly demoConfig = signal<AdminDemoConfig | null>(null);
+  readonly salvandoDemo = signal(false);
+  readonly resetandoDemo = signal(false);
   readonly modelosDisponiveis = signal<Record<string, AdminModeloDisponivel[]>>({});
   readonly buscandoModelos = signal<Record<string, boolean>>({});
   readonly salvandoModelo = signal<Record<string, boolean>>({});
   readonly feedback = signal<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
+
+  formDemo = {
+    habilitada: true,
+    limitePerguntasLivresPorIp: 3,
+    limiteDiarioGlobal: 150,
+    intervaloResetHoras: 6,
+  };
+
+  novaChaveDemo = {
+    provedor: 'GEMINI',
+    apelido: '',
+    apiKey: '',
+  };
 
   rascunhoModelo: Record<string, string> = {};
   chaveConsulta: Record<string, string> = {};
@@ -371,12 +610,123 @@ export class AdminCatalogosComponent implements OnInit {
 
   ngOnInit(): void {
     const abaParam = this.route.snapshot.queryParamMap.get('aba');
-    if (abaParam === 'ia' || abaParam === 'conquistas' || abaParam === 'categorias') {
+    if (abaParam === 'ia' || abaParam === 'conquistas' || abaParam === 'categorias' || abaParam === 'demo') {
       this.aba.set(abaParam);
     }
     this.carregarCategorias();
     this.carregarConquistas();
     this.carregarPainelIa();
+    this.carregarConfiguracaoDemo();
+  }
+
+  carregarConfiguracaoDemo(): void {
+    this.adminApi.obterConfiguracaoDemo().subscribe({
+      next: (cfg) => {
+        this.demoConfig.set(cfg);
+        this.formDemo = {
+          habilitada: cfg.habilitada,
+          limitePerguntasLivresPorIp: cfg.limitePerguntasLivresPorIp,
+          limiteDiarioGlobal: cfg.limiteDiarioGlobal,
+          intervaloResetHoras: cfg.intervaloResetHoras ?? 6,
+        };
+      },
+      error: () => {},
+    });
+  }
+
+  salvarConfiguracaoDemo(): void {
+    this.feedback.set(null);
+    this.salvandoDemo.set(true);
+    this.adminApi
+      .atualizarConfiguracaoDemo({
+        habilitada: this.formDemo.habilitada,
+        limitePerguntasLivresPorIp: Number(this.formDemo.limitePerguntasLivresPorIp),
+        limiteDiarioGlobal: Number(this.formDemo.limiteDiarioGlobal),
+        intervaloResetHoras: Number(this.formDemo.intervaloResetHoras),
+      })
+      .subscribe({
+        next: (cfg) => {
+          this.salvandoDemo.set(false);
+          this.demoConfig.set(cfg);
+          this.feedback.set({ tipo: 'ok', texto: 'Configurações do Modo Demonstração salvas com sucesso.' });
+        },
+        error: (err) => {
+          this.salvandoDemo.set(false);
+          this.feedback.set({ tipo: 'erro', texto: extrairMensagemErroAdmin(err, 'Erro ao salvar configurações da demonstração.') });
+        },
+      });
+  }
+
+  adicionarChaveDemo(): void {
+    const apiKey = this.novaChaveDemo.apiKey.trim();
+    if (!apiKey) return;
+    this.feedback.set(null);
+    this.salvandoDemo.set(true);
+    this.adminApi
+      .adicionarChaveDemo({
+        provedor: this.novaChaveDemo.provedor,
+        apelido: this.novaChaveDemo.apelido.trim() || undefined,
+        apiKey,
+      })
+      .subscribe({
+        next: (cfg) => {
+          this.salvandoDemo.set(false);
+          this.demoConfig.set(cfg);
+          this.novaChaveDemo = { provedor: this.novaChaveDemo.provedor, apelido: '', apiKey: '' };
+          this.feedback.set({ tipo: 'ok', texto: 'Chave adicionada à fila de fallback da demonstração.' });
+        },
+        error: (err) => {
+          this.salvandoDemo.set(false);
+          this.feedback.set({ tipo: 'erro', texto: extrairMensagemErroAdmin(err, 'Erro ao adicionar chave de demonstração.') });
+        },
+      });
+  }
+
+  alternarChaveDemo(id: number): void {
+    this.feedback.set(null);
+    this.salvandoDemo.set(true);
+    this.adminApi.alternarChaveDemo(id).subscribe({
+      next: (cfg) => {
+        this.salvandoDemo.set(false);
+        this.demoConfig.set(cfg);
+      },
+      error: (err) => {
+        this.salvandoDemo.set(false);
+        this.feedback.set({ tipo: 'erro', texto: extrairMensagemErroAdmin(err, 'Erro ao alterar status da chave.') });
+      },
+    });
+  }
+
+  removerChavePoolDemo(id: number): void {
+    this.feedback.set(null);
+    this.salvandoDemo.set(true);
+    this.adminApi.removerChaveDemo(id).subscribe({
+      next: (cfg) => {
+        this.salvandoDemo.set(false);
+        this.demoConfig.set(cfg);
+        this.feedback.set({ tipo: 'ok', texto: 'Chave removida da fila de fallback.' });
+      },
+      error: (err) => {
+        this.salvandoDemo.set(false);
+        this.feedback.set({ tipo: 'erro', texto: extrairMensagemErroAdmin(err, 'Erro ao remover chave.') });
+      },
+    });
+  }
+
+  resetarDadosDemo(): void {
+    this.feedback.set(null);
+    this.resetandoDemo.set(true);
+    this.adminApi.resetarDadosDemo().subscribe({
+      next: (cfg) => {
+        this.resetandoDemo.set(false);
+        this.demoConfig.set(cfg);
+        this.feedback.set({ tipo: 'ok', texto: 'Dados financeiros da conta demonstração resetados com sucesso!' });
+      },
+      error: (err) => {
+        this.resetandoDemo.set(false);
+        this.feedback.set({ tipo: 'erro', texto: extrairMensagemErroAdmin(err, 'Erro ao resetar dados da demonstração.') });
+      },
+    });
   }
 
   carregarPainelIa(): void {

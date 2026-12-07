@@ -13,6 +13,12 @@
   color-scheme: light;
 }
 
+html.npl-privacidade-ativa .npl-valor-sensivel {
+  filter: blur(6px);
+  user-select: none;
+  transition: filter 160ms ease;
+}
+
 /* Cores de despesa confortáveis e refinadas (substituindo o vermelho agressivo) */
 .text-despesa {
   color: #C24E4E !important;
@@ -122,12 +128,12 @@ html.app-dark {
   }
 
   /* Superfícies principais (cards, sidebar, fundo branco com ou sem !)
-     Usa ^= / *= com espaço para NÃO casar com hover:bg-white/10 ou focus:bg-white */
+     Exclui overlays translúcidos (bg-white/5..30) usados como brilho/vidro dentro de cards coloridos */
   html.app-dark :is(app-main-layout, app-admin-layout) .sidebar,
   html.app-dark :is(app-main-layout, app-admin-layout) :is(
     [class^="bg-white"], [class*=" bg-white"],
     [class^="bg-[#F8FAFC]"], [class*=" bg-[#F8FAFC]"]
-  ) {
+  ):not([class*="bg-white/5"]):not([class*="bg-white/10"]):not([class*="bg-white/15"]):not([class*="bg-white/20"]):not([class*="bg-white/25"]):not([class*="bg-white/30"]) {
     background-color: var(--npl-dark-surface) !important;
   }
 
@@ -212,7 +218,23 @@ html.app-dark {
   html.app-dark .npl-grafith-callout {
     background-color: var(--npl-dark-surface-elevated) !important;
     border-color: var(--npl-dark-accent-border) !important;
-    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.48) !important;
+    box-shadow: 0 10px 24px -8px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(168, 85, 247, 0.18) !important;
+  }
+
+  /* Suaviza sombras pretas pesadas em cartões coloridos e cards roxos no modo escuro */
+  html.app-dark .npl-cartao-visual,
+  html.app-dark :is(app-main-layout, app-admin-layout) :is(
+    [class*="from-[#2D0A5E]"],
+    [class*="bg-[#7843CD]"],
+    [class*="bg-[#6214CC]"]
+  )[class*="shadow-"] {
+    box-shadow: 0 10px 26px -10px rgba(120, 67, 205, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+  }
+
+  html.app-dark :is(app-main-layout, app-admin-layout) :is(
+    .shadow-sm, .shadow-md, .shadow-lg, .shadow-xl, .shadow-2xl
+  ):not(.npl-cartao-visual) {
+    --tw-shadow-color: rgba(0, 0, 0, 0.22);
   }
 
   html.app-dark .npl-grafith-callout-title {
