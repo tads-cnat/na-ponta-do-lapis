@@ -134,6 +134,10 @@ export class HeaderComponent implements OnInit {
     this.notificacaoService.marcarTodasComoLidas().subscribe();
   }
 
+  public limparTodasNotificacoes(): void {
+    this.notificacaoService.limparTodasNotificacoes().subscribe();
+  }
+
   public excluirNotificacao(event: Event, id: number): void {
     event.stopPropagation();
     this.notificacaoService.excluirNotificacao(id).subscribe();

@@ -75,7 +75,13 @@ public class UsuarioService {
     }
 
     public Usuario buscarUsuarioPorUsername(String username) {
-        return usuarioRepository.findByUsername(username);
+        if (username == null || username.isBlank()) {
+            return null;
+        }
+        String limpo = username.trim().replaceAll("^@+", "");
+        return usuarioRepository.findByUsernameIgnoreCase(limpo)
+                .or(() -> usuarioRepository.findByEmailIgnoreCase(limpo))
+                .orElseGet(() -> usuarioRepository.findByUsername(limpo));
     }
 
     public Usuario buscarUsuarioLogado(){

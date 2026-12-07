@@ -1,562 +1,874 @@
-@if(temFamilia) {
-  <div class="w-full flex flex-col gap-6 pb-8">
-    <!-- Cabeçalho Principal da Página -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h1 class="page-title-npl m-0">Família</h1>
-        <p class="page-subtitle-npl">Acompanhe o orçamento, membros e movimentações compartilhadas da família</p>
-      </div>
-    </div>
+<p-toast />
 
-    <!-- Cabeçalho da família: foto, nome e resumo -->
-    <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 flex items-center gap-4 sm:gap-5">
-      <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl overflow-hidden border-2 border-purple-200 bg-[#F3E8FF] flex items-center justify-center shrink-0">
-        @if (foto) {
-          <img [src]="foto" class="w-full h-full object-cover" [alt]="'Foto da família ' + nomeFamilia" />
-        } @else {
-          <i class="pi pi-users text-3xl text-[#7843CD]"></i>
-        }
-      </div>
-      <div class="min-w-0 flex flex-col gap-2">
-        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight m-0 truncate">{{ nomeFamilia || 'Sua família' }}</h2>
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-          <span class="badge-npl-amarelo">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#EEC046]"></span>
-            {{ membros.length }} {{ membros.length === 1 ? 'membro' : 'membros' }}
-          </span>
-          <span class="text-xs text-slate-500">
-            {{ contas.length }} {{ contas.length === 1 ? 'conta familiar' : 'contas familiares' }}
-          </span>
+@if (carregandoFamilia) {
+  <div class="w-full flex flex-col gap-6 pb-8 animate-pulse">
+    <div class="flex flex-col gap-2">
+      <div class="h-8 w-40 rounded-xl bg-slate-200/80"></div>
+      <div class="h-4 w-72 max-w-full rounded-lg bg-slate-200/60"></div>
+    </div>
+    <div class="h-28 w-full rounded-2xl bg-slate-200/70"></div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
+      <div class="h-36 rounded-2xl bg-slate-200/70"></div>
+      <div class="h-36 rounded-2xl bg-slate-200/70"></div>
+      <div class="h-36 rounded-2xl bg-slate-200/70"></div>
+    </div>
+  </div>
+} @else if (temFamilia) {
+  <div class="w-full flex flex-col gap-6 pb-8">
+
+    <!-- Cabeçalho Familiar Unificado (Foto, Nome, Resumo e Ações) -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <div class="flex items-center gap-4 sm:gap-5 min-w-0">
+        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-purple-200 bg-[#F3E8FF] flex items-center justify-center shrink-0">
+          @if (foto) {
+            <img [src]="foto" class="w-full h-full object-cover" [alt]="'Foto da família ' + nomeFamilia" />
+          } @else {
+            <i class="pi pi-users text-2xl sm:text-3xl text-[#7843CD]" aria-hidden="true"></i>
+          }
+        </div>
+        <div class="min-w-0 flex flex-col gap-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="page-title-npl m-0 truncate">{{ nomeFamilia || 'Sua família' }}</h1>
+            @if (ehAdminFamilia) {
+              <button
+                type="button"
+                (click)="abrirModalEditarFamilia()"
+                title="Editar nome e foto da família"
+                aria-label="Editar nome e foto da família"
+                class="w-7 h-7 rounded-lg text-slate-400 hover:text-[#7843CD] hover:bg-purple-50 flex items-center justify-center border-0 bg-transparent cursor-pointer transition-colors">
+                <i class="pi pi-pencil text-xs" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
+          <p class="page-subtitle-npl m-0">Orçamento, membros e movimentações compartilhadas da família</p>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-xs text-slate-500">
+            <span class="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+              <i class="pi pi-users text-[11px] text-[#7843CD]" aria-hidden="true"></i>
+              {{ membros.length }} {{ membros.length === 1 ? 'membro' : 'membros' }}
+            </span>
+            <span aria-hidden="true" class="text-slate-300">•</span>
+            <span class="inline-flex items-center gap-1.5 font-medium">
+              <i class="pi pi-wallet text-[11px] text-[#B45309]" aria-hidden="true"></i>
+              {{ contas.length }} {{ contas.length === 1 ? 'conta familiar' : 'contas familiares' }}
+            </span>
+          </div>
         </div>
       </div>
-    </div>
 
+      <div class="flex flex-wrap items-center gap-2 shrink-0">
+        @if (ehAdminFamilia) {
+          <button
+            type="button"
+            (click)="handleModalAdicionarAberto()"
+            class="btn-npl-primary h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer border-0">
+            <i class="pi pi-user-plus text-xs" aria-hidden="true"></i>
+            <span>Convidar membro</span>
+          </button>
+          <button
+            type="button"
+            (click)="abrirRelatorio()"
+            title="Gerar relatório da família"
+            class="btn-npl-secondary h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer">
+            <i class="pi pi-print text-xs" aria-hidden="true"></i>
+            <span>Relatório</span>
+          </button>
+        }
+        <button
+          type="button"
+          (click)="abrirModalSair()"
+          title="Sair da família"
+          class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FDF4F4] hover:border-[#F5D5D5] text-slate-600 hover:text-[#C24E4E] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors">
+          <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
+          <span>Sair da família</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Cards de Resumo Financeiro da Família -->
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6 w-full">
       <!-- Card 1: Saldo Inicial -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-purple-100 flex flex-col justify-between min-h-[136px] relative overflow-hidden">
-          <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0">
-                      <i class="pi pi-chart-line text-base"></i>
-                  </div>
-                  <div>
-                      <span class="text-xs font-bold uppercase tracking-wider text-[#7843CD]">Saldo Inicial</span>
-                      <p class="text-[11px] text-slate-400">Referente ao início do mês</p>
-                  </div>
-              </div>
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0">
+            <i class="pi pi-chart-line text-base" aria-hidden="true"></i>
           </div>
-          <div>
-              <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-slate-900 block truncate">{{ saldoInicial | appMoeda }}</span>
-              <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
-                @if (variacaoSaldoInicial !== null) {
-                  <span class="font-semibold flex items-center gap-0.5" [ngClass]="variacaoSaldoInicial >= 0 ? 'text-emerald-600' : 'text-[#C24E4E]'">
-                      <i class="pi text-[10px]" [ngClass]="variacaoSaldoInicial >= 0 ? 'pi-arrow-up-right' : 'pi-arrow-down-right'"></i>{{ (variacaoSaldoInicial >= 0 ? variacaoSaldoInicial : -variacaoSaldoInicial) | number:'1.0-1' }}%
-                  </span>
-                  <span>vs saldo atual</span>
-                } @else {
-                  <span>Início de {{ mesAtualNome }}</span>
-                }
-              </div>
+          <div class="min-w-0">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#7843CD] block">Saldo Inicial</span>
+            <p class="text-[11px] text-slate-400 m-0">Referente ao início do mês</p>
           </div>
+        </div>
+        <div>
+          <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-slate-900 block truncate">{{ saldoInicial | appMoeda }}</span>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
+            @if (variacaoSaldoInicial !== null) {
+              <span class="font-semibold flex items-center gap-0.5" [ngClass]="variacaoSaldoInicial >= 0 ? 'text-emerald-600' : 'text-[#C24E4E]'">
+                <i class="pi text-[10px]" [ngClass]="variacaoSaldoInicial >= 0 ? 'pi-arrow-up-right' : 'pi-arrow-down-right'" aria-hidden="true"></i>{{ (variacaoSaldoInicial >= 0 ? variacaoSaldoInicial : -variacaoSaldoInicial) | number:'1.0-1' }}%
+              </span>
+              <span>vs saldo atual</span>
+            } @else {
+              <span>Início de {{ mesAtualNome }}</span>
+            }
+          </div>
+        </div>
       </div>
 
       <!-- Card 2: Gastos da Família -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-[#F5D5D5] flex flex-col justify-between min-h-[136px] relative overflow-hidden">
-          <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#FDF4F4] border border-[#F5D5D5] text-[#C24E4E] flex items-center justify-center shrink-0">
-                      <i class="pi pi-arrow-down-right text-base"></i>
-                  </div>
-                  <div>
-                      <span class="text-xs font-bold uppercase tracking-wider text-[#9E3636]">Gastos do Mês</span>
-                      <p class="text-[11px] text-slate-400">Referente às despesas da família</p>
-                  </div>
-              </div>
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-[#FDF4F4] border border-[#F5D5D5] text-[#C24E4E] flex items-center justify-center shrink-0">
+            <i class="pi pi-arrow-down-right text-base" aria-hidden="true"></i>
           </div>
-          <div>
-              <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-[#C24E4E] block truncate">- {{ gastosDoMes | appMoeda }}</span>
-              <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
-                @if (variacaoGastos !== null) {
-                  <span class="font-semibold flex items-center gap-0.5" [ngClass]="variacaoGastos <= 0 ? 'text-emerald-600' : 'text-[#C24E4E]'">
-                      <i class="pi text-[10px]" [ngClass]="variacaoGastos <= 0 ? 'pi-arrow-down-right' : 'pi-arrow-up-right'"></i>{{ (variacaoGastos >= 0 ? variacaoGastos : -variacaoGastos) | number:'1.0-1' }}%
-                  </span>
-                  <span>{{ variacaoGastos <= 0 ? 'menos' : 'mais' }} que o mês anterior</span>
-                } @else {
-                  <span>Despesas em {{ mesAtualNome }}</span>
-                }
-              </div>
+          <div class="min-w-0">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#9E3636] block">Gastos do Mês</span>
+            <p class="text-[11px] text-slate-400 m-0">Despesas acumuladas em {{ mesAtualNome }}</p>
           </div>
+        </div>
+        <div>
+          <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-[#C24E4E] block truncate">- {{ gastosDoMes | appMoeda }}</span>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
+            @if (variacaoGastos !== null) {
+              <span class="font-semibold flex items-center gap-0.5" [ngClass]="variacaoGastos <= 0 ? 'text-emerald-600' : 'text-[#C24E4E]'">
+                <i class="pi text-[10px]" [ngClass]="variacaoGastos <= 0 ? 'pi-arrow-down-right' : 'pi-arrow-up-right'" aria-hidden="true"></i>{{ (variacaoGastos >= 0 ? variacaoGastos : -variacaoGastos) | number:'1.0-1' }}%
+              </span>
+              <span>{{ variacaoGastos <= 0 ? 'menos' : 'mais' }} que o mês anterior</span>
+            } @else {
+              <span>Despesas em {{ mesAtualNome }}</span>
+            }
+          </div>
+        </div>
       </div>
 
       <!-- Card 3: Saldo Atual -->
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-[#F9DB70] flex flex-col justify-between min-h-[136px] relative overflow-hidden">
-          <div class="flex items-center justify-between mb-3">
-              <div class="flex items-center gap-3">
-                  <div class="w-10 h-10 rounded-xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center shrink-0">
-                      <i class="pi pi-wallet text-base"></i>
-                  </div>
-                  <div>
-                      <span class="text-xs font-bold uppercase tracking-wider text-[#B45309]">Saldo Atual</span>
-                      <p class="text-[11px] text-slate-400">Disponível nas contas da família</p>
-                  </div>
-              </div>
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center shrink-0">
+            <i class="pi pi-wallet text-base" aria-hidden="true"></i>
           </div>
-          <div>
-              <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-slate-900 block truncate">{{ saldoTotal | appMoeda }}</span>
-              <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
-                  <span class="text-slate-500 font-medium">
-                      {{ contas.length }} {{ contas.length === 1 ? 'conta familiar' : 'contas familiares' }}
-                  </span>
-              </div>
+          <div class="min-w-0">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#B45309] block">Saldo Atual</span>
+            <p class="text-[11px] text-slate-400 m-0">Disponível nas contas da família</p>
           </div>
-      </div>     
+        </div>
+        <div>
+          <span class="font-extrabold text-2xl lg:text-3xl tracking-tight text-slate-900 block truncate">{{ saldoTotal | appMoeda }}</span>
+          <div class="flex items-center gap-1.5 text-xs text-slate-500 mt-1 min-h-5">
+            <span class="font-medium">
+              {{ contas.length }} {{ contas.length === 1 ? 'conta familiar' : 'contas familiares' }}
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
-    <div class="w-full">
-        <div class="w-full">
-          <p-toast />
 
-          <div class="w-full">
-
-            <p-card class="bg-[#F8FAFC]! w-full block overflow-x-auto">
-
-              <div class="flex flex-col xl:flex-row xl:justify-between xl:items-center gap-4 mb-4">
-                <div>
-                  <div class="flex items-center justify-center xl:justify-start gap-2.5">
-                    <h2 class="section-title-npl whitespace-nowrap m-0">
-                      Movimentações da Família
-                    </h2>
-                    <span class="badge-npl-amarelo">
-                      {{ transacoesDados.length }} {{ transacoesDados.length === 1 ? 'item' : 'itens' }}
-                    </span>
-                  </div>
-                  <p class="text-xs text-slate-500 mt-0.5 text-center xl:text-left">Histórico compartilhado entre os membros</p>
-                </div>
-
-                <div class="flex flex-wrap xl:flex-nowrap gap-2 justify-start xl:justify-end items-center">
-                  <p-button
-                    styleClass="btn-npl-secondary text-sm px-3.5 py-2 shadow-xs"
-                    [disabled]="!ehAdminFamilia"
-                    [title]="ehAdminFamilia ? 'Gerar relatório da família' : 'Apenas administradores da família podem gerar o relatório'"
-                    [attr.aria-label]="ehAdminFamilia ? 'Gerar relatório da família' : 'Relatório indisponível: apenas administradores'"
-                    (onClick)="abrirRelatorio()">
-                    <i class="pi pi-print mr-1.5"></i> Imprimir
-                  </p-button>
-
-                  <div class="relative w-full sm:w-64">
-                    <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none z-10"></i>
-                    <input pInputText #inputDescricao (input)="buscarPorDescricao(inputDescricao.value)"
-                      placeholder="Buscar movimentação..."
-                      class="w-full text-sm rounded-xl border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-purple-500"
-                      style="padding-left: 2.5rem !important; padding-right: 1rem !important;" />
-                  </div>
-                </div>
-              </div>
-              <p-table [value]="transacoesDados" [paginator]="true" [rows]="5"
-                [rowHover]="true" responsiveLayout="scroll" styleClass="p-datatable-sm w-full">
-
-                <ng-template pTemplate="header">
-                  <tr>
-                    <th class="bg-[#F8F8FC]! text-slate-700! w-[50px]">
-                      <p-tableHeaderCheckbox></p-tableHeaderCheckbox>
-                    </th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[180px]">Descrição</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[120px]">Valor</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[140px]">Membro</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[110px]">Data</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[100px]">Tipo</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[110px]">Estado</th>
-                    <th class="bg-[#F8F8FC]! text-slate-700! min-w-[140px]">Categoria</th>
-                  </tr>
-                </ng-template>
-
-                <ng-template pTemplate="body" let-t>
-                  <tr>
-                    <td>
-                      <p-tableCheckbox [value]="t" />
-                    </td>
-                    <td class="whitespace-nowrap">
-                      {{ t.descricao }}
-                    </td>
-                    <td class="font-bold whitespace-nowrap"
-                      [ngClass]="t.tipo === 'RECEITA' ? 'text-emerald-600' : 'text-[#C24E4E]'">
-                      {{ t.valor | appMoeda }}
-                    </td>
-                    <td class="whitespace-nowrap">{{ t.membroUsername || t.membroNome }}</td>
-                    <td>{{ t.dataHora | date:'dd/MM/yyyy' }}</td>
-                    <td>
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
-                            [ngClass]="t.tipo === 'RECEITA'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-[#FDF4F4] text-[#C24E4E] border-[#F5D5D5]'">
-                        {{ t.tipo }}
-                      </span>
-                    </td>
-                    <td>
-                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
-                            [ngClass]="t.estado === 'PENDENTE'
-                              ? 'bg-amber-50 text-amber-800 border-amber-200'
-                              : 'bg-emerald-50 text-emerald-700 border-emerald-200'">
-                        {{ t.estado }}
-                      </span>
-                    </td>
-                    <td class="whitespace-nowrap">{{ t.categoria }}</td>
-                  </tr>
-                </ng-template>
-
-                <ng-template pTemplate="paginatorleft"></ng-template>
-              </p-table>
-            </p-card>
-        </div>
-        </div>
-    </div>
-    <!-- Seção Inferior: Membros da Família + Ranking de Gastos (Grid 2 colunas alinhado à largura total) -->
-    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
-      <!-- Card: Membros da Família -->
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between gap-4">
-        <div class="flex items-center justify-between gap-4">
-          <div>
-            <div class="flex items-center gap-2.5">
-              <h2 class="section-title-npl m-0">Membros da Família</h2>
-              @if (nomeFamilia) {
-                <span class="badge-npl-amarelo">
-                  <span class="w-1.5 h-1.5 rounded-full bg-[#EEC046]"></span>
-                  {{ nomeFamilia }}
-                </span>
-              }
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">Gerencie quem participa do orçamento familiar</p>
+    <!-- Card: Movimentações da Família -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col gap-4 w-full">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h2 class="section-title-npl m-0">Movimentações da Família</h2>
+            <span class="badge-npl-amarelo">
+              {{ transacoesDados.length }} {{ transacoesDados.length === 1 ? 'item' : 'itens' }}
+            </span>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              (click)="handleModalAdicionarAberto()"
-              [disabled]="!ehAdminFamilia"
-              [title]="ehAdminFamilia ? 'Novo membro' : 'Apenas administradores da família podem convidar membros'"
-              [attr.aria-label]="ehAdminFamilia ? 'Novo membro' : 'Convidar membro indisponível: apenas administradores'"
-              class="btn-icon-edit-npl shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
-              [class.cursor-pointer]="ehAdminFamilia">
-              <i class="pi pi-plus text-xs"></i>
-            </button>
-            <button
-              type="button"
-              (click)="handleModalRemoverAberto()"
-              [disabled]="!ehAdminFamilia"
-              [title]="ehAdminFamilia ? 'Remover membro' : 'Apenas administradores da família podem remover membros'"
-              [attr.aria-label]="ehAdminFamilia ? 'Remover membro' : 'Remover membro indisponível: apenas administradores'"
-              class="btn-icon-delete-npl shadow-2xs disabled:opacity-40 disabled:cursor-not-allowed"
-              [class.cursor-pointer]="ehAdminFamilia">
-              <i class="pi pi-trash text-xs"></i>
-            </button>
-          </div>
+          <p class="text-xs text-slate-500 mt-0.5 mb-0">Histórico compartilhado entre os membros do grupo</p>
         </div>
 
-        <div class="flex flex-wrap items-start gap-4 sm:gap-5 w-full max-h-72 overflow-y-auto py-2">
-          @for (membro of membros; track membro.id) {
-            <div class="flex flex-col items-center gap-1.5 w-28">
-              <div class="w-12 h-12 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0">
-                @if (membro.fotoPerfil) {
-                  <img class="h-12 w-12 rounded-full object-cover" [src]="membro.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
-                } @else {
-                  <span class="pi pi-user text-base"></span>
-                }
-              </div>
-              <span class="text-xs font-semibold text-slate-700 text-center wrap-break-words w-full leading-tight">{{ membro.username }}</span>
-              @if (membro.adminFamilia) {
-                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap shrink-0 bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]">
-                  <i class="pi pi-shield text-[9px]"></i>
-                  Administrador
-                </span>
-              } @else {
-                <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-semibold whitespace-nowrap bg-slate-100 text-slate-600 border border-slate-200">
-                  Membro
-                </span>
-                @if (ehAdminFamilia) {
-                  <button
-                    type="button"
-                    (click)="abrirPromocao(membro)"
-                    [attr.aria-label]="'Promover ' + membro.username + ' a administrador'"
-                    title="Promover a administrador"
-                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-[#7843CD] bg-white border border-purple-200 hover:bg-purple-50 cursor-pointer transition-colors">
-                    <i class="pi pi-arrow-up text-[9px]"></i>
-                    Promover
-                  </button>
-                }
-              }
-            </div>
-          }
+        <div class="relative w-full sm:w-64 shrink-0">
+          <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none z-10" aria-hidden="true"></i>
+          <input
+            pInputText
+            #inputDescricao
+            (input)="buscarPorDescricao(inputDescricao.value)"
+            placeholder="Buscar movimentação..."
+            class="w-full h-10 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#7843CD]/30"
+            style="padding-left: 2.5rem !important; padding-right: 1rem !important;" />
         </div>
       </div>
 
+      <div class="w-full overflow-x-auto rounded-xl border border-slate-100">
+        <p-table
+          [value]="transacoesDados"
+          [paginator]="transacoesDados.length > 5"
+          [rows]="5"
+          [rowHover]="true"
+          responsiveLayout="scroll"
+          styleClass="p-datatable-sm w-full">
+
+          <ng-template pTemplate="header">
+            <tr>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[180px]">Descrição</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Valor</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Membro</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[105px]">Data</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[100px]">Tipo</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[110px]">Estado</th>
+              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Categoria</th>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="body" let-t>
+            <tr>
+              <td class="font-medium text-slate-800 whitespace-nowrap">{{ t.descricao }}</td>
+              <td class="font-bold whitespace-nowrap" [ngClass]="t.tipo === 'RECEITA' ? 'text-emerald-600' : 'text-[#C24E4E]'">
+                {{ t.tipo === 'RECEITA' ? '+' : '-' }} {{ t.valor | appMoeda }}
+              </td>
+              <td class="text-sm text-slate-600 whitespace-nowrap">&#64;{{ t.membroUsername || t.membroNome }}</td>
+              <td class="text-sm text-slate-500 whitespace-nowrap">{{ t.dataHora | date:'dd/MM/yyyy' }}</td>
+              <td>
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                  [ngClass]="t.tipo === 'RECEITA'
+                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                    : 'bg-[#FDF4F4] text-[#C24E4E] border-[#F5D5D5]'">
+                  {{ t.tipo === 'RECEITA' ? 'Receita' : 'Despesa' }}
+                </span>
+              </td>
+              <td>
+                <span
+                  class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold border"
+                  [ngClass]="t.estado === 'PENDENTE'
+                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                    : 'bg-emerald-50 text-emerald-700 border-emerald-200'">
+                  {{ t.estado === 'PENDENTE' ? 'Pendente' : 'Realizada' }}
+                </span>
+              </td>
+              <td class="text-sm text-slate-600 whitespace-nowrap">{{ t.categoria }}</td>
+            </tr>
+          </ng-template>
+
+          <ng-template pTemplate="emptymessage">
+            <tr>
+              <td colspan="7" class="py-10 px-4 text-center">
+                <div class="flex flex-col items-center gap-2 text-slate-500">
+                  <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center">
+                    <i class="pi pi-inbox text-lg" aria-hidden="true"></i>
+                  </div>
+                  <p class="text-sm font-semibold text-slate-700 m-0">Nenhuma movimentação encontrada</p>
+                  <p class="text-xs text-slate-400 m-0 max-w-sm">
+                    Quando os membros registrarem lançamentos nas contas vinculadas à família, eles aparecerão aqui automaticamente.
+                  </p>
+                </div>
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+
+    <!-- Seção Inferior: Membros da Família + Ranking de Gastos -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 w-full">
+
+      <!-- Card: Membros da Família -->
+      <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-4">
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-9 h-9 rounded-xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center shrink-0">
+              <i class="pi pi-users text-sm" aria-hidden="true"></i>
+            </span>
+            <div class="min-w-0">
+              <h2 class="section-title-npl m-0">Membros da Família</h2>
+              <p class="text-xs text-slate-500 mt-0.5 mb-0">Quem participa do orçamento compartilhado</p>
+            </div>
+          </div>
+
+          @if (ehAdminFamilia) {
+            <button
+              type="button"
+              (click)="handleModalAdicionarAberto()"
+              title="Convidar membro"
+              aria-label="Convidar membro"
+              class="btn-icon-edit-npl shadow-2xs cursor-pointer shrink-0">
+              <i class="pi pi-user-plus text-xs" aria-hidden="true"></i>
+            </button>
+          }
+        </div>
+
+        <!-- Lista estruturada de membros com ações inline -->
+        <div class="flex flex-col gap-2.5 max-h-72 overflow-y-auto pr-0.5">
+          @for (membro of membros; track membro.id) {
+            <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                  @if (membro.fotoPerfil) {
+                    <img class="h-10 w-10 rounded-full object-cover" [src]="membro.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+                  } @else {
+                    <span class="pi pi-user text-sm"></span>
+                  }
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <p class="text-sm font-bold text-slate-800 truncate m-0">{{ membro.nome || membro.username }}</p>
+                    @if (ehUsuarioLogado(membro)) {
+                      <span class="px-1.5 py-0.5 rounded-md bg-purple-50 text-[#7843CD] text-[10px] font-bold shrink-0">Você</span>
+                    }
+                  </div>
+                  <p class="text-xs text-slate-500 truncate m-0">&#64;{{ membro.username }}</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-1.5 shrink-0">
+                @if (membro.adminFamilia) {
+                  <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]">
+                    <i class="pi pi-shield text-[9px]" aria-hidden="true"></i>
+                    Admin
+                  </span>
+                } @else {
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
+                    Membro
+                  </span>
+                  @if (ehAdminFamilia) {
+                    <button
+                      type="button"
+                      (click)="abrirPromocao(membro)"
+                      [attr.aria-label]="'Promover ' + membro.username + ' a administrador'"
+                      title="Promover a administrador"
+                      class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold text-[#7843CD] bg-purple-50 border border-purple-200 hover:bg-[#7843CD] hover:text-white cursor-pointer transition-colors">
+                      <i class="pi pi-arrow-up text-[9px]" aria-hidden="true"></i>
+                      <span class="hidden sm:inline">Promover</span>
+                    </button>
+                  }
+                }
+
+                @if (podeRemoverMembro(membro)) {
+                  <button
+                    type="button"
+                    (click)="abrirConfirmacaoRemover(membro)"
+                    [attr.aria-label]="'Remover ' + membro.username + ' da família'"
+                    title="Remover membro da família"
+                    class="w-7 h-7 rounded-lg text-slate-400 hover:text-[#C24E4E] hover:bg-[#FDF4F4] border border-transparent hover:border-[#F5D5D5] flex items-center justify-center bg-transparent cursor-pointer transition-colors">
+                    <i class="pi pi-user-minus text-xs" aria-hidden="true"></i>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Convites pendentes enviados pela família -->
+        @if (convitesPendentes.length > 0) {
+          <div class="flex flex-col gap-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Convites pendentes ({{ convitesPendentes.length }})
+              </span>
+            </div>
+            <div class="flex flex-col gap-2 max-h-48 overflow-y-auto pr-0.5">
+              @for (convite of convitesPendentes; track convite.id) {
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-amber-50/50 border border-amber-200/70">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-amber-100/80 text-amber-800 border border-amber-200 flex items-center justify-center shrink-0 overflow-hidden">
+                      @if (convite.destinatario?.fotoPerfil) {
+                        <img class="h-8 w-8 rounded-full object-cover" [src]="convite.destinatario.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+                      } @else {
+                        <i class="pi pi-user text-xs" aria-hidden="true"></i>
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-800 truncate m-0">{{ convite.destinatario?.nome || convite.destinatario?.username }}</p>
+                      <p class="text-[11px] text-slate-500 truncate m-0">&#64;{{ convite.destinatario?.username }}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-amber-100/80 text-amber-900 border border-amber-200">
+                      <i class="pi pi-clock text-[9px]" aria-hidden="true"></i>
+                      Pendente
+                    </span>
+                    @if (ehAdminFamilia) {
+                      <button
+                        type="button"
+                        (click)="cancelarConvitePendente(convite)"
+                        [disabled]="cancelandoConviteId === convite.id"
+                        title="Cancelar convite"
+                        [attr.aria-label]="'Cancelar convite para ' + convite.destinatario?.username"
+                        class="w-7 h-7 rounded-lg text-slate-400 hover:text-[#C24E4E] hover:bg-[#FDF4F4] border border-transparent hover:border-[#F5D5D5] flex items-center justify-center bg-transparent cursor-pointer transition-colors disabled:opacity-50">
+                        <i [class]="cancelandoConviteId === convite.id ? 'pi pi-spin pi-spinner text-[11px]' : 'pi pi-times text-[11px]'" aria-hidden="true"></i>
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Estado convidativo quando ainda não há outros membros nem convites pendentes -->
+        @if (membros.length <= 1 && convitesPendentes.length === 0) {
+          <div class="rounded-2xl border border-dashed border-purple-200 bg-purple-50/50 p-5 flex flex-col items-center text-center gap-3 mt-1">
+            <div class="w-11 h-11 rounded-2xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center">
+              <i class="pi pi-user-plus text-base" aria-hidden="true"></i>
+            </div>
+            <div class="flex flex-col gap-1 max-w-sm">
+              <p class="text-sm font-bold text-slate-800 m-0">Ainda não há outros membros na família</p>
+              <p class="text-xs text-slate-500 leading-relaxed m-0">
+                Convide familiares por usuário ou e-mail. Assim que aceitarem o convite nas notificações, os saldos e despesas compartilhadas aparecem aqui.
+              </p>
+            </div>
+            @if (ehAdminFamilia) {
+              <button
+                type="button"
+                (click)="handleModalAdicionarAberto()"
+                class="btn-npl-primary h-9 px-4 text-xs inline-flex items-center gap-1.5 cursor-pointer border-0 mt-1">
+                <i class="pi pi-send text-[11px]" aria-hidden="true"></i>
+                <span>Convidar primeiro membro</span>
+              </button>
+            }
+          </div>
+        }
+      </section>
+
       <!-- Card: Ranking de Gastos -->
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-4">
+      <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-4">
         <div class="flex items-center justify-between gap-4">
           <div class="flex items-center gap-2.5">
             <span class="w-9 h-9 rounded-xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center shrink-0">
-              <i class="pi pi-trophy text-sm"></i>
+              <i class="pi pi-trophy text-sm" aria-hidden="true"></i>
             </span>
             <div>
               <h2 class="section-title-npl m-0">Ranking de Gastos</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Despesas acumuladas por membro</p>
+              <p class="text-xs text-slate-500 mt-0.5 mb-0">Despesas acumuladas por membro</p>
             </div>
           </div>
           @if (totalGastosFamilia > 0) {
-            <span class="text-xs font-bold text-slate-500">
+            <span class="text-xs font-bold text-slate-500 shrink-0">
               Total: <span class="text-[#C24E4E]">{{ totalGastosFamilia | appMoeda }}</span>
             </span>
           }
         </div>
 
-        <!-- Atalhos de período (mesmo padrão da tela de Transações) -->
+        <!-- Atalhos de período -->
         <div class="flex flex-wrap gap-1.5" role="group" aria-label="Período do ranking de gastos">
           @for (op of opcoesPeriodoRanking; track op.valor) {
-            <button type="button"
+            <button
+              type="button"
               [attr.aria-pressed]="filtroPeriodoRanking === op.valor"
               [class]="filtroPeriodoRanking === op.valor
-                ? 'px-3 py-1 text-xs font-semibold rounded-lg bg-[#7843cd] text-white cursor-pointer'
-                : 'px-3 py-1 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer'"
+                ? 'px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#7843CD] text-white cursor-pointer border-0'
+                : 'px-3 py-1.5 text-xs font-medium rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer border-0'"
               (click)="selecionarPeriodoRanking(op.valor)">{{ op.label }}</button>
           }
         </div>
 
-        <div class="w-full max-h-48 overflow-y-auto overflow-x-auto rounded-xl border border-slate-100">
-          <table class="w-full text-left border-collapse">
-            <thead>
-              <tr class="bg-[#F8F8FC] border-b border-slate-100">
-                <th class="text-slate-600 text-xs font-bold uppercase tracking-wider px-4 py-2.5 text-left">Membro</th>
-                <th class="text-slate-600 text-xs font-bold uppercase tracking-wider px-4 py-2.5 text-right">Gasto</th>
-              </tr>
-            </thead>
-            <tbody>
-              @if (rankingGastos.length === 0) {
-                <tr>
-                  <td colspan="2" class="text-center text-xs text-slate-400 py-6">
-                    {{ filtroPeriodoRanking === 'TODOS' ? 'Nenhum gasto registrado para os membros da família.' : 'Nenhum gasto registrado neste período.' }}
-                  </td>
-                </tr>
-              } @else {
-                @for (item of rankingGastos; track item.username; let idx = $index) {
-                  <tr class="border-t border-slate-100 hover:bg-slate-50/60 transition-colors">
-                    <td class="text-sm font-medium text-slate-700 px-4 py-2.5">
-                      <div class="flex items-center gap-2.5">
-                        <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0"
-                              [ngClass]="{
-                                'bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]': idx === 0,
-                                'bg-slate-100 text-slate-700': idx === 1,
-                                'bg-amber-100/60 text-amber-800': idx === 2,
-                                'text-slate-400': idx > 2
-                              }">
-                          {{ idx + 1 }}º
-                        </span>
-                        <div class="w-7 h-7 rounded-full bg-purple-50 text-[#7843CD] flex items-center justify-center shrink-0 overflow-hidden">
-                          @if (item.fotoPerfil) {
-                            <img [src]="item.fotoPerfil" class="w-full h-full object-cover" alt="Foto" referrerpolicy="no-referrer" />
+        @if (rankingGastos.length === 0) {
+          <div class="rounded-2xl border border-dashed border-slate-200 bg-slate-50 py-10 px-4 flex flex-col items-center text-center gap-2">
+            <div class="w-11 h-11 rounded-2xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center">
+              <i class="pi pi-chart-bar text-base" aria-hidden="true"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700 m-0">Sem despesas no período</p>
+            <p class="text-xs text-slate-400 m-0 max-w-xs">
+              {{ filtroPeriodoRanking === 'TODOS' ? 'Nenhum gasto registrado para os membros da família ainda.' : 'Nenhum gasto registrado neste intervalo.' }}
+            </p>
+          </div>
+        } @else {
+          <div class="flex flex-col gap-3 max-h-64 overflow-y-auto pr-0.5">
+            @for (item of rankingGastos; track item.username; let idx = $index) {
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-100 flex flex-col gap-2">
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <span
+                      class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0"
+                      [ngClass]="{
+                        'bg-[#FEF9E7] text-[#B45309] border border-[#F9DB70]': idx === 0,
+                        'bg-slate-200/80 text-slate-700': idx === 1,
+                        'bg-amber-100/70 text-amber-800': idx === 2,
+                        'bg-white text-slate-400 border border-slate-200': idx > 2
+                      }">
+                      {{ idx + 1 }}º
+                    </span>
+                    <div class="w-8 h-8 rounded-full bg-purple-50 text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                      @if (item.fotoPerfil) {
+                        <img [src]="item.fotoPerfil" class="w-full h-full object-cover" alt="Foto" referrerpolicy="no-referrer" />
+                      } @else {
+                        <i class="pi pi-user text-xs" aria-hidden="true"></i>
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-800 truncate m-0">{{ item.nome || item.username }}</p>
+                      <p class="text-[11px] text-slate-400 truncate m-0">&#64;{{ item.username }}</p>
+                    </div>
+                  </div>
+                  <div class="text-right shrink-0">
+                    <span class="text-sm font-bold text-slate-800 block">{{ item.totalGasto | appMoeda }}</span>
+                    @if (totalGastosFamilia > 0) {
+                      <span class="text-[11px] font-medium text-slate-400">{{ item.percentual | number:'1.0-1' }}%</span>
+                    }
+                  </div>
+                </div>
+                <div class="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                  <div
+                    class="h-full rounded-full transition-all duration-300"
+                    [ngClass]="idx === 0 ? 'bg-[#7843CD]' : 'bg-[#EEC046]'"
+                    [style.width.%]="item.percentual">
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- MODAL RELATÓRIO DA FAMÍLIA (somente administradores) -->
+    <app-exportar-relatorio-modal
+      [(visible)]="modalRelatorioAberto"
+      [modoFamilia]="true"
+      [nomeFamilia]="nomeFamilia"
+      [transacoes]="$any(todasTransacoes)"
+      [saldoAtual]="saldoTotal">
+    </app-exportar-relatorio-modal>
+
+    <!-- MODAL NOVO MEMBRO (ESTILO GMAIL MULTI-CHIPS + SELECT FLUTUANTE OVERLAY) -->
+    <p-dialog
+      header="Convidar Membros"
+      [(visible)]="modalAdicionarAberto"
+      [modal]="true"
+      [dismissableMask]="true"
+      styleClass="npl-dialog-convite"
+      [style]="{ width: '30rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      <div class="flex flex-col gap-3 py-1">
+        <div class="flex flex-col gap-1.5 relative">
+          <label for="nicknameMembro" class="text-xs font-semibold text-slate-700">Para (usuário ou e-mail)</label>
+
+          <!-- Campo estilo Gmail com chips validados + input contínuo -->
+          <div
+            (click)="inputMembroModal.focus()"
+            class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 focus-within:border-[#7843CD] focus-within:ring-2 focus-within:ring-[#7843CD]/20 transition-all cursor-text">
+            @for (sel of selecionadosModal; track sel.username) {
+              <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-slate-800 text-xs font-semibold max-w-full">
+                <span class="w-5 h-5 rounded-full bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0 overflow-hidden">
+                  @if (sel.fotoPerfil) {
+                    <img [src]="sel.fotoPerfil" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="" />
+                  } @else {
+                    <i class="pi pi-user text-[9px]" aria-hidden="true"></i>
+                  }
+                </span>
+                <span class="truncate max-w-[160px]">{{ sel.nome || sel.username }}</span>
+                <button
+                  type="button"
+                  (click)="$event.stopPropagation(); removerSelecionadoModal(sel.username)"
+                  [attr.aria-label]="'Remover ' + sel.username"
+                  class="text-slate-400 hover:text-[#C24E4E] bg-transparent border-0 p-0 ml-0.5 cursor-pointer flex items-center">
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                </button>
+              </span>
+            }
+            <input
+              #inputMembroModal
+              id="nicknameMembro"
+              type="text"
+              autocomplete="off"
+              [(ngModel)]="valueMembro"
+              (ngModelChange)="onDigitarMembroModal($event)"
+              (focus)="valueMembro.trim() && (mostrarSugestoesModal = true)"
+              (blur)="fecharSugestoesModalComAtraso()"
+              (keydown)="onKeydownModal($event)"
+              [placeholder]="selecionadosModal.length > 0 ? 'Adicionar outro usuário...' : 'Digite o usuário ou e-mail...'"
+              class="flex-1 min-w-[140px] h-7 border-0 outline-none bg-transparent text-sm text-slate-800 placeholder:text-slate-400" />
+          </div>
+
+          <!-- Select flutuante (overlay absoluto — sobrepõe o modal sem piscar nem mudar tamanho) -->
+          @if (mostrarSugestoesModal) {
+            <div class="absolute left-0 right-0 top-[calc(100%+6px)] z-50 rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+              @if (sugestoesModal.length > 0) {
+                <ul class="m-0 p-1.5 list-none flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+                  @for (s of sugestoesModal; track s.id) {
+                    <li>
+                      <button
+                        type="button"
+                        (mousedown)="$event.preventDefault(); selecionarSugestaoModal(s)"
+                        class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-purple-50 text-left bg-transparent border-0 cursor-pointer transition-colors">
+                        <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                          @if (s.fotoPerfil) {
+                            <img [src]="s.fotoPerfil" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="" />
                           } @else {
-                            <i class="pi pi-user text-xs"></i>
+                            <i class="pi pi-user text-xs" aria-hidden="true"></i>
                           }
                         </div>
-                        <div class="flex flex-col min-w-0">
-                          <span class="text-xs font-semibold text-slate-800 truncate">{{ item.nome || item.username }}</span>
-                          <span class="text-[10px] text-slate-400 truncate">&#64;{{ item.username }}</span>
+                        <div class="min-w-0 flex-1">
+                          <p class="text-xs font-bold text-slate-800 truncate m-0">{{ s.nome || s.username }}</p>
+                          <p class="text-[11px] text-slate-500 truncate m-0">&#64;{{ s.username }} @if (s.emailMascarado) { · {{ s.emailMascarado }} }</p>
                         </div>
-                      </div>
-                    </td>
-                    <td class="text-sm font-bold text-slate-800 px-4 py-2.5 text-right whitespace-nowrap">
-                      <div>
-                        <span>{{ item.totalGasto | appMoeda }}</span>
-                        @if (totalGastosFamilia > 0) {
-                          <span class="block text-[10px] font-normal text-slate-400">{{ item.percentual | number:'1.0-1' }}%</span>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
+                        <span class="text-[11px] font-semibold text-[#7843CD] shrink-0">+ Selecionar</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              } @else if (carregandoSugestoesModal) {
+                <div class="px-3.5 py-3 text-xs text-slate-400 flex items-center gap-2">
+                  <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+                  <span>Buscando usuários...</span>
+                </div>
+              } @else {
+                <div class="p-3.5 flex flex-col gap-2.5">
+                  <p class="text-xs font-bold text-slate-800 m-0">
+                    Nenhuma conta encontrada para "{{ valueMembro.trim() }}"
+                  </p>
+                  <p class="text-[11px] text-slate-500 m-0 leading-relaxed">
+                    Convide essa pessoa para criar uma conta grátis e entrar na família <strong>{{ nomeFamilia }}</strong>:
+                  </p>
+                  <div class="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      (mousedown)="$event.preventDefault(); compartilharWhatsApp()"
+                      class="h-8 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                      <i class="pi pi-whatsapp text-xs" aria-hidden="true"></i>
+                      <span>WhatsApp</span>
+                    </button>
+                    <button
+                      type="button"
+                      (mousedown)="$event.preventDefault(); compartilharEmail(valueMembro)"
+                      class="h-8 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                      <i class="pi pi-envelope text-xs" aria-hidden="true"></i>
+                      <span>E-mail</span>
+                    </button>
+                    <button
+                      type="button"
+                      (mousedown)="$event.preventDefault(); copiarLinkConvite()"
+                      class="h-8 px-2 rounded-lg bg-[#F3E8FF] hover:bg-purple-100 border border-purple-200 text-[#7843CD] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                      <i class="pi pi-copy text-xs" aria-hidden="true"></i>
+                      <span>Copiar link</span>
+                    </button>
+                  </div>
+                </div>
               }
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-  <!-- MODAL RELATÓRIO DA FAMÍLIA (somente administradores) -->
-  <app-exportar-relatorio-modal
-    [(visible)]="modalRelatorioAberto"
-    [modoFamilia]="true"
-    [nomeFamilia]="nomeFamilia"
-    [transacoes]="$any(todasTransacoes)"
-    [saldoAtual]="saldoTotal">
-  </app-exportar-relatorio-modal>
-
-  <!-- MODAL NOVO MEMBRO -->
-  <p-dialog
-    header="Convidar Membro"
-    [(visible)]="modalAdicionarAberto"
-    [modal]="true"
-    [dismissableMask]="true"
-    [style]="{ width: '28rem', maxWidth: '95vw' }"
-    [breakpoints]="{ '640px': '95vw' }">
-    <div class="flex flex-col gap-4 py-2">
-      <div class="flex flex-col gap-1.5">
-        <label for="nicknameMembro" class="text-xs font-semibold text-slate-700">Nickname do membro</label>
-        <input id="nicknameMembro" pInputText [(ngModel)]="valueMembro" placeholder="Digite o nickname do membro" class="w-full text-sm rounded-xl" />
-        <p class="text-[11px] text-slate-500">Um convite será enviado para as notificações do usuário.</p>
-        @if (submitted && message) {
-          <p class="text-red-500 text-xs mt-1">{{message}}</p>
-        }
-      </div>
-    </div>
-    <ng-template pTemplate="footer">
-      <div class="flex justify-end gap-2 w-full pt-2">
-        <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
-          styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalAdicionarAberto()"></p-button>
-        <p-button label="Enviar Convite" icon="pi pi-send" size="small"
-          styleClass="rounded-xl! text-xs px-5 btn-npl-primary" (onClick)="adicionarMembro(valueMembro)"></p-button>
-      </div>
-    </ng-template>
-  </p-dialog>
-
-  <!-- MODAL REMOVER MEMBROS -->
-  <p-dialog
-    header="Remover Membros"
-    [(visible)]="modalRemoverAberto"
-    [modal]="true"
-    [dismissableMask]="!removendo"
-    [closable]="!removendo"
-    [style]="{ width: '28rem', maxWidth: '95vw' }"
-    [breakpoints]="{ '640px': '95vw' }">
-    <div class="flex flex-col gap-3 py-1">
-      @if (membrosRemoviveis.length === 0) {
-        <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 px-4 flex flex-col items-center gap-2 text-center">
-          <i class="pi pi-users text-2xl text-slate-300"></i>
-          <p class="text-sm text-slate-500 m-0">Não há membros que possam ser removidos. O criador da família não pode ser removido.</p>
-        </div>
-      } @else {
-        <div class="flex items-center justify-between gap-3">
-          <p class="text-xs text-slate-500 m-0">Selecione quem vai sair da família.</p>
-          <button
-            type="button"
-            (click)="alternarTodos()"
-            [disabled]="removendo"
-            class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0 shrink-0 disabled:opacity-50">
-            {{ todosSelecionados ? 'Desmarcar todos' : 'Selecionar todos' }}
-          </button>
-        </div>
-
-        <div class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1">
-          @for (m of membrosRemoviveis; track m.id) {
-            <label
-              class="flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-colors"
-              [ngClass]="estaSelecionado(m.username) ? 'border-[#F5D5D5] bg-[#FDF4F4]' : 'border-slate-200/80 bg-slate-50 hover:bg-slate-100'">
-              <input
-                type="checkbox"
-                class="w-4 h-4 accent-[#C24E4E] cursor-pointer shrink-0"
-                [checked]="estaSelecionado(m.username)"
-                [disabled]="removendo"
-                (change)="alternarSelecao(m.username)" />
-              <div class="w-9 h-9 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
-                @if (m.fotoPerfil) {
-                  <img class="h-9 w-9 rounded-full object-cover" [src]="m.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
-                } @else {
-                  <span class="pi pi-user text-sm"></span>
-                }
-              </div>
-              <div class="min-w-0 flex-1">
-                <p class="text-sm font-semibold text-slate-800 truncate m-0">{{ m.nome || m.username }}</p>
-                <p class="text-xs text-slate-500 truncate m-0">{{ m.username }}</p>
-              </div>
-              @if (m.adminFamilia) {
-                <span class="badge-npl-amarelo shrink-0">Administrador</span>
-              }
-            </label>
+            </div>
           }
         </div>
 
-        @if (selecionadosParaRemover.length > 0) {
-          <p class="text-xs text-[#9E3636] font-medium m-0">
-            {{ selecionadosParaRemover.length }} {{ selecionadosParaRemover.length === 1 ? 'membro deixará' : 'membros deixarão' }} a família.
+        <p class="text-[11px] text-slate-500 m-0">
+          Selecione um ou mais usuários e clique em enviar. Cada pessoa receberá o convite nas notificações.
+        </p>
+
+        @if (message) {
+          <p class="text-[#C24E4E] text-xs font-semibold m-0">{{ message }}</p>
+        }
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalAdicionarAberto()"></p-button>
+          <p-button
+            [label]="selecionadosModal.length > 1 ? 'Enviar Convites (' + selecionadosModal.length + ')' : 'Enviar Convite'"
+            icon="pi pi-send" size="small"
+            [loading]="buscandoConvidado"
+            [disabled]="buscandoConvidado || (selecionadosModal.length === 0 && !valueMembro.trim())"
+            styleClass="rounded-xl! text-xs px-5 btn-npl-primary"
+            (onClick)="adicionarMembro(valueMembro)"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <!-- MODAL CONFIRMAR REMOÇÃO DE MEMBRO (INLINE) -->
+    <p-dialog
+      header="Remover membro"
+      [(visible)]="modalConfirmarRemoverAberto"
+      [modal]="true"
+      [dismissableMask]="!removendo"
+      [closable]="!removendo"
+      [style]="{ width: '26rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      @if (membroParaRemover) {
+        <div class="flex flex-col items-center gap-3 py-2 text-center">
+          <div class="w-16 h-16 rounded-full bg-[#FDF4F4] text-[#C24E4E] border border-[#F5D5D5] flex items-center justify-center overflow-hidden">
+            @if (membroParaRemover.fotoPerfil) {
+              <img class="h-16 w-16 rounded-full object-cover" [src]="membroParaRemover.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+            } @else {
+              <span class="pi pi-user text-xl"></span>
+            }
+          </div>
+          <div>
+            <p class="text-sm font-bold text-slate-800 m-0">{{ membroParaRemover.nome || membroParaRemover.username }}</p>
+            <p class="text-xs text-slate-500 m-0">&#64;{{ membroParaRemover.username }}</p>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Tem certeza que deseja remover esta pessoa da família <strong>{{ nomeFamilia }}</strong>? As contas individuais dela não serão apagadas.
+          </p>
+        </div>
+      }
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            [disabled]="removendo"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="fecharConfirmacaoRemover()"></p-button>
+          <p-button label="Remover membro" icon="pi pi-user-minus" severity="danger" size="small"
+            [disabled]="removendo" [loading]="removendo"
+            styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="confirmarRemoverMembro()"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <!-- MODAL SAIR DA FAMÍLIA -->
+    <p-dialog
+      header="Sair da família"
+      [(visible)]="modalSairAberto"
+      [modal]="true"
+      [dismissableMask]="!saindoDaFamilia"
+      [closable]="!saindoDaFamilia"
+      [style]="{ width: '26rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      <div class="flex flex-col gap-3 py-2">
+        <p class="text-sm text-slate-700 leading-relaxed m-0">
+          Deseja sair da família <strong>{{ nomeFamilia }}</strong>?
+        </p>
+        @if (ehUltimoMembro) {
+          <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-900 leading-relaxed">
+            Como você é o último membro, a família será encerrada automaticamente. Suas contas e transações pessoais continuam intactas.
+          </div>
+        } @else if (ehUnicoAdminComOutrosMembros) {
+          <div class="rounded-xl bg-purple-50 border border-purple-200 px-3.5 py-2.5 text-xs text-slate-700 leading-relaxed">
+            Como você é o único administrador, o próximo membro mais antigo será promovido automaticamente a administrador para manter a família ativa.
+          </div>
+        } @else {
+          <p class="text-xs text-slate-500 leading-relaxed m-0">
+            Suas contas e transações pessoais não serão apagadas, mas deixarão de aparecer no orçamento compartilhado.
           </p>
         }
-      }
-    </div>
-    <ng-template pTemplate="footer">
-      <div class="flex justify-end gap-2 w-full pt-2">
-        <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
-          [disabled]="removendo"
-          styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalRemoverAberto()"></p-button>
-        <p-button
-          [label]="selecionadosParaRemover.length > 0 ? 'Remover (' + selecionadosParaRemover.length + ')' : 'Remover'"
-          icon="pi pi-trash" severity="danger" size="small"
-          [disabled]="selecionadosParaRemover.length === 0 || removendo"
-          [loading]="removendo"
-          styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="removerSelecionados()"></p-button>
       </div>
-    </ng-template>
-  </p-dialog>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            [disabled]="saindoDaFamilia"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="fecharModalSair()"></p-button>
+          <p-button label="Confirmar saída" icon="pi pi-sign-out" severity="danger" size="small"
+            [disabled]="saindoDaFamilia" [loading]="saindoDaFamilia"
+            styleClass="rounded-xl! text-xs px-4 font-semibold" (onClick)="confirmarSairDaFamilia()"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
 
-  <!-- MODAL PROMOVER A ADMINISTRADOR -->
-  <p-dialog
-    header="Promover a administrador"
-    [(visible)]="modalPromoverAberto"
-    [modal]="true"
-    [dismissableMask]="!promovendo"
-    [closable]="!promovendo"
-    [style]="{ width: '26rem', maxWidth: '95vw' }"
-    [breakpoints]="{ '640px': '95vw' }">
-    @if (membroParaPromover) {
-      <div class="flex flex-col items-center gap-3 py-2 text-center">
-        <div class="w-16 h-16 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center overflow-hidden">
-          @if (membroParaPromover.fotoPerfil) {
-            <img class="h-16 w-16 rounded-full object-cover" [src]="membroParaPromover.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
-          } @else {
-            <span class="pi pi-user text-xl"></span>
-          }
+    <!-- MODAL EDITAR FAMÍLIA (ADMIN) -->
+    <p-dialog
+      header="Editar família"
+      [(visible)]="modalEditarFamiliaAberto"
+      [modal]="true"
+      [dismissableMask]="!editandoFamilia"
+      [closable]="!editandoFamilia"
+      [style]="{ width: '26rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      <div class="flex flex-col gap-4 py-2">
+        <div class="flex flex-col items-center gap-2">
+          <input #arquivoFotoEdicao type="file" accept="image/png,image/jpeg,image/webp" class="hidden" (change)="selecionarFotoEdicao($event)" />
+          <div class="relative">
+            <button
+              type="button"
+              (click)="arquivoFotoEdicao.click()"
+              [disabled]="fotoCarregando || editandoFamilia"
+              class="group relative w-24 h-24 p-0 rounded-2xl overflow-hidden border-2 border-purple-200 bg-[#F3E8FF] flex items-center justify-center cursor-pointer">
+              @if (fotoCarregando) {
+                <i class="pi pi-spin pi-spinner text-xl text-[#7843CD]" aria-hidden="true"></i>
+              } @else if (fotoFamiliaEdicao) {
+                <img [src]="fotoFamiliaEdicao" class="w-full h-full object-cover" alt="Foto da família" />
+                <span class="absolute inset-0 bg-slate-900/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                  <i class="pi pi-camera text-lg" aria-hidden="true"></i>
+                </span>
+              } @else {
+                <span class="flex flex-col items-center gap-1 text-[#7843CD]">
+                  <i class="pi pi-camera text-xl" aria-hidden="true"></i>
+                  <span class="text-[11px] font-semibold">Foto</span>
+                </span>
+              }
+            </button>
+            @if (fotoFamiliaEdicao && !fotoCarregando) {
+              <button
+                type="button"
+                (click)="removerFotoEdicao()"
+                aria-label="Remover foto"
+                class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-[#C24E4E] flex items-center justify-center cursor-pointer">
+                <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+              </button>
+            }
+          </div>
         </div>
-        <div>
-          <p class="text-sm font-semibold text-slate-800 m-0">{{ membroParaPromover.nome || membroParaPromover.username }}</p>
-          <p class="text-xs text-slate-500 m-0">{{ membroParaPromover.username }}</p>
+        <div class="flex flex-col gap-1.5">
+          <label for="nomeFamiliaEdicao" class="text-xs font-semibold text-slate-700">Nome da família</label>
+          <input
+            id="nomeFamiliaEdicao"
+            pInputText
+            maxlength="100"
+            [(ngModel)]="nomeFamiliaEdicao"
+            (keydown.enter)="salvarEdicaoFamilia()"
+            placeholder="Nome da família"
+            class="w-full h-10 text-sm rounded-xl" />
         </div>
-        <p class="text-xs text-slate-600 leading-relaxed m-0">
-          Administradores podem convidar e remover membros e promover outros membros. Essa ação não pode ser desfeita pelo aplicativo.
-        </p>
       </div>
-    }
-    <ng-template pTemplate="footer">
-      <div class="flex justify-end gap-2 w-full pt-2">
-        <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
-          [disabled]="promovendo"
-          styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalPromoverAberto()"></p-button>
-        <p-button label="Promover" icon="pi pi-arrow-up" size="small"
-          [disabled]="promovendo" [loading]="promovendo"
-          styleClass="rounded-xl! text-xs px-5 btn-npl-primary" (onClick)="confirmarPromocao()"></p-button>
-      </div>
-    </ng-template>
-  </p-dialog>
-</div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            [disabled]="editandoFamilia"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="fecharModalEditarFamilia()"></p-button>
+          <p-button label="Salvar" icon="pi pi-check" size="small"
+            [disabled]="editandoFamilia || fotoCarregando || !nomeFamiliaEdicao.trim()" [loading]="editandoFamilia"
+            styleClass="rounded-xl! text-xs px-5 btn-npl-primary" (onClick)="salvarEdicaoFamilia()"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+
+    <!-- MODAL PROMOVER A ADMINISTRADOR -->
+    <p-dialog
+      header="Promover a administrador"
+      [(visible)]="modalPromoverAberto"
+      [modal]="true"
+      [dismissableMask]="!promovendo"
+      [closable]="!promovendo"
+      [style]="{ width: '26rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      @if (membroParaPromover) {
+        <div class="flex flex-col items-center gap-3 py-2 text-center">
+          <div class="w-16 h-16 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center overflow-hidden">
+            @if (membroParaPromover.fotoPerfil) {
+              <img class="h-16 w-16 rounded-full object-cover" [src]="membroParaPromover.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+            } @else {
+              <span class="pi pi-user text-xl"></span>
+            }
+          </div>
+          <div>
+            <p class="text-sm font-semibold text-slate-800 m-0">{{ membroParaPromover.nome || membroParaPromover.username }}</p>
+            <p class="text-xs text-slate-500 m-0">&#64;{{ membroParaPromover.username }}</p>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed m-0">
+            Administradores podem convidar e remover membros, editar a família, gerar relatórios e promover outros membros.
+          </p>
+        </div>
+      }
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            [disabled]="promovendo"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="handleModalPromoverAberto()"></p-button>
+          <p-button label="Promover" icon="pi pi-arrow-up" size="small"
+            [disabled]="promovendo" [loading]="promovendo"
+            styleClass="rounded-xl! text-xs px-5 btn-npl-primary" (onClick)="confirmarPromocao()"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
+  </div>
 
 } @else {
+  <!-- ESTADO SEM FAMÍLIA: Criação do Grupo Familiar -->
   <div class="w-full flex flex-col gap-6 pb-8">
     <!-- Cabeçalho Principal da Página -->
-    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-      <div>
-        <h1 class="page-title-npl m-0">Família</h1>
-        <p class="page-subtitle-npl">Crie um grupo familiar e convide membros para compartilhar o controle financeiro</p>
-      </div>
+    <div>
+      <h1 class="page-title-npl m-0">Família</h1>
+      <p class="page-subtitle-npl">Organize o orçamento da casa, acompanhe gastos por membro e conquiste metas em conjunto</p>
     </div>
 
-    <div class="w-full max-w-[960px] mx-auto flex flex-col gap-5">
-      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+    <!-- Formulário Principal em 2 Colunas (Largura Total) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
 
-        <!-- Card: Identidade da família -->
-        <section class="lg:col-span-2 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-6">
-          <div class="flex items-center gap-2.5">
+      <!-- Card 1: Identidade da Família -->
+      <section class="lg:col-span-5 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-6">
+        <div class="flex flex-col gap-6">
+          <div class="flex items-center gap-3">
             <span class="w-9 h-9 rounded-xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center shrink-0">
-              <i class="pi pi-home text-sm"></i>
+              <i class="pi pi-home text-sm" aria-hidden="true"></i>
             </span>
             <div>
-              <h2 class="section-title-npl m-0">Identidade</h2>
-              <p class="text-xs text-slate-500 mt-0.5">Foto e nome do grupo</p>
+              <h2 class="section-title-npl m-0">1. Identidade do grupo</h2>
+              <p class="text-xs text-slate-500 mt-0.5 mb-0">Escolha um nome e, se quiser, uma foto</p>
             </div>
           </div>
 
-          <div class="flex flex-col items-center gap-3">
+          <div class="flex flex-col items-center gap-3 py-1">
             <input #arquivoFoto type="file" accept="image/png,image/jpeg,image/webp" class="hidden" (change)="selecionarFoto($event)" />
             <div class="relative">
               <button
@@ -564,18 +876,18 @@
                 (click)="arquivoFoto.click()"
                 [disabled]="fotoCarregando"
                 [attr.aria-label]="foto ? 'Trocar foto da família' : 'Adicionar foto da família'"
-                class="group relative w-32 h-32 p-0 rounded-3xl overflow-hidden border-2 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7843CD] focus-visible:ring-offset-2"
-                [ngClass]="foto ? 'border-purple-200 bg-[#F3E8FF]' : 'border-dashed border-purple-300 bg-[#FAF5FF] hover:bg-[#F3E8FF]'">
+                class="group relative w-28 h-28 p-0 rounded-3xl overflow-hidden border-2 flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7843CD] focus-visible:ring-offset-2"
+                [ngClass]="foto ? 'border-purple-200 bg-[#F3E8FF]' : 'border-dashed border-purple-300 bg-purple-50 hover:bg-[#F3E8FF]'">
                 @if (fotoCarregando) {
-                  <i class="pi pi-spin pi-spinner text-2xl text-[#7843CD]"></i>
+                  <i class="pi pi-spin pi-spinner text-2xl text-[#7843CD]" aria-hidden="true"></i>
                 } @else if (foto) {
                   <img [src]="foto" class="w-full h-full object-cover" alt="Foto da família" />
                   <span class="absolute inset-0 bg-slate-900/45 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity">
-                    <i class="pi pi-camera text-xl"></i>
+                    <i class="pi pi-camera text-xl" aria-hidden="true"></i>
                   </span>
                 } @else {
                   <span class="flex flex-col items-center gap-1.5 text-[#7843CD]">
-                    <i class="pi pi-camera text-2xl"></i>
+                    <i class="pi pi-camera text-2xl" aria-hidden="true"></i>
                     <span class="text-xs font-semibold">Adicionar foto</span>
                   </span>
                 }
@@ -587,15 +899,18 @@
                   aria-label="Remover foto"
                   title="Remover foto"
                   class="absolute -top-2 -right-2 w-7 h-7 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-[#C24E4E] hover:border-[#F5D5D5] shadow-xs flex items-center justify-center cursor-pointer transition-colors">
-                  <i class="pi pi-times text-[10px]"></i>
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
                 </button>
               }
             </div>
-            <p class="text-[11px] text-slate-400 text-center m-0">PNG, JPG ou WebP, até 5 MB. A foto é opcional.</p>
+            <p class="text-[11px] text-slate-400 text-center m-0">PNG, JPG ou WebP até 5 MB · Opcional</p>
           </div>
 
           <div class="flex flex-col gap-1.5">
-            <label for="nome-familia" class="text-sm font-semibold text-slate-700">Nome da família</label>
+            <div class="flex items-center justify-between gap-2">
+              <label for="nome-familia" class="text-xs font-semibold text-slate-700">Nome da família</label>
+              <span class="text-[11px] text-slate-400">{{ nomeFamilia.length }}/100</span>
+            </div>
             <div class="relative">
               <input
                 id="nome-familia"
@@ -603,9 +918,9 @@
                 pInputText
                 maxlength="100"
                 [(ngModel)]="nomeFamilia"
-                placeholder="Ex.: Família Silva"
-                class="w-full h-12 rounded-xl pr-10"
-                [class.border-red-400]="submitted && !nomeFamilia.trim()" />
+                placeholder="Ex.: Família Silva, Casa da Praia..."
+                class="w-full h-11 rounded-xl pr-10 text-sm"
+                [class.border-rose-400]="submitted && !nomeFamilia.trim()" />
               @if (nomeFamilia) {
                 <button
                   type="button"
@@ -617,127 +932,190 @@
               }
             </div>
             @if (submitted && !nomeFamilia.trim()) {
-              <p class="text-red-500 text-xs font-medium m-0">O nome da família é obrigatório.</p>
+              <p class="text-[#C24E4E] text-xs font-semibold m-0">O nome da família é obrigatório.</p>
             }
           </div>
-        </section>
+        </div>
+      </section>
 
-        <!-- Card: Convidar membros -->
-        <section class="lg:col-span-3 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col gap-5">
+      <!-- Card 2: Convidar Membros (mesmo padrão multi-chips + select flutuante do modal) -->
+      <section class="lg:col-span-7 bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex flex-col justify-between gap-5">
+        <div class="flex flex-col gap-5">
           <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-3">
               <span class="w-9 h-9 rounded-xl bg-[#FEF9E7] border border-[#F9DB70] text-[#B45309] flex items-center justify-center shrink-0">
-                <i class="pi pi-user-plus text-sm"></i>
+                <i class="pi pi-user-plus text-sm" aria-hidden="true"></i>
               </span>
               <div>
-                <h2 class="section-title-npl m-0">Convidar membros</h2>
-                <p class="text-xs text-slate-500 mt-0.5">Cada pessoa recebe o convite nas notificações</p>
+                <h2 class="section-title-npl m-0">2. Convidar membros</h2>
+                <p class="text-xs text-slate-500 mt-0.5 mb-0">Selecione um ou mais usuários — os convites serão enviados ao criar a família</p>
               </div>
             </div>
-            <span class="badge-npl-amarelo shrink-0">
-              {{ convidados.length }} {{ convidados.length === 1 ? 'convidado' : 'convidados' }}
-            </span>
-          </div>
-
-          <div class="flex flex-col gap-1.5">
-            <label for="nickname-convidado" class="text-sm font-semibold text-slate-700">Nickname</label>
-            <div class="flex items-stretch gap-3">
-              <div class="relative w-full">
-                <input
-                  id="nickname-convidado"
-                  type="text"
-                  pInputText
-                  [(ngModel)]="value"
-                  (keydown.enter)="adicionarNaListaConvidados(value)"
-                  placeholder="Escreva o nickname..."
-                  class="w-full h-12 rounded-xl pr-10" />
-                @if (value) {
-                  <button
-                    type="button"
-                    (click)="limparNomeConvidado()"
-                    aria-label="Limpar nickname"
-                    class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer bg-transparent border-0 p-0">
-                    <span class="pi pi-times text-xs"></span>
-                  </button>
-                }
-              </div>
+            @if (convidados.length > 0) {
               <button
                 type="button"
-                (click)="adicionarNaListaConvidados(value)"
-                aria-label="Adicionar convidado"
-                title="Adicionar convidado"
-                class="btn-npl-primary h-12 w-12 rounded-xl shrink-0 flex items-center justify-center cursor-pointer shadow-xs">
-                <app-icon name="plus" class="w-5 h-5 text-white" />
+                (click)="limparConvidados()"
+                class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0 shrink-0">
+                Limpar ({{ convidados.length }})
               </button>
-            </div>
-            <div class="min-h-5">
-              @if (message) {
-                <p class="text-red-500 text-xs font-medium m-0">{{ message }}</p>
-              } @else {
-                <p class="text-xs text-slate-500 m-0">Digite o nickname e pressione Enter para adicionar.</p>
-              }
-            </div>
+            }
           </div>
 
-          <div class="flex flex-col gap-3">
-            <div class="flex items-center justify-between">
-              <span class="text-sm font-semibold text-slate-700">Convidados adicionados</span>
-              @if (convidados.length > 0) {
-                <button
-                  type="button"
-                  (click)="limparConvidados()"
-                  class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0">
-                  Limpar lista
-                </button>
+          <div class="flex flex-col gap-1.5 relative">
+            <label for="nickname-convidado" class="text-xs font-semibold text-slate-700">Para (usuário ou e-mail)</label>
+
+            <!-- Campo unificado com chips + input contínuo -->
+            <div
+              (click)="inputConvidadoCriacao.focus()"
+              class="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2.5 py-1.5 flex flex-wrap items-center gap-1.5 focus-within:border-[#7843CD] focus-within:ring-2 focus-within:ring-[#7843CD]/20 transition-all cursor-text">
+              @for (convidado of convidados; track convidado[0]) {
+                <span class="inline-flex items-center gap-1.5 pl-1 pr-2 py-0.5 rounded-full bg-purple-50 border border-purple-200 text-slate-800 text-xs font-semibold max-w-full">
+                  <span class="w-5 h-5 rounded-full bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0 overflow-hidden">
+                    @if (convidado[1]?.fotoPerfil) {
+                      <img [src]="convidado[1].fotoPerfil" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="" />
+                    } @else {
+                      <i class="pi pi-user text-[9px]" aria-hidden="true"></i>
+                    }
+                  </span>
+                  <span class="truncate max-w-[160px]">{{ convidado[1]?.nome || convidado[0] }}</span>
+                  <button
+                    type="button"
+                    (click)="$event.stopPropagation(); removerConvidado(convidado[0])"
+                    [attr.aria-label]="'Remover ' + convidado[0]"
+                    class="text-slate-400 hover:text-[#C24E4E] bg-transparent border-0 p-0 ml-0.5 cursor-pointer flex items-center">
+                    <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                  </button>
+                </span>
               }
+              <input
+                #inputConvidadoCriacao
+                id="nickname-convidado"
+                type="text"
+                autocomplete="off"
+                [(ngModel)]="value"
+                (ngModelChange)="onDigitarConvidadoCriacao($event)"
+                (focus)="value.trim() && (mostrarSugestoesCriacao = true)"
+                (blur)="fecharSugestoesCriacaoComAtraso()"
+                (keydown)="onKeydownCriacao($event)"
+                [disabled]="buscandoConvidado"
+                [placeholder]="convidados.length > 0 ? 'Adicionar outro usuário...' : 'Digite o usuário ou e-mail...'"
+                class="flex-1 min-w-[150px] h-7 border-0 outline-none bg-transparent text-sm text-slate-800 placeholder:text-slate-400" />
             </div>
 
-            @if (convidados.length === 0) {
-              <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 py-8 px-4 flex flex-col items-center gap-2 text-center">
-                <i class="pi pi-users text-2xl text-slate-300"></i>
-                <p class="text-sm text-slate-500 m-0">Adicione pelo menos uma pessoa para criar a família.</p>
-              </div>
-            } @else {
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-52 overflow-y-auto pr-1">
-                @for (convidado of convidados; track convidado[0]) {
-                  <div class="flex items-center gap-3 px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
-                    <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
-                      @if (convidado[1].fotoPerfil) {
-                        <img class="h-8 w-8 rounded-full object-cover" [src]="convidado[1].fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
-                      } @else {
-                        <span class="pi pi-user text-xs"></span>
-                      }
+            <!-- Select flutuante (mantém resultados anteriores sem piscar) -->
+            @if (mostrarSugestoesCriacao) {
+              <div class="absolute left-0 right-0 top-[calc(100%+6px)] z-30 rounded-xl border border-slate-200 bg-white shadow-xl overflow-hidden">
+                @if (sugestoesCriacao.length > 0) {
+                  <ul class="m-0 p-1.5 list-none flex flex-col gap-0.5 max-h-60 overflow-y-auto">
+                    @for (s of sugestoesCriacao; track s.id) {
+                      <li>
+                        <button
+                          type="button"
+                          (mousedown)="$event.preventDefault(); selecionarSugestaoCriacao(s)"
+                          class="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-purple-50 text-left bg-transparent border-0 cursor-pointer transition-colors">
+                          <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                            @if (s.fotoPerfil) {
+                              <img [src]="s.fotoPerfil" class="w-full h-full object-cover" referrerpolicy="no-referrer" alt="" />
+                            } @else {
+                              <i class="pi pi-user text-xs" aria-hidden="true"></i>
+                            }
+                          </div>
+                          <div class="min-w-0 flex-1">
+                            <p class="text-xs font-bold text-slate-800 truncate m-0">{{ s.nome || s.username }}</p>
+                            <p class="text-[11px] text-slate-500 truncate m-0">&#64;{{ s.username }} @if (s.emailMascarado) { · {{ s.emailMascarado }} }</p>
+                          </div>
+                          <span class="text-[11px] font-semibold text-[#7843CD] shrink-0">+ Selecionar</span>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                } @else if (carregandoSugestoesCriacao) {
+                  <div class="px-3.5 py-3 text-xs text-slate-400 flex items-center gap-2">
+                    <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+                    <span>Buscando usuários...</span>
+                  </div>
+                } @else {
+                  <div class="p-3.5 flex flex-col gap-2.5">
+                    <p class="text-xs font-bold text-slate-800 m-0">
+                      Nenhuma conta encontrada para "{{ value.trim() }}"
+                    </p>
+                    <p class="text-[11px] text-slate-500 m-0 leading-relaxed">
+                      Convide essa pessoa para criar uma conta grátis e entrar na sua família:
+                    </p>
+                    <div class="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        (mousedown)="$event.preventDefault(); compartilharWhatsApp()"
+                        class="h-8 px-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                        <i class="pi pi-whatsapp text-xs" aria-hidden="true"></i>
+                        <span>WhatsApp</span>
+                      </button>
+                      <button
+                        type="button"
+                        (mousedown)="$event.preventDefault(); compartilharEmail(value)"
+                        class="h-8 px-2 rounded-lg bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                        <i class="pi pi-envelope text-xs" aria-hidden="true"></i>
+                        <span>E-mail</span>
+                      </button>
+                      <button
+                        type="button"
+                        (mousedown)="$event.preventDefault(); copiarLinkConvite()"
+                        class="h-8 px-2 rounded-lg bg-[#F3E8FF] hover:bg-purple-100 border border-purple-200 text-[#7843CD] text-[11px] font-semibold inline-flex items-center justify-center gap-1 cursor-pointer transition-colors">
+                        <i class="pi pi-copy text-xs" aria-hidden="true"></i>
+                        <span>Copiar link</span>
+                      </button>
                     </div>
-                    <span class="text-slate-700 font-medium text-sm truncate">{{ convidado[0] }}</span>
-                    <button
-                      type="button"
-                      (click)="removerConvidado(convidado[0])"
-                      [attr.aria-label]="'Remover ' + convidado[0]"
-                      class="ml-auto text-slate-400 hover:text-[#C24E4E] cursor-pointer bg-transparent border-0 p-1">
-                      <span class="pi pi-times text-xs"></span>
-                    </button>
                   </div>
                 }
               </div>
             }
-          </div>
-        </section>
-      </div>
 
-      <!-- Barra de ação -->
-      <div class="bg-white rounded-2xl px-5 py-4 shadow-sm border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p class="text-xs text-slate-500 m-0 sm:max-w-md">
-          Você será o administrador da família e poderá adicionar ou remover membros depois.
-        </p>
-        <button
-          type="button"
-          (click)="criarFamilia()"
-          [disabled]="criando || fotoCarregando"
-          class="btn-npl-primary h-12 px-7 rounded-xl font-bold text-sm shadow-xs cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed">
-          <i class="pi text-sm" [ngClass]="criando ? 'pi-spin pi-spinner' : 'pi-check'"></i>
-          <span>{{ criando ? 'Criando...' : 'Criar família' }}</span>
-        </button>
-      </div>
+            <div class="min-h-5">
+              @if (message) {
+                <p class="text-[#C24E4E] text-xs font-semibold m-0">{{ message }}</p>
+              } @else {
+                <p class="text-[11px] text-slate-500 m-0">
+                  Selecione pelo menos 1 pessoa. Você também pode convidar por WhatsApp, e-mail ou link se ela ainda não tiver conta.
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+
+        @if (convidados.length === 0) {
+          <div class="rounded-2xl border border-dashed border-purple-200 bg-purple-50/40 py-7 px-5 flex flex-col items-center justify-center gap-2.5 text-center">
+            <div class="w-11 h-11 rounded-2xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center">
+              <i class="pi pi-users text-base" aria-hidden="true"></i>
+            </div>
+            <p class="text-sm font-bold text-slate-800 m-0">Nenhum convidado selecionado ainda</p>
+            <p class="text-xs text-slate-500 leading-relaxed m-0 max-w-sm">
+              Digite o usuário ou e-mail acima e selecione quem você quer convidar para o grupo.
+            </p>
+          </div>
+        } @else {
+          <div class="rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 flex items-center justify-between gap-3">
+            <span class="text-xs text-slate-600">
+              <strong>{{ convidados.length }}</strong> {{ convidados.length === 1 ? 'convite pronto' : 'convites prontos' }} para envio ao criar a família.
+            </span>
+          </div>
+        }
+      </section>
+    </div>
+
+    <!-- Barra de Ação Final -->
+    <div class="bg-white rounded-2xl px-5 sm:px-6 py-4 shadow-sm border border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <p class="text-xs text-slate-500 m-0">
+        Você será o administrador do grupo e poderá convidar ou remover membros depois.
+      </p>
+
+      <button
+        type="button"
+        (click)="criarFamilia()"
+        [disabled]="criando || fotoCarregando"
+        class="btn-npl-primary h-11 px-7 rounded-xl font-bold text-sm shadow-xs cursor-pointer border-0 inline-flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed">
+        <i class="pi text-sm" [ngClass]="criando ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
+        <span>{{ criando ? 'Criando família...' : 'Criar família' }}</span>
+      </button>
     </div>
   </div>
 }

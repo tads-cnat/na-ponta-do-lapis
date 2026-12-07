@@ -106,9 +106,10 @@ export class PerfilResumoComponent implements OnInit {
 
   public obterPapelFormatado(): string {
     const papel = this.usuarioLogado?.papel?.toUpperCase();
-    if (papel === 'ADMIN') return 'Administrador';
+    if (papel === 'ADMIN_SITE' || papel === 'ADMIN') return 'Admin do Sistema';
+    if (this.usuarioLogado?.adminFamilia) return 'Admin da Família';
     if (papel === 'RESPONSAVEL') return 'Responsável Familiar';
-    return 'Membro';
+    return this.usuarioLogado?.idFamilia ? 'Membro' : 'Usuário';
   }
 
   public obterMoedaFormatada(): string {

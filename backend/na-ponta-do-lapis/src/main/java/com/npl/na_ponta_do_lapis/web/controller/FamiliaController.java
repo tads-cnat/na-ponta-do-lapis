@@ -36,6 +36,23 @@ public class FamiliaController {
         this.usuarioService = usuarioService;
     }
 
+    @Operation(summary = "Sugerir até 5 usuários disponíveis por username, e-mail ou nome para convite")
+    @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
+    @GetMapping("/sugestoes-usuarios")
+    public ResponseEntity<List<FamiliaService.SugestaoUsuarioConviteDTO>> sugerirUsuariosParaConvite(
+            @RequestParam(name = "q", defaultValue = "") String q
+    ) {
+        return ResponseEntity.ok(familiaService.buscarSugestoesUsuariosParaConvite(q));
+    }
+
+    @Operation(summary = "Sair da família atual")
+    @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
+    @PostMapping("/{familiaId}/sair")
+    public ResponseEntity<Void> sairDaFamilia(@PathVariable Long familiaId) {
+        familiaService.sairDaFamilia(familiaId);
+        return ResponseEntity.noContent().build();
+    }
+
     @Operation(summary = "Listar Famílias")
     @PreAuthorize("hasRole('ADMIN_SITE')")
     @GetMapping

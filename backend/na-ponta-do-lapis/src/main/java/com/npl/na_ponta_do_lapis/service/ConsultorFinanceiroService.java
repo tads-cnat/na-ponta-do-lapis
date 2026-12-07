@@ -14,7 +14,8 @@ import com.npl.na_ponta_do_lapis.service.fatura.ia.ProvedorIa;
 import com.npl.na_ponta_do_lapis.web.dto.AssinaturaRecorrenteResponseDTO;
 import com.npl.na_ponta_do_lapis.web.dto.ConsultorRequestDTO;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -37,6 +38,7 @@ public class ConsultorFinanceiroService {
     private final List<IaProviderClient> clientesIa;
     private final ObjectMapper objectMapper;
     private final ConsultorGuardrail guardrail;
+    private final TransactionTemplate readOnlyTxTemplate;
 
     public ConsultorFinanceiroService(
             ContaFinanceiraRepository contaRepository,
@@ -45,7 +47,8 @@ public class ConsultorFinanceiroService {
             AssinaturaRecorrenteRepository assinaturaRepository,
             List<IaProviderClient> clientesIa,
             ObjectMapper objectMapper,
-            ConsultorGuardrail guardrail) {
+            ConsultorGuardrail guardrail,
+            PlatformTransactionManager transactionManager) {
         this.contaRepository = contaRepository;
         this.transacaoRepository = transacaoRepository;
         this.metaRepository = metaRepository;
@@ -53,9 +56,10 @@ public class ConsultorFinanceiroService {
         this.clientesIa = clientesIa;
         this.objectMapper = objectMapper;
         this.guardrail = guardrail;
+        this.readOnlyTxTemplate = new TransactionTemplate(transactionManager);
+        this.readOnlyTxTemplate.setReadOnly(true);
     }
 
-    @Transactional(readOnly = true)
     public String responder(Usuario usuario, ProvedorIa provedor, String apiKey, ConsultorRequestDTO request) {
         Optional<String> bloqueio = guardrail.validarPergunta(request.pergunta());
         if (bloqueio.isPresent()) {
@@ -67,7 +71,8 @@ public class ConsultorFinanceiroService {
                 .findFirst()
                 .orElseThrow(FaturaAnaliseException::chaveIaConsultorNecessaria);
 
-        String contextoJson = montarContextoJson(usuario);
+        // Executa apenas a leitura do contexto dentro de transação read-only para liberar a conexão do pool antes da chamada HTTP à IA
+        String contextoJson = readOnlyTxTemplate.execute(status -> montarContextoJson(usuario));
         String systemPrompt = montarSystemPrompt(usuario, contextoJson);
         String userMessage = montarUserMessage(request);
         return cliente.completarChat(provedor, apiKey, systemPrompt, userMessage);

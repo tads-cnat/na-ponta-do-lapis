@@ -178,11 +178,15 @@ public class AssinaturaRecorrenteService {
         }
 
         int lancadas = 0;
+        Map<Long, Usuario> usuariosParaVerificarMetas = new java.util.LinkedHashMap<>();
         for (AssinaturaRecorrente assinatura : vencidas) {
             int ciclos = 0;
             while (!assinatura.getProximaCobranca().isAfter(hoje) && ciclos < MAX_CICLOS_POR_EXECUCAO) {
                 LocalDate dataCiclo = assinatura.getProximaCobranca();
-                gerarTransacaoDoCiclo(assinatura, dataCiclo);
+                Transacao salva = gerarTransacaoDoCiclo(assinatura, dataCiclo, false);
+                if (salva.getEstado() == EstadoTransacao.REALIZADA && assinatura.getUsuario() != null) {
+                    usuariosParaVerificarMetas.putIfAbsent(assinatura.getUsuario().getId(), assinatura.getUsuario());
+                }
                 notificarLancamentoAutomatico(assinatura);
                 assinatura.setUltimaCobranca(dataCiclo);
                 assinatura.setProximaCobranca(
@@ -192,13 +196,18 @@ public class AssinaturaRecorrenteService {
             }
             assinaturaRepository.save(assinatura);
         }
+        if (metaService != null) {
+            for (Usuario usuarioAfetado : usuariosParaVerificarMetas.values()) {
+                metaService.verificarTetosDeGasto(usuarioAfetado);
+            }
+        }
         log.info("[Assinaturas] Processamento diário concluído: {} transação(ões) gerada(s).", lancadas);
     }
 
     @Transactional(readOnly = true)
     public List<ParcelamentoResumoDTO> listarParcelamentosEmAberto() {
         String email = JwtAuthFilter.getEmailUsuarioLogado();
-        List<Transacao> transacoes = transacaoRepository.buscarTransacoesUsuarioLogado(email);
+        List<Transacao> transacoes = transacaoRepository.buscarParcelamentosUsuarioLogado(email);
         return agruparParcelamentosEmAberto(transacoes);
     }
 
@@ -334,6 +343,10 @@ public class AssinaturaRecorrenteService {
     }
 
     private Transacao gerarTransacaoDoCiclo(AssinaturaRecorrente assinatura, LocalDate data) {
+        return gerarTransacaoDoCiclo(assinatura, data, true);
+    }
+
+    private Transacao gerarTransacaoDoCiclo(AssinaturaRecorrente assinatura, LocalDate data, boolean verificarMetas) {
         ContaFinanceira conta = contaFinanceiraService.buscarContaPorIdObject(assinatura.getContaFinanceira().getId());
 
         Transacao tx = new Transacao();
@@ -352,7 +365,7 @@ public class AssinaturaRecorrenteService {
         }
 
         Transacao salva = transacaoRepository.save(tx);
-        if (salva.getEstado() == EstadoTransacao.REALIZADA && metaService != null && assinatura.getUsuario() != null) {
+        if (verificarMetas && salva.getEstado() == EstadoTransacao.REALIZADA && metaService != null && assinatura.getUsuario() != null) {
             metaService.verificarTetosDeGasto(assinatura.getUsuario());
         }
         return salva;

@@ -516,8 +516,23 @@ public class OpenFinanceSyncService {
             try {
                 JsonNode txArray = pluggyClient.listarTransacoes(apiKey, conta.getPluggyAccountId(), de, ate);
                 if (txArray != null && txArray.isArray()) {
+                    List<String> txIdsLote = new ArrayList<>();
                     for (JsonNode txNode : txArray) {
-                        processarTransacaoPluggy(txNode, conta);
+                        String txId = txNode.path("id").asText();
+                        if (txId != null && !txId.isBlank()) {
+                            txIdsLote.add(txId);
+                        }
+                    }
+                    Map<String, Transacao> existentesPorPluggyId = new HashMap<>();
+                    if (!txIdsLote.isEmpty()) {
+                        for (Transacao existente : transacaoRepository.findAllByPluggyTransactionIdIn(txIdsLote)) {
+                            if (existente.getPluggyTransactionId() != null) {
+                                existentesPorPluggyId.put(existente.getPluggyTransactionId(), existente);
+                            }
+                        }
+                    }
+                    for (JsonNode txNode : txArray) {
+                        processarTransacaoPluggy(txNode, conta, existentesPorPluggyId);
                     }
                 }
             } catch (Exception e) {
@@ -535,7 +550,7 @@ public class OpenFinanceSyncService {
         return new OpenFinanceStatusResponseDTO(true, integracao.getUltimaSincronizacao(), 99, 99, maskedClient, totalContas, totalItens, COTA_GRATUITA_BANCOS);
     }
 
-    private void processarTransacaoPluggy(JsonNode txNode, ContaFinanceira conta) {
+    private void processarTransacaoPluggy(JsonNode txNode, ContaFinanceira conta, Map<String, Transacao> existentesPorPluggyId) {
         String pluggyTxId = txNode.path("id").asText();
         if (pluggyTxId == null || pluggyTxId.isBlank()) {
             return;
@@ -558,9 +573,11 @@ public class OpenFinanceSyncService {
         DadosParcelamento parcelamento = extrairDadosParcelamento(txNode, conta, description, valor);
 
         // Se já existe, atualiza estado, tipo e dados de parcelamento (se ainda não vinculados)
-        Optional<Transacao> txExistente = transacaoRepository.findByPluggyTransactionId(pluggyTxId);
-        if (txExistente.isPresent()) {
-            Transacao t = txExistente.get();
+        Transacao txExistente = existentesPorPluggyId != null
+                ? existentesPorPluggyId.get(pluggyTxId)
+                : transacaoRepository.findByPluggyTransactionId(pluggyTxId).orElse(null);
+        if (txExistente != null) {
+            Transacao t = txExistente;
             boolean mudou = false;
             if (t.getTipo() != tipo) {
                 t.setTipo(tipo);

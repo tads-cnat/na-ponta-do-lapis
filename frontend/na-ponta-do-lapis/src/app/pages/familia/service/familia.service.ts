@@ -6,32 +6,69 @@ import { Usuario } from '../../../model/IUsuario.models';
 import { ITransacoes } from '../../../model/ITransacoes.model';
 import { IContas } from '../../../model/IContas.models';
 import { environment } from '@env';
+
+export interface SugestaoUsuarioConvite {
+  id: number;
+  username: string;
+  nome?: string;
+  emailMascarado?: string;
+  fotoPerfil?: string;
+}
+
 @Injectable({
   providedIn: 'root',
 })
 export class FamiliaService {
-  private BASE_URL:string = environment.apiBaseUrl;
+  private BASE_URL: string = environment.apiBaseUrl;
 
-  constructor(private http:HttpClient){}
+  constructor(private http: HttpClient) {}
 
-  verificarUsuarioExistente(nickname: string): Observable<boolean> {
-    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${nickname}`).pipe(
-      map(() => true),    
-      catchError(() => of(false)) 
+  sugerirUsuariosParaConvite(termo: string): Observable<SugestaoUsuarioConvite[]> {
+    const q = (termo || '').trim();
+    if (!q) {
+      return of([]);
+    }
+    return this.http
+      .get<SugestaoUsuarioConvite[]>(`${this.BASE_URL}/familias/sugestoes-usuarios`, {
+        params: { q },
+      })
+      .pipe(catchError(() => of([])));
+  }
+
+  verificarUsuarioExistente(identificador: string): Observable<boolean> {
+    const limpo = encodeURIComponent((identificador || '').trim());
+    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${limpo}`).pipe(
+      map(() => true),
+      catchError(() => of(false))
     );
   }
-  criarFamilia(nomeFamilia: string, foto?: string): Observable<Familia> {
+
+  criarFamilia(nomeFamilia: string, foto?: string): Observable<any> {
     return this.http.post<any>(`${this.BASE_URL}/familias`, {
       foto: foto,
-      nome: nomeFamilia
+      nome: nomeFamilia,
     });
   }
-  usuarioTemFamilia(nickname: string): Observable<boolean> {
-    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${nickname}`).pipe(
+
+  editarFamilia(familiaId: number, nomeFamilia: string, foto?: string): Observable<any> {
+    return this.http.put<any>(`${this.BASE_URL}/familias/${familiaId}`, {
+      nome: nomeFamilia,
+      foto: foto ?? null,
+    });
+  }
+
+  sairDaFamilia(familiaId: number): Observable<void> {
+    return this.http.post<void>(`${this.BASE_URL}/familias/${familiaId}/sair`, {});
+  }
+
+  usuarioTemFamilia(identificador: string): Observable<boolean> {
+    const limpo = encodeURIComponent((identificador || '').trim());
+    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${limpo}`).pipe(
       map((user: any) => user.idFamilia != null),
       catchError(() => of(false))
     );
   }
+
   vincularUsuarioAFamilia(nickname: string, familiaId: number): Observable<Usuario> {
     return this.http.post<any>(
       `${this.BASE_URL}/familias/${familiaId}/membros`,
@@ -39,32 +76,41 @@ export class FamiliaService {
       { params: { username: nickname } }
     );
   }
+
   removerUsuarioDaFamilia(familiaId: number, username: string): Observable<void> {
     return this.http.delete<any>(`${this.BASE_URL}/familias/${familiaId}/membros`, {
-      params: { username: username }
+      params: { username: username },
     });
   }
+
   promoverParaAdmin(familiaId: number, userId: number): Observable<Usuario> {
     return this.http.patch<Usuario>(`${this.BASE_URL}/familias/${familiaId}/membros/${userId}`, {});
   }
-  buscarUsuariosPorNickname(nickname: string): Observable<Usuario> {
-    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${nickname}`);
+
+  buscarUsuariosPorNickname(identificador: string): Observable<Usuario> {
+    const limpo = encodeURIComponent((identificador || '').trim());
+    return this.http.get<any>(`${this.BASE_URL}/usuario/username/${limpo}`);
   }
+
   buscarTransacoesPorFamilia(familiaId: number): Observable<ITransacoes[]> {
     return this.http.get<ITransacoes[]>(`${this.BASE_URL}/familias/${familiaId}/transacoes`);
   }
+
   buscarMembrosPorFamilia(familiaId: number): Observable<Usuario[]> {
     return this.http.get<Usuario[]>(`${this.BASE_URL}/familias/${familiaId}/membros`);
   }
+
   buscarContasPorFamilia(familiaId: number): Observable<IContas[]> {
     return this.http.get<IContas[]>(`${this.BASE_URL}/familias/${familiaId}/contas`);
   }
-  buscarFamiliaPorId(familiaId: number): Observable<Familia> {
-    return this.http.get<Familia>(`${this.BASE_URL}/familias/${familiaId}`);
+
+  buscarFamiliaPorId(familiaId: number): Observable<any> {
+    return this.http.get<any>(`${this.BASE_URL}/familias/${familiaId}`);
   }
+
   buscarTransacoesFamiliaPorDescricao(familiaId: number, descricao: string): Observable<ITransacoes[]> {
     return this.http.get<ITransacoes[]>(`${this.BASE_URL}/familias/${familiaId}/transacoes/descricao`, {
-      params: { descricao }
+      params: { descricao },
     });
   }
 }
