@@ -1,12 +1,12 @@
-import { CommonModule, CurrencyPipe, DatePipe } from '@angular/common';
-import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { ITransacoes } from '../../../../model/ITransacoes.model';
-import { PreferenciaMoedaService } from '../../../../shared/service/preferencia-moeda.service';
+import { AppMoedaPipe } from '../../../../shared/pipes/app-moeda.pipe';
 
 @Component({
   selector: 'app-ultimas-movimentacoes',
   standalone: true,
-  imports: [CommonModule, CurrencyPipe, DatePipe],
+  imports: [CommonModule, DatePipe, AppMoedaPipe],
   template: `
     <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 h-full flex flex-col gap-4">
       <div class="flex items-center justify-between">
@@ -50,7 +50,7 @@ import { PreferenciaMoedaService } from '../../../../shared/service/preferencia-
                 class="text-sm font-bold whitespace-nowrap shrink-0"
                 [class]="item.tipo === 'RECEITA' ? 'text-emerald-600' : 'text-rose-600'">
                 {{ item.tipo === 'RECEITA' ? '+' : '-' }}
-                {{ (item.valor || 0) | currency:moedaService.obterMoedaAtiva():'symbol':'1.2-2' }}
+                {{ (item.valor || 0) | appMoeda }}
               </span>
             </li>
           }
@@ -60,7 +60,6 @@ import { PreferenciaMoedaService } from '../../../../shared/service/preferencia-
   `,
 })
 export class UltimasMovimentacoesComponent {
-  readonly moedaService = inject(PreferenciaMoedaService);
   @Input() transacoes: ITransacoes[] = [];
   @Output() onIrParaTransacoes = new EventEmitter<void>();
 

@@ -178,6 +178,35 @@ export interface AdminIaPainel {
   provedores: AdminProvedorIaConfig[];
 }
 
+export interface AdminChaveIaDemo {
+  id: number;
+  apelido: string;
+  provedor: string;
+  chaveMascarada: string;
+  ordem: number;
+  ativa: boolean;
+  criadoEm: string | null;
+  criadoPor: string | null;
+}
+
+export interface AdminDemoConfig {
+  habilitada: boolean;
+  limitePerguntasLivresPorIp: number;
+  limiteDiarioGlobal: number;
+  intervaloResetHoras: number;
+  ultimoResetEm: string | null;
+  atualizadoEm: string | null;
+  atualizadoPor: string | null;
+  chaves: AdminChaveIaDemo[];
+}
+
+export interface AdminDemoConfigRequest {
+  habilitada?: boolean;
+  limitePerguntasLivresPorIp?: number;
+  limiteDiarioGlobal?: number;
+  intervaloResetHoras?: number;
+}
+
 export interface AdminAuditLog {
   id: number;
   adminUsuarioId: number;
@@ -335,6 +364,30 @@ export class AdminApiService {
       provedor,
       apiKey: apiKey?.trim() || '',
     });
+  }
+
+  obterConfiguracaoDemo(): Observable<AdminDemoConfig> {
+    return this.http.get<AdminDemoConfig>(`${this.baseUrl}/demo/configuracoes`);
+  }
+
+  atualizarConfiguracaoDemo(payload: AdminDemoConfigRequest): Observable<AdminDemoConfig> {
+    return this.http.put<AdminDemoConfig>(`${this.baseUrl}/demo/configuracoes`, payload);
+  }
+
+  adicionarChaveDemo(payload: { apelido?: string; provedor: string; apiKey: string }): Observable<AdminDemoConfig> {
+    return this.http.post<AdminDemoConfig>(`${this.baseUrl}/demo/chaves`, payload);
+  }
+
+  alternarChaveDemo(id: number): Observable<AdminDemoConfig> {
+    return this.http.patch<AdminDemoConfig>(`${this.baseUrl}/demo/chaves/${id}/toggle`, {});
+  }
+
+  removerChaveDemo(id: number): Observable<AdminDemoConfig> {
+    return this.http.delete<AdminDemoConfig>(`${this.baseUrl}/demo/chaves/${id}`);
+  }
+
+  resetarDadosDemo(): Observable<AdminDemoConfig> {
+    return this.http.post<AdminDemoConfig>(`${this.baseUrl}/demo/resetar`, {});
   }
 
   enviarNotificacao(payload: {

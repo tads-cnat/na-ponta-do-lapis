@@ -8,6 +8,7 @@ import com.npl.na_ponta_do_lapis.repository.ConsultorFeedbackRepository;
 import com.npl.na_ponta_do_lapis.service.ChaveIaService;
 import com.npl.na_ponta_do_lapis.service.ConquistaService;
 import com.npl.na_ponta_do_lapis.service.ConsultorFinanceiroService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.fatura.CredencialIa;
 import com.npl.na_ponta_do_lapis.service.fatura.FaturaAnaliseException;
 import com.npl.na_ponta_do_lapis.service.fatura.FaturaSessionCookieHelper;
@@ -30,6 +31,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
@@ -46,6 +48,9 @@ public class ConsultorFinanceiroController {
     private final ConquistaService conquistaService;
     private final ConsultorFeedbackRepository feedbackRepository;
     private final ConfiguracaoIaService configuracaoIaService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
 
     @Value("${app.consultor.ia.provedor:GEMINI}")
     private String fallbackProvedor;
@@ -77,7 +82,8 @@ public class ConsultorFinanceiroController {
             @AuthenticationPrincipal Usuario usuario,
             HttpServletRequest request) {
         Optional<ChaveIaUsuario> padrao = usuario != null ? chaveIaService.obterChavePadrao(usuario) : Optional.empty();
-        boolean temChavePlataforma = fallbackApiKey != null && !fallbackApiKey.isBlank();
+        boolean isDemo = demoAccountService != null && demoAccountService.isDemoUser(usuario);
+        boolean temChavePlataforma = isDemo;
 
         return ResponseEntity.ok(Map.of(
                 "pronto", padrao.isPresent() || temChavePlataforma,
@@ -101,12 +107,35 @@ public class ConsultorFinanceiroController {
             return ResponseEntity.status(401).body(Map.of("error", "Usuário não autenticado."));
         }
 
-        apiRateLimitService.enforce(
-                "consultor:perguntar",
-                usuario.getEmail(),
-                apiRateLimitService.resolveClientIp(request),
-                15,
-                Duration.ofMinutes(1));
+        String clientIp = apiRateLimitService.resolveClientIp(request);
+        boolean isDemo = demoAccountService != null && demoAccountService.isDemoUser(usuario);
+
+        if (isDemo) {
+            Optional<String> respostaCache = demoAccountService.obterRespostaCacheSugestaoDemo(body.pergunta());
+            if (respostaCache.isPresent()) {
+                return ResponseEntity.ok(new ConsultorResponseDTO(
+                        respostaCache.get(),
+                        "Grafith Demo (instantâneo)",
+                        true
+                ));
+            }
+            DemoAccountService.DemoLimitResult limite = demoAccountService.tentarConsumirPerguntaLivreDemo(clientIp);
+            if (limite != DemoAccountService.DemoLimitResult.PERMITIDO) {
+                return ResponseEntity.ok(new ConsultorResponseDTO(
+                        demoAccountService.mensagemFallbackLimite(limite),
+                        "Grafith Demo",
+                        true
+                ));
+            }
+            return responderDemoComFallback(usuario, body);
+        } else {
+            apiRateLimitService.enforce(
+                    "consultor:perguntar",
+                    usuario.getEmail(),
+                    clientIp,
+                    15,
+                    Duration.ofMinutes(1));
+        }
 
         long inicio = System.currentTimeMillis();
         ProvedorIa provedorUsado = null;
@@ -143,6 +172,13 @@ public class ConsultorFinanceiroController {
                         ex.getMessage(),
                         System.currentTimeMillis() - inicio
                 );
+            }
+            if (isDemo) {
+                return ResponseEntity.ok(new ConsultorResponseDTO(
+                        demoAccountService.mensagemFallbackIndisponivel(),
+                        "Grafith Demo",
+                        true
+                ));
             }
             return ResponseEntity.status(ex.getStatus())
                     .body(new FaturaErroDTO(ex.getMessage(), ex.getCodigo(), ex.getProvedores()));
@@ -192,6 +228,47 @@ public class ConsultorFinanceiroController {
         ));
     }
 
+    private ResponseEntity<?> responderDemoComFallback(Usuario usuario, ConsultorRequestDTO body) {
+        List<DemoAccountService.CredencialDemo> credenciais = demoAccountService.listarCredenciaisIaDemo();
+        for (DemoAccountService.CredencialDemo cred : credenciais) {
+            long inicio = System.currentTimeMillis();
+            try {
+                String resposta = consultorService.responder(usuario, cred.provedor(), cred.apiKey(), body);
+                configuracaoIaService.registrarExecucao(
+                        ExecucaoIaLog.TipoExecucao.GRAFITH,
+                        cred.provedor(),
+                        true,
+                        200,
+                        null,
+                        null,
+                        System.currentTimeMillis() - inicio
+                );
+                conquistaService.desbloquear(usuario, "GRAFITH_CONSULTOR");
+                String modeloAtivo = configuracaoIaService.obterModeloAtivo(cred.provedor());
+                return ResponseEntity.ok(new ConsultorResponseDTO(
+                        resposta,
+                        cred.provedor().getNomeExibicao() + " (" + modeloAtivo + ")",
+                        true
+                ));
+            } catch (FaturaAnaliseException ex) {
+                configuracaoIaService.registrarExecucao(
+                        ExecucaoIaLog.TipoExecucao.GRAFITH,
+                        cred.provedor(),
+                        false,
+                        ex.getStatus() != null ? ex.getStatus().value() : null,
+                        ex.getCodigo(),
+                        ex.getMessage(),
+                        System.currentTimeMillis() - inicio
+                );
+            }
+        }
+        return ResponseEntity.ok(new ConsultorResponseDTO(
+                demoAccountService.mensagemFallbackIndisponivel(),
+                "Grafith Demo",
+                true
+        ));
+    }
+
     private String truncar(String texto, int max) {
         if (texto == null) return null;
         String t = texto.trim();
@@ -199,6 +276,13 @@ public class ConsultorFinanceiroController {
     }
 
     private CredencialResolvida resolverCredencial(ConsultorRequestDTO body, Usuario usuario) {
+        boolean isDemo = demoAccountService != null && demoAccountService.isDemoUser(usuario);
+        if (isDemo) {
+            return demoAccountService.obterCredencialIaDemo()
+                    .map(cred -> new CredencialResolvida(cred.provedor(), cred.apiKey(), true))
+                    .orElseThrow(FaturaAnaliseException::chaveIaConsultorNecessaria);
+        }
+
         if (body.chaveIaId() != null) {
             ChaveIaUsuario entidade = chaveIaService.obterEntidade(usuario, body.chaveIaId());
             String decifrada = chaveIaService.obterChaveDecifrada(usuario, body.chaveIaId());
@@ -209,11 +293,6 @@ public class ConsultorFinanceiroController {
         if (padrao.isPresent()) {
             String decifrada = chaveIaService.obterChaveDecifrada(usuario, padrao.get().getId());
             return new CredencialResolvida(padrao.get().getProvedor(), decifrada, false);
-        }
-
-        if (fallbackApiKey != null && !fallbackApiKey.isBlank()) {
-            ProvedorIa provedor = parseProvedor(fallbackProvedor, ProvedorIa.GEMINI);
-            return new CredencialResolvida(provedor, fallbackApiKey.trim(), true);
         }
 
         throw FaturaAnaliseException.chaveIaConsultorNecessaria();

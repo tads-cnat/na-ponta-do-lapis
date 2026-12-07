@@ -17,7 +17,7 @@
         <div class="absolute hero-frame-in" style="width: 225px; height: 290px; border: 1px solid #EEC046; left: 50%; top: 50%; margin-left: -112.5px; margin-top: -160px; z-index: 5; --npl-delay: 340ms;"></div>
         <div class="hidden sm:block absolute hero-line-sweep" style="width: 400px; height: 2.322px; background-color: #EEC046; left: 50%; top: 50%; margin-left: -200px; margin-top: 145px; z-index: 5; --npl-delay: 420ms;"></div>
       </div>
-      
+
       <div class="hero-parallax-layer relative z-10" [style.transform]="'translate3d(' + (parallaxX() * 0.65) + 'px, ' + (parallaxY() * 0.65) + 'px, 0)'">
         <img src="/landing-page/hero-primary-illustration.svg" alt="Ilustração Principal" fetchpriority="high" class="hero-j-dimensions object-contain hero-main-in" style="--npl-delay: 80ms;" />
       </div>
@@ -48,20 +48,41 @@
         </span>
       </h1>
     </div>
-    
-    <p class="font-['Lexend_Deca'] font-normal text-base text-[#2D2640] dark:text-zinc-300 w-full max-w-lg leading-7 tracking-[-0.32px] mb-6 hero-text-rise" style="--npl-delay: 340ms;">
-      A gestão financeira pessoal corresponde ao controle de gastos e planejamento – não apenas ganhar e gastar o seu dinheiro.
+
+    <p class="font-['Lexend_Deca'] font-normal text-base text-[#2D2640] w-full max-w-lg leading-7 tracking-[-0.32px] mb-6 hero-text-rise" style="--npl-delay: 340ms;">
+      Organize gastos, faturas de cartão, assinaturas e metas em um só lugar, com o apoio do consultor Grafith IA.
     </p>
-    
+
     <div class="w-full sm:w-auto relative z-50 flex flex-wrap items-center gap-3 hero-text-rise" style="--npl-delay: 500ms;">
       <!-- BOTÃO HERO PADRONIZADO -->
-      <a routerLink="/signup" class="btn-npl-primary w-full sm:w-56 h-14 font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer">
-        Vem enriquecer
+      <a routerLink="/signup" class="btn-npl-primary w-full sm:w-52 h-14 font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-md hover:shadow-lg transition-all duration-200 cursor-pointer">
+        Criar conta grátis
       </a>
-      <a routerLink="/login" class="w-full sm:w-40 h-14 bg-white/90 hover:bg-white dark:bg-[#2a2733] dark:hover:bg-[#1f1d26] text-[#7843CD] dark:text-[#c4b5fd] border border-[#7843CD]/30 dark:border-[#6d44b8] font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer">
-        Já tenho conta
-      </a>
+      @if (demoEnabled()) {
+        <button
+          type="button"
+          (click)="entrarComoDemo()"
+          [disabled]="demoLoading()"
+          class="w-full sm:w-auto px-6 h-14 bg-white/90 hover:bg-white text-[#7843CD] border border-[#7843CD]/30 font-semibold text-base flex items-center justify-center gap-2 rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-70">
+          @if (demoLoading()) {
+            <i class="pi pi-spin pi-spinner text-sm" aria-hidden="true"></i>
+            <span>Entrando...</span>
+          } @else {
+            <span>Explorar demonstração</span>
+          }
+        </button>
+      } @else {
+        <a routerLink="/login" class="w-full sm:w-40 h-14 bg-white/90 hover:bg-white text-[#7843CD] border border-[#7843CD]/30 font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer">
+          Já tenho conta
+        </a>
+      }
     </div>
+
+    @if (demoError()) {
+      <p class="mt-2 text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 m-0">
+        {{ demoError() }}
+      </p>
+    }
 
     <div class="mt-4 hero-text-rise relative z-50" style="--npl-delay: 620ms;">
       <a href="https://github.com/tads-cnat/na-ponta-do-lapis/releases/tag/mobile-latest"
@@ -87,7 +108,7 @@
 <!-- SEÇÃO POR QUE NÓS? -->
 <section id="por-que-nos" class="scroll-mt-24 w-full bg-white dark:bg-[#141318] relative overflow-hidden">
   <div class="w-full max-w-7xl mx-auto px-6 md:px-12 lg:px-16 pt-24 pb-20 flex flex-col gap-16">
-  
+
   <div class="w-full grid grid-cols-1 lg:grid-cols-12 items-center gap-8 lg:gap-12 relative z-10">
     <div appReveal class="lg:col-span-7 flex flex-col gap-3">
       <span class="font-['Lexend_Deca'] font-medium text-lg text-[#7843CD] dark:text-[#c4b5fd]">Por que nós?</span>
@@ -101,8 +122,8 @@
     </div>
 
     <div appReveal [revealDelay]="90" class="lg:col-span-5 flex flex-col items-start gap-6">
-      <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 tracking-[-0.32px]">
-        Nossa plataforma foi desenhada para acolher quem está começando a sua jornada, transformando o controle financeiro em um hábito simples. Unimos educação prática e tecnologia intuitiva para abrir caminho para sua liberdade e uma carreira de sucesso.
+      <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 tracking-[-0.32px]">
+        Unimos automação inteligente, leitura de faturas com IA e acompanhamento de metas para transformar o controle financeiro em um hábito simples no dia a dia.
       </p>
       <!-- BOTÃO CONHEÇA PADRONIZADO -->
       <a routerLink="/signup" class="btn-npl-primary inline-flex items-center justify-center gap-2 px-6 h-12 font-semibold text-sm rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-sm hover:shadow-md transition-all duration-200 group">
@@ -111,7 +132,7 @@
     </div>
   </div>
 
-  <!-- CARDS POR QUE NÓS -->
+  <!-- CARDS POR QUE NÓS (ILUSTRAÇÕES AUTORAIS + PILARES REAIS) -->
   <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-8 lg:gap-10 relative z-20">
     <!-- Card 1 -->
     <div appReveal [revealDelay]="0" class="bg-white dark:bg-[#1f1d26] rounded-2xl p-10 flex flex-col items-center text-center gap-8 border border-slate-100 dark:border-[#383444] hover:border-purple-200 dark:hover:border-[#6d44b8] shadow-sm hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 transform group" style="border-bottom: 4px solid #EEC046;">
@@ -119,8 +140,8 @@
         <img src="/landing-page/card-icon-organization.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Se organize mais facilmente</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Projetado para simplificar sua vida adulta, o Na Ponta do Lápis organiza seu presente para garantir o seu futuro.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Organização automática</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Importe faturas PDF com IA — mesmo protegidas por senha — ou sincronize suas contas via Open Finance sem digitar tudo na mão.</p>
       </div>
     </div>
 
@@ -130,8 +151,8 @@
         <img src="/landing-page/card-icon-goals.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Obtenha o alvo dos sonhos</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Transforme desejos em conquistas reais mapeando sua jornada financeira no Na Ponta do Lápis.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Metas, família e conquistas</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Defina reservas ou tetos de gastos individuais e em família, acompanhe cada aporte e desbloqueie medalhas ao evoluir.</p>
       </div>
     </div>
 
@@ -141,8 +162,8 @@
         <img src="/landing-page/card-icon-monitor.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Efetivo e eficiente</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Otimize transações com processos ágeis e seguros unindo tecnologia de ponta e usabilidade intuitiva.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Grafith IA no web e Android</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Converse com o consultor Grafith sobre seus gastos reais, assinaturas e parcelas no navegador ou no App Android com modo escuro.</p>
       </div>
     </div>
   </div>
@@ -168,8 +189,8 @@
     </div>
 
     <div appReveal [revealDelay]="90" class="lg:col-span-5 flex justify-start items-start">
-      <div class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 tracking-[-0.32px] text-left">
-        Criamos um ambiente onde jovens aprendem a gerir cada centavo com confiança. Nossa tecnologia de gestão pavimenta o caminho para o crescimento dos seus sonhos.
+      <div class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 tracking-[-0.32px] text-left">
+        Cada recurso foi pensado para tirar o peso das planilhas manuais e mostrar com clareza para onde vai o seu dinheiro todos os meses.
       </div>
     </div>
   </div>
@@ -177,45 +198,45 @@
   <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-20 md:gap-y-24 mt-2 md:mt-4 relative z-10">
     <div appReveal [revealDelay]="0" class="flex flex-col items-center text-center gap-6 w-full">
       <div class="w-full h-[260px] md:h-[300px] flex justify-center items-center bg-transparent">
-        <img src="/landing-page/frame.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Evolução Patrimonial" />
+        <img src="/landing-page/frame.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Consultor Grafith IA" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Evolução patrimonial</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Estratégias de poupança, do planejamento à conquista.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Consultor Grafith IA</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Pergunte onde gastou mais no mês, quanto paga em assinaturas ou quando acabam suas parcelas e receba respostas baseadas nos seus dados reais.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
     <div appReveal [revealDelay]="100" class="flex flex-col items-center text-center gap-6 w-full">
       <div class="w-full h-[260px] md:h-[300px] flex justify-center items-center bg-transparent">
-        <img src="/landing-page/frame-1.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Apoio ao Jovem Adulto" />
+        <img src="/landing-page/frame-1.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Leitor de Faturas PDF com IA" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Apoio ao Jovem Adulto</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Um ambiente acolhedor projetado para ajudar você a navegar pelos seus primeiros passos.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Leitor de Faturas PDF</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Envie a fatura do cartão, inclusive protegida por senha, e deixe a IA extrair e categorizar cada lançamento automaticamente.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
     <div appReveal [revealDelay]="0" class="flex flex-col items-center text-center gap-6 w-full">
       <div class="w-full h-[260px] md:h-[300px] flex justify-center items-center bg-transparent">
-        <img src="/landing-page/frame-2.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Educação Financeira" />
+        <img src="/landing-page/frame-2.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Assinaturas, parcelas e Open Finance" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Educação Financeira</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Aprenda a controlar suas primeiras rendas e entenda conceitos básicos de economia.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Assinaturas e Open Finance</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Acompanhe cobranças recorrentes, visualize o fim de cada parcelamento e sincronize contas bancárias com segurança via Pluggy.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
     <div appReveal [revealDelay]="100" class="flex flex-col items-center text-center gap-6 w-full">
       <div class="w-full h-[260px] md:h-[300px] flex justify-center items-center bg-transparent">
-        <img src="/landing-page/frame-3.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Metas e Planejamento" />
+        <img src="/landing-page/frame-3.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Modo Família, Metas e App Android" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Metas e Planejamento</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Estabeleça objetivos de economia e acompanhe a evolução com gráficos inteligentes.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Metas em família e App Android</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Compartilhe objetivos, ganhe medalhas ao bater metas e leve o controle no bolso com o App Android, tema escuro e modo privacidade.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
   </div>
@@ -234,7 +255,7 @@
         Assuma o controle das suas contas, metas e finanças em um só lugar
       </h2>
       <p class="font-['Lexend_Deca'] font-light text-base text-[#F3E8FF] leading-7">
-        Cadastre suas contas, registre transações e acompanhe seus objetivos pessoais ou em família.
+        Cadastre suas contas, importe faturas com IA, controle assinaturas e acompanhe seus objetivos pessoais ou em família.
       </p>
     </div>
 
@@ -242,9 +263,24 @@
       <a routerLink="/signup" class="btn-npl-accent h-13 px-7 font-bold text-sm sm:text-base flex items-center justify-center rounded-xl cursor-pointer">
         Criar conta gratuita
       </a>
-      <a routerLink="/login" class="h-13 px-6 rounded-xl bg-white text-[#7843CD] hover:bg-[#F3E8FF] font-semibold text-sm sm:text-base flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
-        Já tenho conta
-      </a>
+      @if (demoEnabled()) {
+        <button
+          type="button"
+          (click)="entrarComoDemo()"
+          [disabled]="demoLoading()"
+          class="h-13 px-6 rounded-xl bg-white text-[#7843CD] hover:bg-[#F3E8FF] font-semibold text-sm sm:text-base flex items-center justify-center gap-2 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer border-0 disabled:opacity-70">
+          @if (demoLoading()) {
+            <i class="pi pi-spin pi-spinner text-sm" aria-hidden="true"></i>
+            <span>Entrando...</span>
+          } @else {
+            <span>Explorar demonstração</span>
+          }
+        </button>
+      } @else {
+        <a routerLink="/login" class="h-13 px-6 rounded-xl bg-white text-[#7843CD] hover:bg-[#F3E8FF] font-semibold text-sm sm:text-base flex items-center justify-center transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 cursor-pointer">
+          Já tenho conta
+        </a>
+      }
     </div>
   </div>
   </div>

@@ -29,7 +29,9 @@ export class GuiaCondutorService {
   private readonly capacitorService = inject(CapacitorService);
   private readonly celebracaoService = inject(CelebracaoService);
 
+  private static readonly DEMO_ONBOARDING_KEY = 'npl_demo_onboarding_concluido';
   private onboardingPersistido = false;
+  private modoDemo = false;
 
   readonly passos: PassoGuiaCondutor[] = [
     {
@@ -131,7 +133,20 @@ export class GuiaCondutorService {
       this.indiceAtual.set(0);
       this.nomeUsuario.set('');
       this.onboardingPersistido = false;
+      this.modoDemo = false;
     });
+  }
+
+  configurarModoDemo(ehDemo: boolean): boolean {
+    this.modoDemo = ehDemo;
+    if (!ehDemo) {
+      return false;
+    }
+    try {
+      return localStorage.getItem(GuiaCondutorService.DEMO_ONBOARDING_KEY) === '1';
+    } catch {
+      return false;
+    }
   }
 
   marcarPersistido(jaConcluido: boolean): void {
@@ -197,6 +212,12 @@ export class GuiaCondutorService {
     }
     if (!this.onboardingPersistido) {
       this.onboardingPersistido = true;
+      if (this.modoDemo) {
+        try {
+          localStorage.setItem(GuiaCondutorService.DEMO_ONBOARDING_KEY, '1');
+        } catch {}
+        return;
+      }
       this.authService.concluirOnboarding().subscribe({
         error: () => {
           this.onboardingPersistido = false;

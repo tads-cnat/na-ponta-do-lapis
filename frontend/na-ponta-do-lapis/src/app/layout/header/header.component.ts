@@ -27,6 +27,7 @@ export interface DetalheConviteModal {
   carregando: boolean;
   informativo: boolean;
 }
+import { PrivacidadeValoresService } from '../../shared/service/privacidade-valores.service';
 
 @Component({
   selector: 'app-header',
@@ -38,6 +39,7 @@ export class HeaderComponent implements OnInit {
   sidebarService: SidebarService = inject(SidebarService);
   public notificacaoService: NotificacaoService = inject(NotificacaoService);
   private conviteService: ConviteService = inject(ConviteService);
+  public privacidadeValores: PrivacidadeValoresService = inject(PrivacidadeValoresService);
   private destroyRef = inject(DestroyRef);
 
   nomeUsuario: string | undefined = undefined;

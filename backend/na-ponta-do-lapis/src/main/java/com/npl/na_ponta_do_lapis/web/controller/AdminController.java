@@ -3,6 +3,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.entity.enums.Papel;
 import com.npl.na_ponta_do_lapis.service.admin.AdminPainelService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.fatura.ia.ConfiguracaoIaService;
 import com.npl.na_ponta_do_lapis.service.fatura.ia.ProvedorIa;
 import com.npl.na_ponta_do_lapis.web.dto.admin.AdminDTOs.*;
@@ -28,6 +29,9 @@ public class AdminController {
 
     private final AdminPainelService adminPainelService;
     private final ConfiguracaoIaService configuracaoIaService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
 
     public AdminController(AdminPainelService adminPainelService, ConfiguracaoIaService configuracaoIaService) {
         this.adminPainelService = adminPainelService;
@@ -211,6 +215,76 @@ public class AdminController {
         }
         String apiKey = body.get("apiKey");
         return ResponseEntity.ok(configuracaoIaService.listarModelosDisponiveis(provedor, admin, apiKey));
+    }
+
+    // --- Modo Demonstração ---
+
+    @GetMapping("/demo/configuracoes")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> obterConfiguracaoDemo() {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok(demoAccountService.obterConfiguracaoAdmin());
+    }
+
+    @PutMapping("/demo/configuracoes")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> atualizarConfiguracaoDemo(
+            @RequestBody DemoAccountService.AdminDemoConfigRequestDTO req,
+            @AuthenticationPrincipal Usuario admin
+    ) {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String adminEmail = admin != null ? admin.getEmail() : "admin";
+        return ResponseEntity.ok(demoAccountService.atualizarConfiguracaoAdmin(req, adminEmail));
+    }
+
+    @PostMapping("/demo/chaves")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> adicionarChaveDemo(
+            @RequestBody DemoAccountService.AdminChaveIaDemoRequestDTO req,
+            @AuthenticationPrincipal Usuario admin
+    ) {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String adminEmail = admin != null ? admin.getEmail() : "admin";
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(demoAccountService.adicionarChaveDemo(req, adminEmail));
+    }
+
+    @PatchMapping("/demo/chaves/{id}/toggle")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> alternarChaveDemo(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario admin
+    ) {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String adminEmail = admin != null ? admin.getEmail() : "admin";
+        return ResponseEntity.ok(demoAccountService.alternarChaveDemo(id, adminEmail));
+    }
+
+    @DeleteMapping("/demo/chaves/{id}")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> removerChaveDemo(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Usuario admin
+    ) {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String adminEmail = admin != null ? admin.getEmail() : "admin";
+        return ResponseEntity.ok(demoAccountService.removerChaveDemo(id, adminEmail));
+    }
+
+    @PostMapping("/demo/resetar")
+    public ResponseEntity<DemoAccountService.AdminDemoConfigDTO> resetarDadosDemo(
+            @AuthenticationPrincipal Usuario admin
+    ) {
+        if (demoAccountService == null) {
+            return ResponseEntity.notFound().build();
+        }
+        String adminEmail = admin != null ? admin.getEmail() : "admin";
+        return ResponseEntity.ok(demoAccountService.resetarDadosDemo(adminEmail));
     }
 
     // --- Comunicação ---
