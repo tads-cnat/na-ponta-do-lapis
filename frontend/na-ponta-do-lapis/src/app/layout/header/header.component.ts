@@ -12,6 +12,7 @@ import { IconComponent } from '../../shared/components/icon/icon.component';
 import { NotificacaoService } from '../../shared/service/notificacao.service';
 import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
+import { PrivacidadeValoresService } from '../../shared/service/privacidade-valores.service';
 
 @Component({
   selector: 'app-header',
@@ -22,6 +23,7 @@ import { MedalhaConquistaComponent } from '../../shared/components/medalha-conqu
 export class HeaderComponent implements OnInit {
   sidebarService: SidebarService = inject(SidebarService);
   public notificacaoService: NotificacaoService = inject(NotificacaoService);
+  public privacidadeValores: PrivacidadeValoresService = inject(PrivacidadeValoresService);
   private destroyRef = inject(DestroyRef);
 
   nomeUsuario: string | undefined = undefined;

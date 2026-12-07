@@ -41,6 +41,8 @@ export class LoginComponent implements OnInit, OnChanges, AfterViewInit {
   readonly unverifiedEmail = signal<string | null>(null);
   readonly resendVerificationLoading = signal(false);
   readonly googleButtonState = signal<'loading' | 'ready' | 'unavailable'>('loading');
+  readonly demoEnabled = signal(false);
+  readonly demoLoading = signal(false);
   readonly googleConsentVisible = signal(false);
   readonly googleConsentDados = signal<{ idToken: string; nome: string; email: string; fotoUrl: string | null } | null>(null);
   readonly mascoteEstado = signal<MascoteEstado>('idle');
@@ -68,6 +70,12 @@ export class LoginComponent implements OnInit, OnChanges, AfterViewInit {
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.limparTimerReenvio());
+    this.authService.getDemoConfig()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (cfg) => this.demoEnabled.set(!!cfg?.enabled),
+        error: () => this.demoEnabled.set(false),
+      });
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((params) => {
@@ -462,6 +470,28 @@ export class LoginComponent implements OnInit, OnChanges, AfterViewInit {
       const input = container.querySelector('input');
       this.mascoteEstado.set(input?.type === 'text' ? 'peeking' : 'hands-up');
     }, 0);
+  }
+
+  public entrarComoDemo(): void {
+    if (this.loading || this.demoLoading()) return;
+    this.demoLoading.set(true);
+    this.mascoteEstado.set('loading');
+    this.authService.loginDemo().subscribe({
+      next: (res) => {
+        this.demoLoading.set(false);
+        this.finalizarLoginComSucesso(res);
+      },
+      error: (err) => {
+        this.demoLoading.set(false);
+        this.mascoteEstado.set('error');
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Demonstração indisponível',
+          detail: err?.error?.message || 'Não foi possível iniciar a conta demonstração agora.',
+          life: 3500,
+        });
+      },
+    });
   }
 
   public voltar(){

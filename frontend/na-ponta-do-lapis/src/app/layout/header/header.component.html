@@ -12,8 +12,22 @@
         </button>
       </div>
 
-      <!-- Direita: notificações, perfil e sair -->
+      <!-- Direita: privacidade, notificações, perfil e sair -->
       <div class="flex items-center gap-1.5 sm:gap-2.5 min-w-0 shrink-0">
+        <!-- Modo Privacidade (ocultar/exibir valores) -->
+        <button
+          type="button"
+          [attr.aria-label]="privacidadeValores.ocultarValores() ? 'Mostrar valores' : 'Ocultar valores'"
+          [attr.aria-pressed]="privacidadeValores.ocultarValores()"
+          [pTooltip]="privacidadeValores.ocultarValores() ? 'Mostrar valores' : 'Ocultar valores'"
+          tooltipPosition="bottom"
+          (click)="privacidadeValores.alternar()"
+          [class]="privacidadeValores.ocultarValores()
+            ? 'w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer text-[#7843CD] bg-purple-50 hover:bg-purple-100/80 transition-colors border-0'
+            : 'w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer text-slate-600 hover:text-[#7843CD] hover:bg-purple-50/70 transition-colors bg-transparent border-0'">
+          <i [class]="privacidadeValores.ocultarValores() ? 'pi pi-eye-slash text-base' : 'pi pi-eye text-base'" aria-hidden="true"></i>
+        </button>
+
         <!-- Sino com Popover de Notificações -->
         <button
           type="button"
