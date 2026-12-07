@@ -23,6 +23,7 @@ import { IChaveIaResponse } from '../../../model/IIntegracoes.models';
 import { StorageService } from '../../../auth/service/storage.service';
 import { ConsultorService, ConsultorStatus, MensagemConsultor } from '../../service/consultor.service';
 import { GuiaCondutorService } from '../../service/guia-condutor.service';
+import { ThemeService } from '../../../service/theme.service';
 
 const LEGACY_CHAT_STORAGE_KEY = 'npl_grafith_consultor_chat_v1';
 const CHAT_STORAGE_PREFIX = 'npl_grafith_consultor_chat_v2_';
@@ -399,6 +400,7 @@ export class ConsultorIaComponent implements OnDestroy {
   public consultorService = inject(ConsultorService);
   private integracoesService = inject(IntegracoesService);
   readonly guiaCondutor = inject(GuiaCondutorService);
+  private themeService = inject(ThemeService);
   private injector = inject(Injector);
   private router = inject(Router);
 
@@ -558,26 +560,30 @@ export class ConsultorIaComponent implements OnDestroy {
       const rx = Math.round(modalRect.width / 2);
       const ry = Math.round(modalRect.height / 2);
 
+      const escuro = this.themeService.escuro();
+      const corBase = escuro ? '#1f1d26' : '#FFFFFF';
+      const corPulso = escuro ? '#34264d' : '#F3E8FF';
+
       animModal = modalEl.animate(
         [
           {
             offset: 0,
             transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
             borderRadius: `${rx}px / ${ry}px`,
-            backgroundColor: '#F3E8FF',
+            backgroundColor: corPulso,
             boxShadow: 'inset 0 0 0 24px rgba(120, 67, 205, 0.92), 0 10px 28px rgba(120, 67, 205, 0.35)',
             opacity: 0.96,
           },
           {
             offset: 0.42,
-            backgroundColor: '#FFFFFF',
+            backgroundColor: corBase,
             opacity: 1,
           },
           {
             offset: 1,
             transform: 'translate3d(0, 0, 0) scale(1, 1)',
             borderRadius: '22px / 22px',
-            backgroundColor: '#FFFFFF',
+            backgroundColor: corBase,
             boxShadow: 'inset 0 0 0 0px rgba(120, 67, 205, 0), 0 24px 64px rgba(15, 23, 42, 0.28)',
             opacity: 1,
           },
@@ -669,26 +675,30 @@ export class ConsultorIaComponent implements OnDestroy {
       const rx = Math.round(modalRect.width / 2);
       const ry = Math.round(modalRect.height / 2);
 
+      const escuro = this.themeService.escuro();
+      const corBase = escuro ? '#1f1d26' : '#FFFFFF';
+      const corPulso = escuro ? '#34264d' : '#F3E8FF';
+
       animModal = modalEl.animate(
         [
           {
             offset: 0,
             transform: 'translate3d(0, 0, 0) scale(1, 1)',
             borderRadius: '22px / 22px',
-            backgroundColor: '#FFFFFF',
+            backgroundColor: corBase,
             boxShadow: 'inset 0 0 0 0px rgba(120, 67, 205, 0), 0 24px 64px rgba(15, 23, 42, 0.28)',
             opacity: 1,
           },
           {
             offset: 0.58,
-            backgroundColor: '#F3E8FF',
+            backgroundColor: corPulso,
             opacity: 1,
           },
           {
             offset: 1,
             transform: `translate3d(${dx}px, ${dy}px, 0) scale(${sx}, ${sy})`,
             borderRadius: `${rx}px / ${ry}px`,
-            backgroundColor: '#F3E8FF',
+            backgroundColor: corPulso,
             boxShadow: 'inset 0 0 0 24px rgba(120, 67, 205, 0.92), 0 10px 28px rgba(120, 67, 205, 0.35)',
             opacity: 0.94,
           },

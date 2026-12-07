@@ -31,7 +31,10 @@ export class MainLayoutComponent implements OnInit, OnDestroy {
     this.authService.meusDados().subscribe({
       next: (usuario) => {
         this.preferenciaMoedaService.carregarMoedaDoUsuario(usuario);
-        const concluido = !!usuario.onboardingConcluido;
+        const ehDemo = (usuario.email || '').trim().toLowerCase() === 'demo@napontadolapis.app';
+        const concluido = ehDemo
+          ? this.guiaCondutorService.configurarModoDemo(true)
+          : (this.guiaCondutorService.configurarModoDemo(false), !!usuario.onboardingConcluido);
         this.guiaCondutorService.marcarPersistido(concluido);
         if (!concluido) {
           this.guiaTimer = setTimeout(() => {

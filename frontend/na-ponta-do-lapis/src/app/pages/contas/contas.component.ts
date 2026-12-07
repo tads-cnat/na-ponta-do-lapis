@@ -172,7 +172,7 @@ import { mapearNomeBanco, BancoResolvido, obterCorOficialBanco, temBancoDetectad
             <!-- PREVIEW EM TEMPO REAL DO CARTÃO / CONTA (FIEL AO CARROSSEL) -->
             <div class="flex justify-center w-full py-1">
               <div
-                class="relative w-[400px] max-w-[85vw] h-[220px] rounded-[2rem] overflow-hidden shadow-2xl transition-transform hover:scale-[1.01]"
+                class="npl-cartao-visual relative w-[400px] max-w-[85vw] h-[220px] rounded-[2rem] overflow-hidden shadow-2xl transition-transform hover:scale-[1.01]"
                 [style.background]="obterCorPreview()">
                 <!-- EFEITOS DO CARROSSEL -->
                 <div class="absolute top-[-30px] right-[-20px] w-52 h-52 rounded-full border border-white/20 pointer-events-none"></div>
