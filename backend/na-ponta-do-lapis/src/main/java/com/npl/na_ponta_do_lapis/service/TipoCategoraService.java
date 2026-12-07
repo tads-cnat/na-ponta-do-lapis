@@ -66,20 +66,33 @@ public class TipoCategoraService {
      */
     @Transactional(readOnly = true)
     public TipoCategoria buscarPorNomeFlexivel(String nome) {
-        String alvo = normalizar(nome);
-        List<TipoCategoria> categorias = tipoCategoriaRepository.findAll();
+        return resolverNoMapa(carregarMapaFlexivel(), nome);
+    }
 
-        return categorias.stream()
-                .filter(categoria -> normalizar(categoria.getNome()).equals(alvo))
-                .findFirst()
-                .or(() -> categorias.stream()
-                        .filter(categoria -> normalizar(categoria.getNome()).equals("outros"))
-                        .findFirst())
-                .or(() -> categorias.stream()
-                        .filter(categoria -> normalizar(categoria.getNome()).equals("outras"))
-                        .findFirst())
-                .orElseThrow(() -> new TipoCategoriaIdNaoExisteException(
-                        "Categoria de Nome:" + nome + " não encontrado!"));
+    @Transactional(readOnly = true)
+    public java.util.Map<String, TipoCategoria> carregarMapaFlexivel() {
+        java.util.Map<String, TipoCategoria> mapa = new java.util.HashMap<>();
+        for (TipoCategoria categoria : tipoCategoriaRepository.findAll()) {
+            mapa.putIfAbsent(normalizar(categoria.getNome()), categoria);
+        }
+        return mapa;
+    }
+
+    public TipoCategoria resolverNoMapa(java.util.Map<String, TipoCategoria> mapa, String nome) {
+        String alvo = normalizar(nome);
+        TipoCategoria encontrada = mapa.get(alvo);
+        if (encontrada != null) {
+            return encontrada;
+        }
+        encontrada = mapa.get("outros");
+        if (encontrada != null) {
+            return encontrada;
+        }
+        encontrada = mapa.get("outras");
+        if (encontrada != null) {
+            return encontrada;
+        }
+        throw new TipoCategoriaIdNaoExisteException("Categoria de Nome:" + nome + " não encontrado!");
     }
 
     private String normalizar(String texto) {

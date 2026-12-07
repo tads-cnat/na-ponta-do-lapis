@@ -304,13 +304,15 @@ public class MetaService {
     public void verificarTetosDeGasto(Usuario usuarioAutenticado) {
         if (usuarioAutenticado == null) return;
         Long familiaId = usuarioAutenticado.getFamilia() != null ? usuarioAutenticado.getFamilia().getId() : null;
-        List<Meta> metas = familiaId != null
-                ? metaRepository.findByUsuarioIdOuFamiliaId(usuarioAutenticado.getId(), familiaId)
-                : metaRepository.findByUsuarioId(usuarioAutenticado.getId());
+        List<Meta> metas = metaRepository.findMetasDeGastoPorUsuarioOuFamilia(
+                usuarioAutenticado.getId(),
+                familiaId != null ? familiaId : -1L
+        );
 
         LocalDate hoje = LocalDate.now();
+        List<Meta> alteradas = new java.util.ArrayList<>();
         for (Meta meta : metas) {
-            if (meta.getTipoMeta() != TipoMeta.GASTO || meta.getStatus() == StatusMeta.CANCELADA) {
+            if (meta.getStatus() == StatusMeta.CANCELADA) {
                 continue;
             }
             if (meta.getDataLimite() != null && hoje.isAfter(meta.getDataLimite())) {
@@ -362,7 +364,10 @@ public class MetaService {
                 }
             }
 
-            metaRepository.save(meta);
+            alteradas.add(meta);
+        }
+        if (!alteradas.isEmpty()) {
+            metaRepository.saveAll(alteradas);
         }
     }
 

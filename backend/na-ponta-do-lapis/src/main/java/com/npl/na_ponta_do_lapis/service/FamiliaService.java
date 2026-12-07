@@ -20,8 +20,13 @@ import com.npl.na_ponta_do_lapis.web.exception.NaoEAdminFamiliaException;
 import com.npl.na_ponta_do_lapis.web.exception.NaoEdaMesmaFamiliaException;
 import com.npl.na_ponta_do_lapis.web.exception.NotFoundException;
 import com.npl.na_ponta_do_lapis.web.exception.UsuarioIdNaoExisteException;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -33,12 +38,24 @@ import java.util.Objects;
 
 @Service
 public class FamiliaService {
+
+    public record SugestaoUsuarioConviteDTO(
+            Long id,
+            String username,
+            String nome,
+            String emailMascarado,
+            String fotoPerfil
+    ) {}
+
     private final FamiliaRepository familiaRepository;
     private final UsuarioRepository usuarioRepository;
     private final TransacaoRepository transacaoRepository;
     private final UsuarioService usuarioService;
     private final ContaFinanceiraRepository contaFinanceiraRepository;
     private final UsuarioAuthCacheService usuarioAuthCacheService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     public FamiliaService(
             FamiliaRepository familiaRepository,
@@ -80,13 +97,157 @@ public class FamiliaService {
         validarAdminDaFamiliaOuAdminSite(id);
         Familia familia = familiaRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Família não foi encontrada."));
-        for (Usuario membro : familia.getMembros()) {
-            membro.setFamilia(null);
-            membro.setAdminFamilia(false);
-            usuarioRepository.save(membro);
-            usuarioAuthCacheService.evictPorUsuario(membro);
+        if (familia.getMembros() != null) {
+            for (Usuario membro : familia.getMembros()) {
+                membro.setFamilia(null);
+                membro.setAdminFamilia(false);
+                usuarioRepository.save(membro);
+                usuarioAuthCacheService.evictPorUsuario(membro);
+            }
         }
+        limparReferenciasFamiliaParaExclusao(id);
         familiaRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void sairDaFamilia(Long familiaId) {
+        Usuario logado = usuarioService.buscarUsuarioLogado();
+        if (logado.getFamilia() == null || !Objects.equals(logado.getFamilia().getId(), familiaId)) {
+            throw new AccessDeniedException("Você não pertence a esta família.");
+        }
+
+        Familia familia = familiaRepository.findById(familiaId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Família não foi encontrada."));
+
+        List<Usuario> restantes = familia.getMembros() == null
+                ? List.of()
+                : familia.getMembros().stream()
+                        .filter(m -> !Objects.equals(m.getId(), logado.getId()))
+                        .toList();
+
+        boolean eraCriador = Objects.equals(familia.resolverCriadorId(), logado.getId());
+
+        logado.setFamilia(null);
+        logado.setAdminFamilia(false);
+        usuarioRepository.save(logado);
+        usuarioAuthCacheService.evictPorUsuario(logado);
+
+        if (restantes.isEmpty()) {
+            familia.setCriador(null);
+            familiaRepository.save(familia);
+            limparReferenciasFamiliaParaExclusao(familiaId);
+            familiaRepository.deleteById(familiaId);
+            return;
+        }
+
+        boolean temOutroAdmin = restantes.stream().anyMatch(Usuario::isAdminFamilia);
+        Usuario novoResponsavel = restantes.stream()
+                .filter(Usuario::isAdminFamilia)
+                .min(Comparator.comparing(Usuario::getId))
+                .orElseGet(() -> restantes.stream()
+                        .min(Comparator.comparing(Usuario::getId))
+                        .orElse(restantes.get(0)));
+
+        if (!temOutroAdmin) {
+            novoResponsavel.setAdminFamilia(true);
+            usuarioRepository.save(novoResponsavel);
+            usuarioAuthCacheService.evictPorUsuario(novoResponsavel);
+        }
+
+        if (eraCriador || familia.getCriador() == null) {
+            familia.setCriador(novoResponsavel);
+            familiaRepository.save(familia);
+        }
+    }
+
+    public List<SugestaoUsuarioConviteDTO> buscarSugestoesUsuariosParaConvite(String termo) {
+        if (termo == null) {
+            return List.of();
+        }
+        String limpo = termo.trim().replaceAll("^@+", "");
+        if (limpo.isEmpty()) {
+            return List.of();
+        }
+        Usuario logado = tentarObterUsuarioLogado();
+        Long excluirId = logado != null ? logado.getId() : null;
+        return usuarioRepository.buscarSugestoesParaConvite(limpo, excluirId, PageRequest.of(0, 5))
+                .stream()
+                .map(u -> new SugestaoUsuarioConviteDTO(
+                        u.getId(),
+                        u.getUsername(),
+                        u.getNome(),
+                        mascararEmail(u.getEmail()),
+                        u.getFotoPerfil()
+                ))
+                .toList();
+    }
+
+    @EventListener(ApplicationReadyEvent.class)
+    @Transactional
+    public void corrigirFamiliasSemAdminNoStartup() {
+        try {
+            for (Familia familia : familiaRepository.findAllComMembrosECriador()) {
+                garantirAdminNaFamilia(familia);
+            }
+        } catch (Exception ignored) {
+            // Não impede o boot da aplicação
+        }
+    }
+
+    private void garantirAdminNaFamilia(Familia familia) {
+        if (familia == null || familia.getMembros() == null || familia.getMembros().isEmpty()) {
+            return;
+        }
+        boolean temAdmin = familia.getMembros().stream().anyMatch(Usuario::isAdminFamilia);
+        if (temAdmin) {
+            return;
+        }
+        Usuario escolhido = null;
+        if (familia.getCriador() != null) {
+            Long cid = familia.getCriador().getId();
+            escolhido = familia.getMembros().stream()
+                    .filter(m -> Objects.equals(m.getId(), cid))
+                    .findFirst()
+                    .orElse(null);
+        }
+        if (escolhido == null) {
+            escolhido = familia.getMembros().stream()
+                    .min(Comparator.comparing(Usuario::getId))
+                    .orElse(familia.getMembros().get(0));
+        }
+        escolhido.setAdminFamilia(true);
+        usuarioRepository.save(escolhido);
+        if (familia.getCriador() == null) {
+            familia.setCriador(escolhido);
+            familiaRepository.save(familia);
+        }
+        usuarioAuthCacheService.evictPorUsuario(escolhido);
+    }
+
+    private void limparReferenciasFamiliaParaExclusao(Long familiaId) {
+        if (entityManager == null) {
+            return;
+        }
+        entityManager.createQuery("DELETE FROM Convite c WHERE c.familia.id = :fid")
+                .setParameter("fid", familiaId)
+                .executeUpdate();
+        entityManager.createQuery("UPDATE Meta m SET m.familia = NULL WHERE m.familia.id = :fid")
+                .setParameter("fid", familiaId)
+                .executeUpdate();
+        entityManager.flush();
+    }
+
+    private String mascararEmail(String email) {
+        if (email == null || !email.contains("@")) {
+            return "";
+        }
+        int at = email.indexOf('@');
+        String local = email.substring(0, at);
+        String dominio = email.substring(at);
+        if (local.length() <= 2) {
+            return local.charAt(0) + "***" + dominio;
+        }
+        return local.substring(0, 2) + "***" + dominio;
     }
 
     @Transactional
@@ -115,7 +276,10 @@ public class FamiliaService {
         validarAdminDaFamiliaOuAdminSite(id_familia);
         Familia familia = familiaRepository.findById(id_familia)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Família não foi encontrada."));
-        Usuario usuario = usuarioRepository.findByUsername(username);
+        String limpo = username == null ? "" : username.trim().replaceAll("^@+", "");
+        Usuario usuario = usuarioRepository.findByUsernameIgnoreCase(limpo)
+                .or(() -> usuarioRepository.findByEmailIgnoreCase(limpo))
+                .orElseGet(() -> usuarioRepository.findByUsername(limpo));
         if (usuario == null){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não foi encontrado.");
         }
@@ -133,7 +297,10 @@ public class FamiliaService {
         validarAdminDaFamiliaOuAdminSite(id_familia);
         Familia familia = familiaRepository.findById(id_familia)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Família não foi encontrada."));
-        Usuario usuario = usuarioRepository.findByUsername(username);
+        String limpo = username == null ? "" : username.trim().replaceAll("^@+", "");
+        Usuario usuario = usuarioRepository.findByUsernameIgnoreCase(limpo)
+                .or(() -> usuarioRepository.findByEmailIgnoreCase(limpo))
+                .orElseGet(() -> usuarioRepository.findByUsername(limpo));
         if (usuario == null){
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não foi encontrado.");
         }
@@ -189,23 +356,28 @@ public class FamiliaService {
     }
 
     public List<FamiliaResponseDTO> listarFamilias(){
-        return familiaRepository.findAll()
+        return familiaRepository.findAllComMembrosECriador()
                 .stream()
                 .map(FamiliaResponseDTO::new)
                 .toList();
     }
 
+    @Transactional
     public FamiliaResponseDTO buscarFamiliaPorID(Long id){
         validarMembroOuAdminSite(id);
-        return familiaRepository.findById(id)
-                .map(FamiliaResponseDTO::new)
+        Familia familia = familiaRepository.findById(id)
                 .orElseThrow(() -> new NotFoundException("Família de ID " + id + " não existe!"));
+        garantirAdminNaFamilia(familia);
+        return new FamiliaResponseDTO(familia);
     }
 
+    @Transactional
     public List<UsuarioResponseDTO> listarMembrosDaFamilia(Long familiaId) {
         validarMembroOuAdminSite(familiaId);
         Familia familia = familiaRepository.findById(familiaId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Família não foi encontrada."));
+
+        garantirAdminNaFamilia(familia);
 
         if (familia.getMembros() == null) {
             return List.of();

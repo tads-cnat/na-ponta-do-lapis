@@ -3,6 +3,7 @@ package com.npl.na_ponta_do_lapis.repository;
 
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.entity.enums.Papel;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
@@ -34,6 +35,31 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long>, JpaSpec
     Optional<Usuario> findByEmailPendenteIgnoreCase(String emailPendente);
 
     boolean existsByUsernameIgnoreCase(String username);
+
+    @Query("""
+        SELECT u FROM Usuario u
+        WHERE (u.ativo IS NULL OR u.ativo = true)
+          AND (u.emailVerificado IS NULL OR u.emailVerificado = true)
+          AND u.familia IS NULL
+          AND (:excluirId IS NULL OR u.id <> :excluirId)
+          AND (
+              LOWER(u.username) LIKE LOWER(CONCAT('%', :termo, '%'))
+              OR LOWER(u.email) LIKE LOWER(CONCAT('%', :termo, '%'))
+              OR LOWER(u.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
+          )
+        ORDER BY
+          CASE
+            WHEN LOWER(u.username) LIKE LOWER(CONCAT(:termo, '%'))
+              OR LOWER(u.email) LIKE LOWER(CONCAT(:termo, '%')) THEN 0
+            ELSE 1
+          END,
+          LOWER(u.username) ASC
+    """)
+    List<Usuario> buscarSugestoesParaConvite(
+            @Param("termo") String termo,
+            @Param("excluirId") Long excluirId,
+            Pageable pageable
+    );
 
     @Query("SELECT COUNT(u) FROM Usuario u WHERE u.ativo IS NULL OR u.ativo = true")
     long contarAtivos();

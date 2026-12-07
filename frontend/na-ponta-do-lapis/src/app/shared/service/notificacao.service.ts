@@ -136,6 +136,15 @@ export class NotificacaoService implements OnDestroy {
     );
   }
 
+  public limparTodasNotificacoes(): Observable<void> {
+    return this.http.delete<void>(this.baseUrl).pipe(
+      tap(() => {
+        this.notificacoesSubject.next([]);
+        this.totalNaoLidasSubject.next(0);
+      })
+    );
+  }
+
   ngOnDestroy(): void {
     if (this.pollingSub) {
       this.pollingSub.unsubscribe();

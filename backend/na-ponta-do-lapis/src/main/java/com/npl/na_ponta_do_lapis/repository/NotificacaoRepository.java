@@ -25,5 +25,9 @@ public interface NotificacaoRepository extends JpaRepository<Notificacao, Long> 
     @Modifying
     @Query("UPDATE Notificacao n SET n.lida = true WHERE n.usuario.id = :usuarioId AND n.lida = false")
     int marcarTodasComoLidasPorUsuario(@Param("usuarioId") Long usuarioId);
+
+    @Modifying
+    @Query("DELETE FROM Notificacao n WHERE n.usuario.id = :usuarioId")
+    int excluirTodasPorUsuario(@Param("usuarioId") Long usuarioId);
 }
 

@@ -50,10 +50,19 @@
                 }
               </div>
               @if (notificacoes.length > 0) {
-              <button type="button" (click)="marcarTodasComoLidas()"
-                class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0">
-                Marcar lidas
-              </button>
+              <div class="flex items-center gap-2.5 shrink-0">
+                @if (totalNaoLidas > 0) {
+                <button type="button" (click)="marcarTodasComoLidas()"
+                  class="text-xs text-[#7843CD] hover:text-[#6214CC] font-semibold cursor-pointer bg-transparent border-0 p-0">
+                  Marcar lidas
+                </button>
+                <span class="text-slate-300 text-xs" aria-hidden="true">·</span>
+                }
+                <button type="button" (click)="limparTodasNotificacoes()"
+                  class="text-xs text-slate-500 hover:text-rose-600 font-semibold cursor-pointer bg-transparent border-0 p-0">
+                  Limpar
+                </button>
+              </div>
               }
             </div>
 

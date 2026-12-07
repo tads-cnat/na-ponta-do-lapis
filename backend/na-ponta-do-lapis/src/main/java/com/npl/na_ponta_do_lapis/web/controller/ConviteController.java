@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -48,6 +49,31 @@ public class ConviteController {
     ) {
         Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
         return ResponseEntity.ok(conviteService.listarPendentes(usuarioAutenticado));
+    }
+
+    @Operation(summary = "Listar convites pendentes enviados por uma família")
+    @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
+    @GetMapping("/familia/{familiaId}")
+    public ResponseEntity<List<ConviteResponseDTO>> listarPendentesDaFamilia(
+            @PathVariable Long familiaId,
+            Principal principal,
+            @RequestParam(required = false) String username
+    ) {
+        Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
+        return ResponseEntity.ok(conviteService.listarPendentesDaFamilia(familiaId, usuarioAutenticado));
+    }
+
+    @Operation(summary = "Cancelar convite pendente da família (admin da família)")
+    @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
+    @DeleteMapping("/{conviteId}")
+    public ResponseEntity<Void> cancelarConvite(
+            @PathVariable Long conviteId,
+            Principal principal,
+            @RequestParam(required = false) String username
+    ) {
+        Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
+        conviteService.cancelarConvite(conviteId, usuarioAutenticado);
+        return ResponseEntity.noContent().build();
     }
 
     @Operation(summary = "Buscar convite por ID")

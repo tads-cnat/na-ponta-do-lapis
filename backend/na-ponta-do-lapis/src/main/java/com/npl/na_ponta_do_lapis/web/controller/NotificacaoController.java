@@ -62,5 +62,13 @@ public class NotificacaoController {
         notificacaoService.excluir(id, usuario.getId());
         return ResponseEntity.noContent().build();
     }
+
+    @Operation(summary = "Limpar todas as notificações do usuário logado")
+    @PreAuthorize("isAuthenticated()")
+    @DeleteMapping
+    public ResponseEntity<Void> limparTodas(@AuthenticationPrincipal Usuario usuario) {
+        notificacaoService.limparTodas(usuario.getId());
+        return ResponseEntity.noContent().build();
+    }
 }
 
