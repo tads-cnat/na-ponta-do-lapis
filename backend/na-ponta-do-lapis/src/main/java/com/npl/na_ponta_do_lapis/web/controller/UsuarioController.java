@@ -2,6 +2,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.service.UsuarioService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.cloudinary.CloudinaryService;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioDTO;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioResponseDTO;
@@ -32,6 +33,9 @@ public class UsuarioController {
     private PasswordEncoder passwordEncoder;
 
     private CloudinaryService cloudinaryService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
 
     public UsuarioController(UsuarioService usuarioService, JwtUtil jwtUtil, PasswordEncoder passwordEncoder, CloudinaryService cloudinaryService){
         this.usuarioService = usuarioService;
@@ -104,6 +108,19 @@ public class UsuarioController {
     @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
     @PatchMapping("/me")
     public ResponseEntity<?> atualizarUsuarioLogado(@RequestBody @Valid UsuarioUpdateDTO usuarioDTO) {
+        Usuario logado = usuarioService.buscarUsuarioLogado();
+        if (demoAccountService != null && demoAccountService.isDemoUser(logado)) {
+            boolean alteraCredencial = (usuarioDTO.email() != null && !usuarioDTO.email().trim().isEmpty())
+                    || (usuarioDTO.username() != null && !usuarioDTO.username().trim().isEmpty())
+                    || (usuarioDTO.senha() != null && !usuarioDTO.senha().trim().isEmpty());
+            if (alteraCredencial) {
+                return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                        .body(Map.of("message", "Na conta demonstração não é possível alterar e-mail, usuário ou senha."));
+            }
+            if (Boolean.TRUE.equals(usuarioDTO.onboardingConcluido())) {
+                return ResponseEntity.ok(new UsuarioResponseDTO(logado));
+            }
+        }
         Usuario usuarioAtualizado = usuarioService.atualizarUsuarioLogado(usuarioDTO);
 
         String emailSolicitado = usuarioDTO.email() != null ? usuarioDTO.email().trim() : "";
@@ -146,7 +163,12 @@ public class UsuarioController {
     @Operation(summary = "Excluir definitivamente a conta do usuário autenticado (LGPD)")
     @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
     @DeleteMapping("/me")
-    public ResponseEntity<Void> excluirMinhaConta() {
+    public ResponseEntity<?> excluirMinhaConta() {
+        Usuario logado = usuarioService.buscarUsuarioLogado();
+        if (demoAccountService != null && demoAccountService.isDemoUser(logado)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "A conta demonstração não pode ser excluída."));
+        }
         usuarioService.excluirContaLogada();
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }

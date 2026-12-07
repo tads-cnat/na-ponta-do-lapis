@@ -48,6 +48,7 @@ export class AuthService {
 
   private BASE_URL:string = environment.apiBaseUrl;
   private googleConfig$: Observable<GoogleConfigResponse> | null = null;
+  private demoConfig$: Observable<{ enabled: boolean }> | null = null;
   private googleScriptPromise: Promise<void> | null = null;
   private googleNativeInitPromise: Promise<void> | null = null;
   private activeGoogleCredentialHandler: ((idToken: string) => void) | null = null;
@@ -56,6 +57,19 @@ export class AuthService {
 
   public login(loginRequest:LoginRequest): Observable<Token>{
     return this.http.post<Token>(`${this.BASE_URL}/auth/login`, loginRequest)
+  }
+
+  public getDemoConfig(): Observable<{ enabled: boolean }> {
+    if (!this.demoConfig$) {
+      this.demoConfig$ = this.http
+        .get<{ enabled: boolean }>(`${this.BASE_URL}/auth/demo/config`)
+        .pipe(shareReplay({ bufferSize: 1, refCount: false }));
+    }
+    return this.demoConfig$;
+  }
+
+  public loginDemo(): Observable<Token> {
+    return this.http.post<Token>(`${this.BASE_URL}/auth/demo`, {});
   }
 
   public getGoogleConfig(): Observable<GoogleConfigResponse> {

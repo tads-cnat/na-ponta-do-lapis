@@ -79,7 +79,7 @@ import { obterCorOficialBanco, temBancoDetectado } from '../../../../shared/util
 
               <!-- CARD -->
               <div
-                class="relative w-full h-[205px] sm:h-[220px] rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden shadow-2xl transition-transform hover:scale-[1.02]"
+                class="npl-cartao-visual relative w-full h-[205px] sm:h-[220px] rounded-[1.5rem] sm:rounded-[2rem] overflow-hidden shadow-2xl transition-transform hover:scale-[1.02]"
                 [title]="conta.nome"
                 [style.background]="obterCorCartao(conta)">
 

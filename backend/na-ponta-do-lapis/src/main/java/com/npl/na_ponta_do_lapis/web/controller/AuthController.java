@@ -2,6 +2,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 
 import com.npl.na_ponta_do_lapis.service.auth.AuthRateLimitService;
 import com.npl.na_ponta_do_lapis.service.auth.AuthService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.email.EmailSenderService;
 import com.npl.na_ponta_do_lapis.web.dto.auth.ChangePendingEmailRequestDTO;
 import com.npl.na_ponta_do_lapis.web.dto.auth.GoogleAuthRequestDTO;
@@ -31,6 +32,9 @@ public class AuthController {
     private AuthService authService;
     private EmailSenderService emailSenderService;
     private AuthRateLimitService authRateLimitService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
 
     @Value("${google.client-id:}")
     private String googleClientId;
@@ -65,6 +69,26 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Collections.singletonMap("message", "Email ou senha inválido."));
         }
+    }
+
+    @GetMapping("/demo/config")
+    public ResponseEntity<Map<String, Object>> demoConfig() {
+        boolean enabled = demoAccountService != null && demoAccountService.isEnabled();
+        return ResponseEntity.ok(Map.of("enabled", enabled));
+    }
+
+    @PostMapping("/demo")
+    public ResponseEntity<?> loginDemo(HttpServletRequest httpRequest) {
+        if (demoAccountService == null || !demoAccountService.isEnabled()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Collections.singletonMap("message", "Modo demonstração não está disponível."));
+        }
+        if (!authRateLimitService.allowIpRequest("demo-login", resolverClientIp(httpRequest), 20)) {
+            return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                    .body(Collections.singletonMap("message", "Muitos acessos à demonstração em sequência. Aguarde um instante."));
+        }
+        TokenResponseDTO token = demoAccountService.autenticarDemo();
+        return ResponseEntity.ok(token);
     }
 
     @GetMapping("/google/config")
