@@ -1,4 +1,4 @@
-<nav class="w-full h-18 sm:h-20 md:h-24 bg-white/95 backdrop-blur-xs border-b border-slate-200/80 fixed top-0 left-0 right-0 z-50">
+<nav class="w-full h-18 sm:h-20 md:h-24 bg-white/95 dark:bg-[#141318]/95 backdrop-blur-xs border-b border-slate-200/80 dark:border-[#383444] fixed top-0 left-0 right-0 z-50">
   <div class="w-full max-w-7xl mx-auto h-full px-4 sm:px-6 md:px-12 lg:px-16 flex justify-between items-center gap-2">
     <a routerLink="/" (click)="navegarPara($event, 'inicio')" class="flex items-center justify-center shrink-0">
       <img src="logo.svg" alt="Na Ponta do Lápis" width="160" height="48" class="h-8 sm:h-11 md:h-12 w-auto object-contain" />
@@ -13,6 +13,9 @@
          [class.text-[#7843CD]]="activeSection() === 'inicio'"
          [class.font-medium]="activeSection() !== 'inicio'"
          [class.text-slate-600]="activeSection() !== 'inicio'"
+         [class.dark:text-[#c4b5fd]]="activeSection() === 'inicio'"
+         [class.dark:text-zinc-300]="activeSection() !== 'inicio'"
+         [class.dark:hover:text-[#c4b5fd]]="activeSection() !== 'inicio'"
          [class.hover:text-[#7843CD]]="activeSection() !== 'inicio'">
         Início
       </a>
@@ -24,6 +27,9 @@
          [class.text-[#7843CD]]="activeSection() === 'por-que-nos'"
          [class.font-medium]="activeSection() !== 'por-que-nos'"
          [class.text-slate-600]="activeSection() !== 'por-que-nos'"
+         [class.dark:text-[#c4b5fd]]="activeSection() === 'por-que-nos'"
+         [class.dark:text-zinc-300]="activeSection() !== 'por-que-nos'"
+         [class.dark:hover:text-[#c4b5fd]]="activeSection() !== 'por-que-nos'"
          [class.hover:text-[#7843CD]]="activeSection() !== 'por-que-nos'">
         Por que nós?
       </a>
@@ -35,6 +41,9 @@
          [class.text-[#7843CD]]="activeSection() === 'o-que-fazemos'"
          [class.font-medium]="activeSection() !== 'o-que-fazemos'"
          [class.text-slate-600]="activeSection() !== 'o-que-fazemos'"
+         [class.dark:text-[#c4b5fd]]="activeSection() === 'o-que-fazemos'"
+         [class.dark:text-zinc-300]="activeSection() !== 'o-que-fazemos'"
+         [class.dark:hover:text-[#c4b5fd]]="activeSection() !== 'o-que-fazemos'"
          [class.hover:text-[#7843CD]]="activeSection() !== 'o-que-fazemos'">
         O que fazemos
       </a>
@@ -46,13 +55,18 @@
          [class.text-[#7843CD]]="activeSection() === 'contato'"
          [class.font-medium]="activeSection() !== 'contato'"
          [class.text-slate-600]="activeSection() !== 'contato'"
+         [class.dark:text-[#c4b5fd]]="activeSection() === 'contato'"
+         [class.dark:text-zinc-300]="activeSection() !== 'contato'"
+         [class.dark:hover:text-[#c4b5fd]]="activeSection() !== 'contato'"
          [class.hover:text-[#7843CD]]="activeSection() !== 'contato'">
         Contato
       </a>
     </div>
 
     <div class="flex items-center justify-center gap-2 sm:gap-3">
-      <a routerLink="/login" class="h-11 px-3.5 sm:px-6 border border-[#7843CD]/30 bg-white text-[#7843CD] font-semibold text-xs sm:text-sm flex items-center justify-center rounded-xl hover:bg-[#F3E8FF] hover:border-[#7843CD] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-2xs">
+      <app-theme-toggle class="hidden sm:flex" />
+
+      <a routerLink="/login" class="h-11 px-3.5 sm:px-6 border border-[#7843CD]/30 bg-white dark:bg-[#2a2733] dark:border-[#6d44b8] text-[#7843CD] dark:text-[#e9d5ff] font-semibold text-xs sm:text-sm flex items-center justify-center rounded-xl hover:bg-[#F3E8FF] dark:hover:bg-[#34264d] hover:border-[#7843CD] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 shadow-2xs">
         Entrar
       </a>
 
@@ -64,26 +78,33 @@
               aria-label="Abrir menu de navegação"
               [attr.aria-expanded]="menuMobileAberto()"
               (click)="alternarMenuMobile()"
-              class="md:hidden w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-[#7843CD] hover:border-[#7843CD]/40 transition-colors cursor-pointer">
+              class="md:hidden w-11 h-11 flex items-center justify-center rounded-xl border border-slate-200 dark:border-[#383444] bg-white dark:bg-[#2a2733] text-slate-700 dark:text-[#e9d5ff] hover:text-[#7843CD] dark:hover:text-[#c4b5fd] hover:border-[#7843CD]/40 transition-colors cursor-pointer">
         <i class="pi text-base" [class.pi-bars]="!menuMobileAberto()" [class.pi-times]="menuMobileAberto()" aria-hidden="true"></i>
       </button>
     </div>
   </div>
 
   @if (menuMobileAberto()) {
-    <div class="md:hidden bg-white border-b border-slate-200 px-6 py-4 flex flex-col gap-3 shadow-lg">
-      <a href="#inicio" (click)="navegarPara($event, 'inicio')" class="py-2 text-base font-semibold text-slate-700 hover:text-[#7843CD] no-underline">
+    <div class="md:hidden bg-white dark:bg-[#1f1d26] border-b border-slate-200 dark:border-[#383444] px-6 py-4 flex flex-col gap-3 shadow-lg">
+      <a href="#inicio" (click)="navegarPara($event, 'inicio')" class="py-2 text-base font-semibold text-slate-700 dark:text-zinc-200 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] no-underline">
         Início
       </a>
-      <a href="#por-que-nos" (click)="navegarPara($event, 'por-que-nos')" class="py-2 text-base font-semibold text-slate-700 hover:text-[#7843CD] no-underline">
+      <a href="#por-que-nos" (click)="navegarPara($event, 'por-que-nos')" class="py-2 text-base font-semibold text-slate-700 dark:text-zinc-200 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] no-underline">
         Por que nós?
       </a>
-      <a href="#o-que-fazemos" (click)="navegarPara($event, 'o-que-fazemos')" class="py-2 text-base font-semibold text-slate-700 hover:text-[#7843CD] no-underline">
+      <a href="#o-que-fazemos" (click)="navegarPara($event, 'o-que-fazemos')" class="py-2 text-base font-semibold text-slate-700 dark:text-zinc-200 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] no-underline">
         O que fazemos
       </a>
-      <a href="#contato" (click)="navegarPara($event, 'contato')" class="py-2 text-base font-semibold text-slate-700 hover:text-[#7843CD] no-underline">
+      <a href="#contato" (click)="navegarPara($event, 'contato')" class="py-2 text-base font-semibold text-slate-700 dark:text-zinc-200 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] no-underline">
         Contato
       </a>
+      <button type="button"
+              [attr.aria-pressed]="escuro()"
+              (click)="alternarTema()"
+              class="sm:hidden flex items-center gap-2 py-2 text-base font-semibold text-slate-700 dark:text-zinc-200 hover:text-[#7843CD] dark:hover:text-[#c4b5fd] bg-transparent border-0 text-left cursor-pointer">
+        <i class="pi" [class.pi-sun]="!escuro()" [class.pi-moon]="escuro()" aria-hidden="true"></i>
+        {{ escuro() ? 'Tema escuro' : 'Tema claro' }}
+      </button>
     </div>
   }
 </nav>

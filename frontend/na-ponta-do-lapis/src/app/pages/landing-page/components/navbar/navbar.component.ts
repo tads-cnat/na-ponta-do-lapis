@@ -1,18 +1,26 @@
-import { Component, HostListener, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { ThemeService } from '../../../../service/theme.service';
+import { ThemeToggleComponent } from '../../../../shared/components/theme-toggle/theme-toggle.component';
 
 type SecaoLanding = 'inicio' | 'por-que-nos' | 'o-que-fazemos' | 'contato';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, ThemeToggleComponent],
   templateUrl: './navbar.component.html',
   styleUrl: './navbar.component.css',
 })
 export class NavbarComponent {
+  private readonly themeService = inject(ThemeService);
+  readonly escuro = this.themeService.escuro;
   readonly activeSection = signal<SecaoLanding>('inicio');
   readonly menuMobileAberto = signal(false);
+
+  alternarTema(): void {
+    this.themeService.alternar();
+  }
 
   alternarMenuMobile(): void {
     this.menuMobileAberto.update((aberto) => !aberto);

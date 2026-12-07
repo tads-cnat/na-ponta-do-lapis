@@ -64,6 +64,7 @@ public class FamiliaService {
         }
 
         Familia familia = familiaDTO.toEntity();
+        familia.setCriador(criador);
         familiaRepository.save(familia);
 
         criador.setFamilia(familia);
@@ -138,6 +139,9 @@ public class FamiliaService {
         }
         if (usuario.getFamilia() == null || !usuario.getFamilia().equals(familia)){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Usuário não pertence a essa família.");
+        }
+        if (Objects.equals(familia.resolverCriadorId(), usuario.getId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O criador da família não pode ser removido.");
         }
         boolean eraAdmin = usuario.isAdminFamilia();
         usuario.setFamilia(null);

@@ -192,6 +192,15 @@ public class UsuarioService {
     }
 
     @Transactional
+    public Usuario atualizarFotoPerfil(String fotoPerfil) {
+        Usuario usuario = buscarUsuarioLogado();
+        usuario.setFotoPerfil(fotoPerfil);
+        Usuario salvo = usuarioRepository.save(usuario);
+        usuarioAuthCacheService.evictPorUsuario(salvo);
+        return salvo;
+    }
+
+    @Transactional
     public Usuario cancelarEmailPendente() {
         Usuario usuario = buscarUsuarioLogado();
         usuario.setEmailPendente(null);
@@ -326,6 +335,9 @@ public class UsuarioService {
                 }
             }
 
+            entityManager.createQuery("UPDATE Familia f SET f.criador = null WHERE f.criador.id = :uid")
+                    .setParameter("uid", uid)
+                    .executeUpdate();
             entityManager.createQuery("DELETE FROM Usuario u WHERE u.id = :uid")
                     .setParameter("uid", uid)
                     .executeUpdate();

@@ -10,9 +10,24 @@ import { MessageService } from 'primeng/api';
 import { SidebarService } from '../../service/sidebar-service.service';
 import { IconComponent } from '../../shared/components/icon/icon.component';
 import { NotificacaoService } from '../../shared/service/notificacao.service';
+import { ConviteService } from '../../shared/service/convite.service';
 import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
 import { PrivacidadeValoresService } from '../../shared/service/privacidade-valores.service';
+import { HttpErrorResponse } from '@angular/common/http';
+
+export interface DetalheConviteModal {
+  conviteId: number | null;
+  notificacaoId: number;
+  remetenteNome: string;
+  familiaNome: string;
+  fotoFamilia?: string;
+  mensagemOriginal: string;
+  dataCriacao: string;
+  status: 'PENDENTE' | 'ACEITO' | 'RECUSADO';
+  carregando: boolean;
+  informativo: boolean;
+}
 
 @Component({
   selector: 'app-header',
@@ -24,6 +39,7 @@ export class HeaderComponent implements OnInit {
   sidebarService: SidebarService = inject(SidebarService);
   public notificacaoService: NotificacaoService = inject(NotificacaoService);
   public privacidadeValores: PrivacidadeValoresService = inject(PrivacidadeValoresService);
+  private conviteService: ConviteService = inject(ConviteService);
   private destroyRef = inject(DestroyRef);
 
   nomeUsuario: string | undefined = undefined;
@@ -31,21 +47,47 @@ export class HeaderComponent implements OnInit {
 
   notificacoes: Notificacao[] = [];
   totalNaoLidas: number = 0;
+  respondendoConviteId: number | null = null;
+  convitesRespondidos: { [conviteId: number]: 'ACEITO' | 'RECUSADO' } = {};
+  statusPorNotificacaoId: { [notificacaoId: number]: 'ACEITO' | 'RECUSADO' } = {};
+
+  modalDetalhesConviteAberto: boolean = false;
+  conviteModal: DetalheConviteModal | null = null;
 
   constructor(
     private authService: AuthService,
     private router: Router,
     private messageService: MessageService,
     private cdr: ChangeDetectorRef
-  ) {}
+  ) { }
 
   ngOnInit(): void {
     this.carregarDadosUsuario();
+    this.limparRespostasLegadas();
 
     this.notificacaoService.notificacoes$
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((lista) => {
-        this.notificacoes = lista;
+        this.notificacoes = lista.map((n) => {
+          const convId = this.extrairConviteId(n.linkRedirecionamento);
+          const status = this.obterStatusArmazenado(n.id, convId);
+          if (status === 'ACEITO') {
+            return {
+              ...n,
+              lida: true,
+              mensagem: n.mensagem?.toLowerCase().includes('você aceitou') ? n.mensagem : 'Você aceitou o convite para a família.',
+              linkRedirecionamento: n.linkRedirecionamento?.includes('status=') ? n.linkRedirecionamento : `${n.linkRedirecionamento}?status=ACEITO`,
+            };
+          } else if (status === 'RECUSADO') {
+            return {
+              ...n,
+              lida: true,
+              mensagem: n.mensagem?.toLowerCase().includes('você recusou') ? n.mensagem : 'Você recusou o convite para a família.',
+              linkRedirecionamento: n.linkRedirecionamento?.includes('status=') ? n.linkRedirecionamento : `${n.linkRedirecionamento}?status=RECUSADO`,
+            };
+          }
+          return n;
+        });
         this.cdr.detectChanges();
       });
 
@@ -68,8 +110,23 @@ export class HeaderComponent implements OnInit {
     if (!notificacao.lida) {
       this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
     }
-    if (notificacao.linkRedirecionamento) {
-      this.router.navigateByUrl(notificacao.linkRedirecionamento);
+    const link = notificacao.linkRedirecionamento;
+    // Links de convite (/convites/:id) não são rotas do front: o detalhe é exibido em modal
+    if (link && !link.startsWith('/convites/')) {
+      this.router.navigateByUrl(link);
+    }
+  }
+
+  /** Notificação de convite: tipo FAMILIA_CONVITE ou link /convites/:id */
+  public ehNotificacaoConvite(notificacao: Notificacao): boolean {
+    return notificacao.tipo === 'FAMILIA_CONVITE' || this.extrairConviteId(notificacao.linkRedirecionamento) !== null;
+  }
+
+  public clicarNotificacao(event: Event, notificacao: Notificacao, popover: any): void {
+    if (this.ehNotificacaoConvite(notificacao)) {
+      this.abrirDetalhesConvite(event, notificacao, popover);
+    } else {
+      this.marcarComoLida(notificacao);
     }
   }
 
@@ -147,6 +204,260 @@ export class HeaderComponent implements OnInit {
         });
       },
     });
+  }
+
+  private limparRespostasLegadas(): void {
+    try {
+      sessionStorage.removeItem('npl_convites_respondidos');
+    } catch { }
+  }
+
+  private salvarResposta(notificacaoId: number, conviteId: number | null, status: 'ACEITO' | 'RECUSADO'): void {
+    this.statusPorNotificacaoId[notificacaoId] = status;
+    if (conviteId) {
+      this.convitesRespondidos[conviteId] = status;
+    }
+  }
+
+  private removerResposta(notificacaoId: number, conviteId: number | null): void {
+    delete this.statusPorNotificacaoId[notificacaoId];
+    if (conviteId) {
+      delete this.convitesRespondidos[conviteId];
+    }
+  }
+
+  public obterStatusArmazenado(notificacaoId: number, conviteId: number | null): 'ACEITO' | 'RECUSADO' | null {
+    if (this.statusPorNotificacaoId[notificacaoId]) {
+      return this.statusPorNotificacaoId[notificacaoId];
+    }
+    if (conviteId && this.convitesRespondidos[conviteId]) {
+      return this.convitesRespondidos[conviteId];
+    }
+    return null;
+  }
+
+  public extrairConviteId(link?: string): number | null {
+    if (!link) return null;
+    const match = link.match(/\/convites\/(\d+)/);
+    return match ? Number(match[1]) : null;
+  }
+
+  public obterStatusConvite(notificacao: Notificacao): 'ACEITO' | 'RECUSADO' | 'PENDENTE' {
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    const salvo = this.obterStatusArmazenado(notificacao.id, conviteId);
+    if (salvo) return salvo;
+
+    const link = notificacao.linkRedirecionamento || '';
+    if (link.includes('status=ACEITO') || notificacao.mensagem?.toLowerCase().includes('você aceitou')) {
+      return 'ACEITO';
+    }
+    if (link.includes('status=RECUSADO') || notificacao.mensagem?.toLowerCase().includes('você recusou')) {
+      return 'RECUSADO';
+    }
+    return 'PENDENTE';
+  }
+
+  public isConvitePendente(notificacao: Notificacao): boolean {
+    return this.obterStatusConvite(notificacao) === 'PENDENTE';
+  }
+
+  public aceitarConvite(event: Event, notificacao: Notificacao): void {
+    event.stopPropagation();
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    if (!conviteId || this.respondendoConviteId) return;
+
+    this.respondendoConviteId = conviteId;
+    this.salvarResposta(notificacao.id, conviteId, 'ACEITO');
+
+    // Atualização imediata local (0ms de latência para os botões sumirem)
+    this.notificacoes = this.notificacoes.map((n) => {
+      if (n.id === notificacao.id) {
+        return {
+          ...n,
+          lida: true,
+          mensagem: 'Você aceitou o convite para a família.',
+          linkRedirecionamento: `/convites/${conviteId}?status=ACEITO`,
+        };
+      }
+      return n;
+    });
+    this.cdr.detectChanges();
+
+    this.conviteService.responderConvite(conviteId, 'ACEITO').subscribe({
+      next: () => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Bem-vindo!',
+          detail: 'Você agora faz parte da família!',
+          life: 4000,
+        });
+        this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+        this.carregarDadosUsuario();
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.respondendoConviteId = null;
+        this.removerResposta(notificacao.id, conviteId);
+        this.notificacaoService.carregarNotificacoes();
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err.error?.message || 'Não foi possível aceitar o convite.',
+          life: 4000,
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  public recusarConvite(event: Event, notificacao: Notificacao): void {
+    event.stopPropagation();
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+    if (!conviteId || this.respondendoConviteId) return;
+
+    this.respondendoConviteId = conviteId;
+    this.salvarResposta(notificacao.id, conviteId, 'RECUSADO');
+
+    // Atualização imediata local (0ms de latência para os botões sumirem)
+    this.notificacoes = this.notificacoes.map((n) => {
+      if (n.id === notificacao.id) {
+        return {
+          ...n,
+          lida: true,
+          mensagem: 'Você recusou o convite para a família.',
+          linkRedirecionamento: `/convites/${conviteId}?status=RECUSADO`,
+        };
+      }
+      return n;
+    });
+    this.cdr.detectChanges();
+
+    this.conviteService.responderConvite(conviteId, 'RECUSADO').subscribe({
+      next: () => {
+        this.respondendoConviteId = null;
+        this.messageService.add({
+          severity: 'info',
+          summary: 'Convite recusado',
+          detail: 'Você recusou o convite para a família.',
+          life: 3000,
+        });
+        this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+        this.cdr.detectChanges();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.respondendoConviteId = null;
+        this.removerResposta(notificacao.id, conviteId);
+        this.notificacaoService.carregarNotificacoes();
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Erro',
+          detail: err.error?.message || 'Não foi possível recusar o convite.',
+          life: 4000,
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  public abrirDetalhesConvite(event: Event, notificacao: Notificacao, popover: any): void {
+    event.stopPropagation();
+    if (!this.ehNotificacaoConvite(notificacao)) {
+      this.marcarComoLida(notificacao);
+      return;
+    }
+    const conviteId = this.extrairConviteId(notificacao.linkRedirecionamento);
+
+    const statusAtual = this.obterStatusConvite(notificacao);
+
+    this.conviteModal = {
+      conviteId,
+      notificacaoId: notificacao.id,
+      remetenteNome: '',
+      familiaNome: '',
+      mensagemOriginal: notificacao.mensagem,
+      dataCriacao: notificacao.dataCriacao,
+      status: statusAtual as 'PENDENTE' | 'ACEITO' | 'RECUSADO',
+      carregando: conviteId !== null,
+      informativo: conviteId === null,
+    };
+    this.modalDetalhesConviteAberto = true;
+    if (popover) popover.hide();
+    this.cdr.detectChanges();
+
+    if (conviteId) {
+      this.conviteService.buscarPorId(conviteId).subscribe({
+        next: (convite) => {
+          if (this.conviteModal) {
+            this.conviteModal = {
+              ...this.conviteModal,
+              familiaNome: convite.familia?.nome || '',
+              fotoFamilia: convite.familia?.foto || convite.familia?.fotoFamilia || undefined,
+              remetenteNome: this.extrairRemetenteDoTexto(notificacao.mensagem) || convite.familia?.nome || '',
+              status: convite.status ?? this.conviteModal.status,
+              carregando: false,
+            };
+          }
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          if (this.conviteModal) {
+            this.conviteModal = {
+              ...this.conviteModal,
+              familiaNome: this.extrairFamiliaDoTexto(notificacao.mensagem),
+              remetenteNome: this.extrairRemetenteDoTexto(notificacao.mensagem),
+              informativo: true,
+              carregando: false,
+            };
+          }
+          this.cdr.detectChanges();
+        },
+      });
+    }
+
+    if (!notificacao.lida) {
+      this.notificacaoService.marcarComoLida(notificacao.id).subscribe();
+    }
+  }
+
+  private extrairRemetenteDoTexto(mensagem: string): string {
+    const match = mensagem?.match(/^(.+?)\s+convidou/i);
+    return match ? match[1] : '';
+  }
+
+  private extrairFamiliaDoTexto(mensagem: string): string {
+    const match = mensagem?.match(/família\s+'([^']+)'/i);
+    return match ? match[1] : '';
+  }
+
+  public fecharModalConvite(): void {
+    this.modalDetalhesConviteAberto = false;
+    this.conviteModal = null;
+    this.cdr.detectChanges();
+  }
+
+  public aceitarConviteDoModal(): void {
+    if (!this.conviteModal || this.respondendoConviteId) return;
+    const notificacao = this.notificacoes.find((n) => n.id === this.conviteModal!.notificacaoId);
+    if (notificacao) {
+      const fakeEvent = new MouseEvent('click');
+      this.conviteModal = { ...this.conviteModal, status: 'ACEITO' };
+      this.cdr.detectChanges();
+      this.aceitarConvite(fakeEvent, notificacao);
+    }
+    this.fecharModalConvite();
+  }
+
+  public recusarConviteDoModal(): void {
+    if (!this.conviteModal || this.respondendoConviteId) return;
+    const notificacao = this.notificacoes.find((n) => n.id === this.conviteModal!.notificacaoId);
+    if (notificacao) {
+      const fakeEvent = new MouseEvent('click');
+      this.conviteModal = { ...this.conviteModal, status: 'RECUSADO' };
+      this.cdr.detectChanges();
+      this.recusarConvite(fakeEvent, notificacao);
+    }
+    this.fecharModalConvite();
   }
 
   logout(): void {

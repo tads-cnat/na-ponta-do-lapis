@@ -50,6 +50,18 @@ public class ConviteController {
         return ResponseEntity.ok(conviteService.listarPendentes(usuarioAutenticado));
     }
 
+    @Operation(summary = "Buscar convite por ID")
+    @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
+    @GetMapping("/{conviteId}")
+    public ResponseEntity<ConviteResponseDTO> buscarPorId(
+            @PathVariable Long conviteId,
+            Principal principal,
+            @RequestParam(required = false) String username
+    ) {
+        Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
+        return ResponseEntity.ok(conviteService.buscarPorId(conviteId, usuarioAutenticado));
+    }
+
     @Operation(summary = "Enviar convite para usuário")
     @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
     @PostMapping

@@ -7,6 +7,8 @@
 /* Na Ponta do Lápis (NPL) Design System */
 @import "./styles/design-system.css";
 
+@custom-variant dark (&:where(.app-dark, .app-dark *));
+
 :root {
   color-scheme: light;
 }
@@ -72,6 +74,7 @@ body {
 
 html.app-dark {
   color-scheme: dark;
+  background-color: #141318; /* fundo do canvas/overscroll também escuro (landing não tem layout próprio) */
   --npl-dark-background: #141318;
   --npl-dark-surface: #1f1d26;
   --npl-dark-surface-elevated: #2a2733;
