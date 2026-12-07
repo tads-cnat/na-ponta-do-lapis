@@ -14,11 +14,22 @@
           (error)="usarFotoPadrao($event)" 
           alt="Foto de {{ usuarioLogado.nome }}">
 
-        <span 
-          class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#6214CC] hover:bg-[#5110A8] text-[#f9db70] shadow-md flex items-center justify-center border-2 border-white text-xs cursor-default transition-all"
-          title="Foto sincronizada com seu perfil">
-          <i class="pi pi-camera"></i>
-        </span>
+        <input
+          #fotoInput
+          type="file"
+          accept="image/*"
+          class="sr-only"
+          aria-label="Selecionar nova foto de perfil"
+          (change)="alterarFotoPerfil($event)">
+        <button
+          type="button"
+          class="absolute bottom-0 right-0 w-8 h-8 rounded-full bg-[#6214CC] hover:bg-[#5110A8] disabled:opacity-60 text-[#f9db70] shadow-md flex items-center justify-center border-2 border-white text-xs cursor-pointer transition-all"
+          [disabled]="enviandoFoto"
+          [attr.aria-label]="enviandoFoto ? 'Enviando foto de perfil' : 'Alterar foto de perfil'"
+          [title]="enviandoFoto ? 'Enviando foto...' : 'Alterar foto de perfil'"
+          (click)="fotoInput.click()">
+          <i [class]="enviandoFoto ? 'pi pi-spinner pi-spin' : 'pi pi-camera'"></i>
+        </button>
       </div>
 
       <!-- Informações do Usuário -->

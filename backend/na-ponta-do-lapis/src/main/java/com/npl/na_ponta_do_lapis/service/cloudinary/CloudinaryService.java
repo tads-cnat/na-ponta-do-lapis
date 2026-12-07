@@ -18,9 +18,28 @@ public class CloudinaryService {
     }
 
     public String uploadFile(MultipartFile file) throws IOException {
-        try{
-            Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());
-            return uploadResult.get("secure_url").toString();
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("Selecione uma imagem para enviar.");
+        }
+
+        String contentType = file.getContentType();
+        if (contentType == null || !contentType.startsWith("image/")) {
+            throw new IllegalArgumentException("O arquivo enviado deve ser uma imagem.");
+        }
+
+        try {
+            Map uploadResult = cloudinary.uploader().upload(
+                    file.getBytes(),
+                    ObjectUtils.asMap(
+                            "folder", "na-ponta-do-lapis/perfil",
+                            "resource_type", "image"
+                    )
+            );
+            Object secureUrl = uploadResult.get("secure_url");
+            if (!(secureUrl instanceof String)) {
+                throw new IOException("O Cloudinary não retornou a URL segura da imagem.");
+            }
+            return (String) secureUrl;
         } catch (IOException e) {
             throw new IOException("Erro ao fazer upload do arquivo para o Cloudinary", e);
         }
