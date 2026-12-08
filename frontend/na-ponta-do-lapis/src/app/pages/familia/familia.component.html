@@ -162,26 +162,74 @@
 
     <!-- Card: Movimentações da Família -->
     <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col gap-4 w-full">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div class="flex items-center gap-2.5">
-            <h2 class="section-title-npl m-0">Movimentações da Família</h2>
-            <span class="badge-npl-amarelo">
-              {{ transacoesDados.length }} {{ transacoesDados.length === 1 ? 'item' : 'itens' }}
-            </span>
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h2 class="section-title-npl m-0">Movimentações da Família</h2>
+              <span class="badge-npl-amarelo">
+                {{ transacoesDados.length }} {{ transacoesDados.length === 1 ? 'item' : 'itens' }}
+              </span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5 mb-0">Histórico compartilhado entre os membros do grupo</p>
           </div>
-          <p class="text-xs text-slate-500 mt-0.5 mb-0">Histórico compartilhado entre os membros do grupo</p>
+
+          <div class="relative w-full sm:w-64 shrink-0">
+            <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none z-10" aria-hidden="true"></i>
+            <input
+              pInputText
+              [(ngModel)]="filtroTextoMovimentacao"
+              (ngModelChange)="aplicarFiltrosMovimentacoes()"
+              placeholder="Buscar movimentação..."
+              class="w-full h-10 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#7843CD]/30"
+              style="padding-left: 2.5rem !important; padding-right: 1rem !important;" />
+          </div>
         </div>
 
-        <div class="relative w-full sm:w-64 shrink-0">
-          <i class="pi pi-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm pointer-events-none z-10" aria-hidden="true"></i>
-          <input
-            pInputText
-            #inputDescricao
-            (input)="buscarPorDescricao(inputDescricao.value)"
-            placeholder="Buscar movimentação..."
-            class="w-full h-10 text-sm rounded-xl border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-[#7843CD]/30"
-            style="padding-left: 2.5rem !important; padding-right: 1rem !important;" />
+        <!-- Filtros rápidos (Membro, Tipo e Estado) -->
+        <div class="flex flex-wrap items-center gap-2">
+          @if (membros.length > 1) {
+            <select
+              aria-label="Filtrar por membro"
+              [(ngModel)]="filtroMembroMovimentacao"
+              (ngModelChange)="aplicarFiltrosMovimentacoes()"
+              class="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7843CD]/25 cursor-pointer">
+              <option value="TODOS">Todos os membros</option>
+              @for (m of membros; track m.id) {
+                <option [value]="m.username">{{ m.nome || m.username }} (&#64;{{ m.username }})</option>
+              }
+            </select>
+          }
+
+          <select
+            aria-label="Filtrar por tipo"
+            [(ngModel)]="filtroTipoMovimentacao"
+            (ngModelChange)="aplicarFiltrosMovimentacoes()"
+            class="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7843CD]/25 cursor-pointer">
+            <option value="TODOS">Todos os tipos</option>
+            <option value="DESPESA">Despesas</option>
+            <option value="RECEITA">Receitas</option>
+          </select>
+
+          <select
+            aria-label="Filtrar por estado"
+            [(ngModel)]="filtroEstadoMovimentacao"
+            (ngModelChange)="aplicarFiltrosMovimentacoes()"
+            class="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#7843CD]/25 cursor-pointer">
+            <option value="TODOS">Todos os estados</option>
+            <option value="REALIZADA">Realizadas</option>
+            <option value="PENDENTE">Pendentes</option>
+          </select>
+
+          @if (temFiltroMovimentacaoAtivo) {
+            <button
+              type="button"
+              (click)="limparFiltrosMovimentacoes()"
+              class="h-9 px-3 rounded-xl text-xs font-semibold text-[#7843CD] hover:bg-purple-50 bg-transparent border-0 cursor-pointer inline-flex items-center gap-1 transition-colors">
+              <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+              <span>Limpar filtros</span>
+            </button>
+          }
         </div>
       </div>
 
@@ -191,18 +239,30 @@
           [paginator]="transacoesDados.length > 5"
           [rows]="5"
           [rowHover]="true"
+          sortField="dataHora"
+          [sortOrder]="-1"
           responsiveLayout="scroll"
           styleClass="p-datatable-sm w-full">
 
           <ng-template pTemplate="header">
             <tr>
-              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[180px]">Descrição</th>
-              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Valor</th>
-              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Membro</th>
-              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[105px]">Data</th>
+              <th pSortableColumn="descricao" class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[180px] cursor-pointer">
+                Descrição <p-sortIcon field="descricao" />
+              </th>
+              <th pSortableColumn="valor" class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px] cursor-pointer">
+                Valor <p-sortIcon field="valor" />
+              </th>
+              <th pSortableColumn="membroUsername" class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px] cursor-pointer">
+                Membro <p-sortIcon field="membroUsername" />
+              </th>
+              <th pSortableColumn="dataHora" class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[115px] cursor-pointer">
+                Data <p-sortIcon field="dataHora" />
+              </th>
               <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[100px]">Tipo</th>
               <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[110px]">Estado</th>
-              <th class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px]">Categoria</th>
+              <th pSortableColumn="categoria" class="bg-[#F8F8FC]! text-slate-600! text-xs uppercase tracking-wider min-w-[130px] cursor-pointer">
+                Categoria <p-sortIcon field="categoria" />
+              </th>
             </tr>
           </ng-template>
 
@@ -852,6 +912,60 @@
       <p class="page-subtitle-npl">Organize o orçamento da casa, acompanhe gastos por membro e conquiste metas em conjunto</p>
     </div>
 
+    <!-- Convites Recebidos Pendentes (garante que o usuário sempre veja convites mesmo se limpar notificações) -->
+    @if (convitesRecebidos.length > 0) {
+      <section class="bg-white rounded-2xl p-5 shadow-sm border border-purple-200 flex flex-col gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-xl bg-[#F3E8FF] text-[#7843CD] flex items-center justify-center shrink-0">
+            <i class="pi pi-envelope text-xs" aria-hidden="true"></i>
+          </span>
+          <div>
+            <h2 class="text-sm font-bold text-slate-900 m-0">
+              Você tem {{ convitesRecebidos.length }} {{ convitesRecebidos.length === 1 ? 'convite pendente' : 'convites pendentes' }}
+            </h2>
+            <p class="text-xs text-slate-500 m-0">Aceite para entrar imediatamente no grupo familiar</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          @for (convite of convitesRecebidos; track convite.id) {
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-xl bg-purple-50/50 border border-purple-100">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-[#F3E8FF] border border-purple-200 text-[#7843CD] flex items-center justify-center shrink-0 overflow-hidden">
+                  @if (convite.familia?.foto) {
+                    <img [src]="convite.familia.foto" class="w-full h-full object-cover" alt="" />
+                  } @else {
+                    <i class="pi pi-users text-sm" aria-hidden="true"></i>
+                  }
+                </div>
+                <div class="min-w-0">
+                  <p class="text-sm font-bold text-slate-800 truncate m-0">{{ convite.familia?.nome || 'Família' }}</p>
+                  <p class="text-xs text-slate-500 m-0">Convite para participar do orçamento compartilhado</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  (click)="responderConviteRecebido(convite, false)"
+                  [disabled]="respondendoConviteRecebidoId !== null"
+                  class="h-9 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 text-xs font-semibold cursor-pointer transition-colors disabled:opacity-50">
+                  Recusar
+                </button>
+                <button
+                  type="button"
+                  (click)="responderConviteRecebido(convite, true)"
+                  [disabled]="respondendoConviteRecebidoId !== null"
+                  class="btn-npl-primary h-9 px-4 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer border-0 disabled:opacity-50">
+                  <i [class]="respondendoConviteRecebidoId === convite.id ? 'pi pi-spin pi-spinner text-xs' : 'pi pi-check text-xs'" aria-hidden="true"></i>
+                  <span>Aceitar convite</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
     <!-- Formulário Principal em 2 Colunas (Largura Total) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
 
@@ -947,8 +1061,8 @@
                 <i class="pi pi-user-plus text-sm" aria-hidden="true"></i>
               </span>
               <div>
-                <h2 class="section-title-npl m-0">2. Convidar membros</h2>
-                <p class="text-xs text-slate-500 mt-0.5 mb-0">Selecione um ou mais usuários — os convites serão enviados ao criar a família</p>
+                <h2 class="section-title-npl m-0">2. Convidar membros <span class="text-xs font-normal text-slate-400">(opcional)</span></h2>
+                <p class="text-xs text-slate-500 mt-0.5 mb-0">Selecione quem quiser convidar agora ou crie a família e convide depois</p>
               </div>
             </div>
             @if (convidados.length > 0) {
@@ -1075,7 +1189,7 @@
                 <p class="text-[#C24E4E] text-xs font-semibold m-0">{{ message }}</p>
               } @else {
                 <p class="text-[11px] text-slate-500 m-0">
-                  Selecione pelo menos 1 pessoa. Você também pode convidar por WhatsApp, e-mail ou link se ela ainda não tiver conta.
+                  Opcional — você pode criar a família agora e convidar membros depois (inclusive por WhatsApp, e-mail ou link).
                 </p>
               }
             </div>

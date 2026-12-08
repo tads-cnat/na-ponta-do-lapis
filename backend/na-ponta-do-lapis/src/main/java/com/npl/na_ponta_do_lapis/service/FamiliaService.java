@@ -82,6 +82,7 @@ public class FamiliaService {
 
         Familia familia = familiaDTO.toEntity();
         familia.setCriador(criador);
+        familia.setCodigoConvite(gerarCodigoConviteUnico());
         familiaRepository.save(familia);
 
         criador.setFamilia(familia);
@@ -188,10 +189,30 @@ public class FamiliaService {
         try {
             for (Familia familia : familiaRepository.findAllComMembrosECriador()) {
                 garantirAdminNaFamilia(familia);
+                if (familia.getCodigoConvite() == null || familia.getCodigoConvite().isBlank()) {
+                    familia.setCodigoConvite(gerarCodigoConviteUnico());
+                    familiaRepository.save(familia);
+                }
             }
         } catch (Exception ignored) {
             // Não impede o boot da aplicação
         }
+    }
+
+    private String gerarCodigoConviteUnico() {
+        final String alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        java.security.SecureRandom random = new java.security.SecureRandom();
+        for (int tentativa = 0; tentativa < 20; tentativa++) {
+            StringBuilder sb = new StringBuilder(8);
+            for (int i = 0; i < 8; i++) {
+                sb.append(alfabeto.charAt(random.nextInt(alfabeto.length())));
+            }
+            String candidato = sb.toString();
+            if (!familiaRepository.existsByCodigoConviteIgnoreCase(candidato)) {
+                return candidato;
+            }
+        }
+        return java.util.UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
     }
 
     private void garantirAdminNaFamilia(Familia familia) {

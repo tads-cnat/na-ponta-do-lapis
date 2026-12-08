@@ -74,6 +74,15 @@ public class AuthServiceImpl implements AuthService{
     @Autowired(required = false)
     private com.npl.na_ponta_do_lapis.service.admin.AdminBootstrapService adminBootstrapService;
 
+    @Autowired(required = false)
+    private com.npl.na_ponta_do_lapis.repository.FamiliaRepository familiaRepository;
+
+    @Autowired(required = false)
+    private com.npl.na_ponta_do_lapis.repository.ConviteRepository conviteRepository;
+
+    @Autowired(required = false)
+    private com.npl.na_ponta_do_lapis.service.NotificacaoService notificacaoService;
+
     @Value("${google.client-id:}")
     private String googleClientId;
 
@@ -277,6 +286,7 @@ public class AuthServiceImpl implements AuthService{
 
         Usuario usuarioSalvo = usuarioRepository.save(novoUsuario);
         criarContaPadrao(usuarioSalvo);
+        vincularConviteFamiliaNoCadastro(usuarioSalvo, registerRequestDTO.codigoConvite());
 
         if (requerConfirmacao) {
             authRateLimitService.tryConsumeEmailSend("verify-email", email);
@@ -288,6 +298,34 @@ public class AuthServiceImpl implements AuthService{
                     verificationLink
             );
         }
+    }
+
+    private void vincularConviteFamiliaNoCadastro(Usuario usuarioSalvo, String codigoConvite) {
+        if (codigoConvite == null || codigoConvite.isBlank()
+                || familiaRepository == null || conviteRepository == null) {
+            return;
+        }
+        familiaRepository.findByCodigoConviteIgnoreCase(codigoConvite.strip()).ifPresent(familia -> {
+            if (conviteRepository.existsByDestinatarioAndFamiliaAndStatus(
+                    usuarioSalvo, familia, com.npl.na_ponta_do_lapis.entity.enums.StatusConvite.PENDENTE)) {
+                return;
+            }
+            com.npl.na_ponta_do_lapis.entity.Convite convite = new com.npl.na_ponta_do_lapis.entity.Convite();
+            convite.setFamilia(familia);
+            convite.setDestinatario(usuarioSalvo);
+            convite.setStatus(com.npl.na_ponta_do_lapis.entity.enums.StatusConvite.PENDENTE);
+            com.npl.na_ponta_do_lapis.entity.Convite salvo = conviteRepository.save(convite);
+
+            if (notificacaoService != null) {
+                notificacaoService.criarNotificacao(
+                        usuarioSalvo,
+                        "Convite para Família",
+                        String.format("Você foi convidado para participar da família '%s'.", familia.getNome()),
+                        com.npl.na_ponta_do_lapis.entity.enums.TipoNotificacao.FAMILIA_CONVITE,
+                        "/convites/" + salvo.getId()
+                );
+            }
+        });
     }
 
     private JsonNode verifyGoogleIdToken(String idToken) {
