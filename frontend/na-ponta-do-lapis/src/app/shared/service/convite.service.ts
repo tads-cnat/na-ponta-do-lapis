@@ -21,6 +21,14 @@ export class ConviteService {
     return this.http.get<ConviteResponse[]>(`${this.baseUrl}/me`);
   }
 
+  public listarPendentesDaFamilia(familiaId: number): Observable<ConviteResponse[]> {
+    return this.http.get<ConviteResponse[]>(`${this.baseUrl}/familia/${familiaId}`);
+  }
+
+  public cancelarConvite(conviteId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${conviteId}`);
+  }
+
   public buscarPorId(conviteId: number): Observable<ConviteResponse> {
     return this.http.get<ConviteResponse>(`${this.baseUrl}/${conviteId}`);
   }

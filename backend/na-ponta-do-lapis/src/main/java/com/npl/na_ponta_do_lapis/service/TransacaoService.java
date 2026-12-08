@@ -97,6 +97,8 @@ public class TransacaoService {
         ContaFinanceira conta = contaFinanceiraService.buscarContaPorIdObject(contaId);
         validarDono(conta, getEmailUsuarioLogado());
 
+        java.util.Map<String, com.npl.na_ponta_do_lapis.entity.TipoCategoria> mapaCategorias =
+                tipoCategoriaService.carregarMapaFlexivel();
         List<Transacao> transacoesParaSalvar = new ArrayList<>();
         for (TransacaoFaturaDTO dto : dtos) {
             if (dto == null || dto.descricao() == null || dto.descricao().isBlank()
@@ -112,7 +114,7 @@ public class TransacaoService {
             transacao.setEstado(EstadoTransacao.REALIZADA);
             transacao.setOrigem(com.npl.na_ponta_do_lapis.entity.enums.OrigemTransacao.FATURA_PDF);
             transacao.setContaFinanceira(conta);
-            transacao.setCategoria(tipoCategoriaService.buscarPorNomeFlexivel(dto.categoria()));
+            transacao.setCategoria(tipoCategoriaService.resolverNoMapa(mapaCategorias, dto.categoria()));
 
             aplicarMetadadosParcelamento(transacao, dto);
             aplicarImpactoSaldo(transacao);
@@ -289,12 +291,15 @@ public class TransacaoService {
             return;
         }
         String email = getEmailUsuarioLogado();
-        for (Long id : ids) {
-            Transacao transacao = buscarPorId(id);
+        List<Transacao> transacoes = transacaoRepository.buscarPorIdsComContaEUsuario(ids);
+        if (transacoes.size() != new java.util.HashSet<>(ids).size()) {
+            throw new NotFoundException("Uma ou mais transações não foram encontradas.");
+        }
+        for (Transacao transacao : transacoes) {
             validarDono(transacao.getContaFinanceira(), email);
             estornarImpactoSaldo(transacao);
-            transacaoRepository.delete(transacao);
         }
+        transacaoRepository.deleteAll(transacoes);
     }
 
     @Transactional

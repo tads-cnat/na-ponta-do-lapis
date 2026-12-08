@@ -32,6 +32,22 @@
         </p>
       </div>
 
+      @if (nomeFamiliaConvite()) {
+      <div class="rounded-2xl border border-purple-200 dark:border-purple-800/60 bg-purple-50/80 dark:bg-purple-950/30 px-3.5 py-3 flex items-start gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-[#F3E8FF] dark:bg-purple-900/60 text-[#7843CD] dark:text-purple-300 flex items-center justify-center shrink-0">
+          <i class="pi pi-users text-xs" aria-hidden="true"></i>
+        </div>
+        <div class="min-w-0">
+          <p class="text-xs font-bold text-slate-800 dark:text-zinc-100 m-0">
+            Convite para a família {{ nomeFamiliaConvite() }}
+          </p>
+          <p class="text-[11px] text-slate-600 dark:text-zinc-300 mt-0.5 mb-0 leading-snug">
+            Crie sua conta abaixo e o convite já aparecerá automaticamente para você aceitar.
+          </p>
+        </div>
+      </div>
+      }
+
       @if (googleButtonState() !== 'unavailable') {
       <div class="flex flex-col gap-3">
         <div class="w-full min-h-[40px] flex items-center justify-center relative">

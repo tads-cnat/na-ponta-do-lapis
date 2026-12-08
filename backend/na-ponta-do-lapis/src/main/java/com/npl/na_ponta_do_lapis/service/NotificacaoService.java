@@ -57,6 +57,11 @@ public class NotificacaoService {
     }
 
     @Transactional
+    public void limparTodas(Long usuarioId) {
+        notificacaoRepository.excluirTodasPorUsuario(usuarioId);
+    }
+
+    @Transactional
     public Notificacao criarNotificacao(Usuario usuario, String titulo, String mensagem, TipoNotificacao tipo, String link) {
         Notificacao notificacao = new Notificacao(usuario, titulo, mensagem, tipo, link);
         return notificacaoRepository.save(notificacao);

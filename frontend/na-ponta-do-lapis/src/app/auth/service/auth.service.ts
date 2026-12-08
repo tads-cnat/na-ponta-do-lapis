@@ -92,7 +92,13 @@ export class AuthService {
     );
   }
 
-  public register(signupRequest:SignupRequest): Observable<{ message: string; requiresEmailVerification?: boolean }> {
+  public consultarConviteFamilia(codigo: string): Observable<{ valido: boolean; nomeFamilia?: string; codigoConvite?: string }> {
+    return this.http.get<{ valido: boolean; nomeFamilia?: string; codigoConvite?: string }>(
+      `${this.BASE_URL}/auth/convite-familia/${encodeURIComponent(codigo)}`
+    );
+  }
+
+  public register(signupRequest: SignupRequest & { codigoConvite?: string }): Observable<{ message: string; requiresEmailVerification?: boolean }> {
     return this.http.post<{ message: string; requiresEmailVerification?: boolean }>(`${this.BASE_URL}/auth/register`, signupRequest)
   }
 

@@ -54,7 +54,7 @@ public class ContaFinanceiraService {
     }
 
     public List<ContaFinanceiraResponseDTO> listarContas() {
-        return contaFinanceiraRepository.findAll().stream()
+        return contaFinanceiraRepository.findAllComUsuario().stream()
         .map(contaFinanceira -> new ContaFinanceiraResponseDTO(contaFinanceira))
         .toList();
     }

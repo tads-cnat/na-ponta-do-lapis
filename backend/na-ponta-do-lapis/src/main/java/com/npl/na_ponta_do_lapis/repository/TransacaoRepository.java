@@ -9,27 +9,72 @@ import java.util.List;
 
 public interface TransacaoRepository extends JpaRepository<Transacao, Long> {
 
-    @Query("SELECT t FROM Transacao t WHERE t.contaFinanceira.usuario.email = :email ORDER BY t.dataHora desc ")
-    List<Transacao> buscarTransacoesUsuarioLogado(String email);
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE c.usuario.email = :email ORDER BY t.dataHora DESC")
+    List<Transacao> buscarTransacoesUsuarioLogado(@Param("email") String email);
 
-    @Query("SELECT  t FROM Transacao t WHERE t.contaFinanceira.usuario.email = :email " +
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE c.usuario.email = :email " +
             "AND LOWER(t.descricao) LIKE LOWER(CONCAT('%', :descricao, '%')) " +
-             "ORDER BY t.dataHora DESC")
+            "ORDER BY t.dataHora DESC")
     List<Transacao> buscarPorDescricao(@Param("email") String email, @Param("descricao") String descricao);
 
-    @Query("SELECT t FROM Transacao t WHERE t.contaFinanceira.usuario.familia.id = :familiaId ORDER BY t.dataHora DESC")
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario u " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE u.familia.id = :familiaId ORDER BY t.dataHora DESC")
     List<Transacao> buscarTransacoesDaFamilia(@Param("familiaId") Long familiaId);
 
-    @Query("SELECT t FROM Transacao t WHERE t.contaFinanceira.usuario.familia.id = :familiaId " +
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario u " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE u.familia.id = :familiaId " +
             "AND LOWER(t.descricao) LIKE LOWER(CONCAT('%', :descricao, '%')) " +
             "ORDER BY t.dataHora DESC")
     List<Transacao> buscarTransacoesDaFamiliaPorDescricao(@Param("familiaId") Long familiaId, @Param("descricao") String descricao);
 
-    List<Transacao> findByGrupoParcelamentoOrderByNumeroParcelaAsc(String grupoParcelamento);
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE t.grupoParcelamento = :grupoParcelamento ORDER BY t.numeroParcela ASC")
+    List<Transacao> findByGrupoParcelamentoOrderByNumeroParcelaAsc(@Param("grupoParcelamento") String grupoParcelamento);
+
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE c.usuario.email = :email AND t.grupoParcelamento IS NOT NULL ORDER BY t.dataHora DESC")
+    List<Transacao> buscarParcelamentosUsuarioLogado(@Param("email") String email);
+
+    @Query("SELECT t FROM Transacao t " +
+            "JOIN FETCH t.categoria " +
+            "JOIN FETCH t.contaFinanceira c " +
+            "JOIN FETCH c.usuario " +
+            "LEFT JOIN FETCH t.marcador " +
+            "WHERE t.id IN :ids")
+    List<Transacao> buscarPorIdsComContaEUsuario(@Param("ids") java.util.Collection<Long> ids);
 
     boolean existsByPluggyTransactionId(String pluggyTransactionId);
 
     java.util.Optional<Transacao> findByPluggyTransactionId(String pluggyTransactionId);
+
+    @Query("SELECT t FROM Transacao t JOIN FETCH t.contaFinanceira WHERE t.pluggyTransactionId IN :ids")
+    List<Transacao> findAllByPluggyTransactionIdIn(@Param("ids") java.util.Collection<String> ids);
 
     @Query("""
         SELECT COALESCE(SUM(t.valor), 0) FROM Transacao t

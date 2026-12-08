@@ -197,7 +197,10 @@ public class ConfiguracaoIaService {
             ));
         }
 
-        return montarResumoProvedor(provedor, entidade, List.of(), admin);
+        boolean adminTemChave = admin != null && chaveRepository.findByUsuarioIdOrderByCriadoEmDesc(admin.getId())
+                .stream()
+                .anyMatch(c -> c.getProvedor() == provedor);
+        return montarResumoProvedor(provedor, entidade, List.of(), adminTemChave);
     }
 
     @Transactional(readOnly = true)
@@ -214,12 +217,19 @@ public class ConfiguracaoIaService {
             configs.put(cfg.getProvedor(), cfg);
         }
 
+        java.util.Set<ProvedorIa> provedoresComChaveAdmin = admin != null
+                ? chaveRepository.findByUsuarioIdOrderByCriadoEmDesc(admin.getId())
+                        .stream()
+                        .map(ChaveIaUsuario::getProvedor)
+                        .collect(java.util.stream.Collectors.toCollection(() -> java.util.EnumSet.noneOf(ProvedorIa.class)))
+                : java.util.EnumSet.noneOf(ProvedorIa.class);
+
         List<ProvedorIaConfigDTO> listaProvedores = new ArrayList<>();
         int alertas = 0;
         for (ProvedorIa p : ProvedorIa.values()) {
             ConfiguracaoIaProvedor cfg = configs.get(p);
             List<ExecucaoIaLog> logsDoProvedor = logs.stream().filter(l -> l.getProvedor() == p).toList();
-            ProvedorIaConfigDTO dto = montarResumoProvedor(p, cfg, logsDoProvedor, admin);
+            ProvedorIaConfigDTO dto = montarResumoProvedor(p, cfg, logsDoProvedor, provedoresComChaveAdmin.contains(p));
             if (dto.alertaModeloDescontinuado()) {
                 alertas++;
             }
@@ -510,7 +520,7 @@ public class ConfiguracaoIaService {
             ProvedorIa provedor,
             ConfiguracaoIaProvedor cfg,
             List<ExecucaoIaLog> logsProvedor,
-            Usuario admin
+            boolean adminTemChave
     ) {
         String envDefault = obterModeloPadraoEnv(provedor);
         String ativo = (cfg != null && cfg.getModeloAtivo() != null && !cfg.getModeloAtivo().isBlank())
@@ -519,10 +529,6 @@ public class ConfiguracaoIaService {
         long total = logsProvedor.size();
         long sucessos = logsProvedor.stream().filter(ExecucaoIaLog::isSucesso).count();
         double taxa = total == 0 ? 100.0 : Math.round((sucessos * 1000.0) / total) / 10.0;
-
-        boolean adminTemChave = admin != null && chaveRepository.findByUsuarioIdOrderByCriadoEmDesc(admin.getId())
-                .stream()
-                .anyMatch(c -> c.getProvedor() == provedor);
 
         CacheListaModelos cacheLista = obterCacheListaValido(provedor);
         return new ProvedorIaConfigDTO(

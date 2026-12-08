@@ -1,18 +1,18 @@
-import { Component, ChangeDetectorRef } from '@angular/core';
+import { Component, ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Button } from "primeng/button";
-import { CardSaldoComponent } from '../../shared/components/card-saldo/card-saldo.component';
 import { FormsModule } from "@angular/forms";
 import { InputText } from "primeng/inputtext";
-import { IconComponent } from '../../shared/components/icon/icon.component';
-import { FamiliaService } from './service/familia.service';
+import { FamiliaService, SugestaoUsuarioConvite } from './service/familia.service';
+import { AuthService } from '../../auth/service/auth.service';
 import { ConviteService } from '../../shared/service/convite.service';
+import { ConviteResponse, StatusConvite } from '../../model/IConvite.model';
 import { inject } from '@angular/core';
 import { StorageService } from '../../auth/service/storage.service';
 import { Router } from '@angular/router';
-import { forkJoin, from, of } from 'rxjs';
-import { catchError, concatMap, map, toArray } from 'rxjs/operators';
-import { Card } from "primeng/card";
+import { Subject, forkJoin, of } from 'rxjs';
+import { catchError, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
 import { PrimeNGModuleModule } from '../../shared/primeNg.module';
 import { ITransacoes } from '../../model/ITransacoes.model';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -37,7 +37,7 @@ export interface ItemRankingGastos {
 
 @Component({
   selector: 'app-familia',
-  imports: [Button, FormsModule, InputText, IconComponent, Card, PrimeNGModuleModule, CommonModule, AppMoedaPipe, ExportarRelatorioModalComponent],
+  imports: [Button, FormsModule, InputText, PrimeNGModuleModule, CommonModule, AppMoedaPipe, ExportarRelatorioModalComponent],
   templateUrl: './familia.component.html',
   styleUrl: './familia.component.css',
 })
@@ -48,7 +48,12 @@ export class FamiliaComponent {
   cdr = inject(ChangeDetectorRef);
   router = inject(Router);
   familiaService = inject(FamiliaService);
+  authService = inject(AuthService);
   conviteService = inject(ConviteService);
+  private destroyRef = inject(DestroyRef);
+
+  private buscaCriacao$ = new Subject<string>();
+  private buscaModal$ = new Subject<string>();
 
   saldoTotal: number = 0;
   saldoInicial: number = 0;
@@ -80,12 +85,28 @@ export class FamiliaComponent {
   }
 
   userLogado = StorageService.getUsuarioDecodificado();
+  meuUsuarioId: number | null = null;
+  meuUsername: string = "";
+  meuEmail: string = "";
   nomeFamilia: string = "";
   foto?: string = "";
   convidados: any[] = [];
   membros: Usuario[] = [];
+  convitesPendentes: ConviteResponse[] = [];
+  convitesRecebidos: ConviteResponse[] = [];
+  respondendoConviteRecebidoId: number | null = null;
+  cancelandoConviteId: number | null = null;
   contas: IContas[] = [];
+  codigoConvite: string = "";
+
+  // Filtros das Movimentações da Família
+  filtroTextoMovimentacao: string = "";
+  filtroMembroMovimentacao: string = "TODOS";
+  filtroTipoMovimentacao: 'TODOS' | 'RECEITA' | 'DESPESA' = 'TODOS';
+  filtroEstadoMovimentacao: 'TODOS' | 'REALIZADA' | 'PENDENTE' = 'TODOS';
   submitted: boolean = false;
+  carregandoFamilia: boolean = true;
+  buscandoConvidado: boolean = false;
   fotoCarregando: boolean = false;
   criando: boolean = false;
   private readonly FOTO_MAX_BYTES = 5 * 1024 * 1024;
@@ -94,74 +115,414 @@ export class FamiliaComponent {
   message: string = "";
   temFamilia: boolean = false;
   ehAdminFamilia: boolean = false;
-  selecionadosParaRemover: string[] = [];
+  membroParaRemover: Usuario | null = null;
+  modalConfirmarRemoverAberto: boolean = false;
   removendo: boolean = false;
   membroParaPromover: Usuario | null = null;
   promovendo: boolean = false;
+  modalSairAberto: boolean = false;
+  saindoDaFamilia: boolean = false;
+  modalEditarFamiliaAberto: boolean = false;
+  editandoFamilia: boolean = false;
+  nomeFamiliaEdicao: string = "";
+  fotoFamiliaEdicao: string = "";
   familiaId: number | null = null;
   criadorId: number | null = null;
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
-  modalRemoverAberto: boolean = false;
   modalPromoverAberto: boolean = false;
   modalRelatorioAberto: boolean = false;
   transacoesDados: ITransacoes[] = [];
 
+  sugestoesCriacao: SugestaoUsuarioConvite[] = [];
+  carregandoSugestoesCriacao: boolean = false;
+  mostrarSugestoesCriacao: boolean = false;
+  usuarioSelecionadoCriacao: SugestaoUsuarioConvite | null = null;
+  usuarioNaoEncontradoCriacao: boolean = false;
+
+  sugestoesModal: SugestaoUsuarioConvite[] = [];
+  carregandoSugestoesModal: boolean = false;
+  mostrarSugestoesModal: boolean = false;
+  selecionadosModal: SugestaoUsuarioConvite[] = [];
+  usuarioNaoEncontradoModal: boolean = false;
+
   ngOnInit() {
+    this.configurarAutocompletes();
     this.carregarDadosFamilia();
   }
 
-  private carregarDadosFamilia() {
-    this.familiaService.buscarUsuariosPorNickname(this.userLogado?.sub || "").subscribe(user => {
-      this.familiaId = (user as any).idFamilia || null;
-      this.temFamilia = this.familiaId != null;
-      this.ehAdminFamilia = !!(user as any).adminFamilia;
-      this.cdr.detectChanges();
+  private configurarAutocompletes(): void {
+    this.buscaCriacao$
+      .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        switchMap((termo) => {
+          const limpo = termo.trim().replace(/^@+/, '');
+          if (!limpo) {
+            this.carregandoSugestoesCriacao = false;
+            return of<SugestaoUsuarioConvite[]>([]);
+          }
+          this.carregandoSugestoesCriacao = true;
+          this.cdr.detectChanges();
+          return this.familiaService.sugerirUsuariosParaConvite(limpo).pipe(catchError(() => of([])));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((lista) => {
+        this.carregandoSugestoesCriacao = false;
+        this.sugestoesCriacao = this.filtrarSugestoesCriacao(lista);
+        const temTermo = this.value.trim().length > 0;
+        this.mostrarSugestoesCriacao = temTermo && !this.usuarioSelecionadoCriacao;
+        this.usuarioNaoEncontradoCriacao = temTermo && !this.usuarioSelecionadoCriacao && this.sugestoesCriacao.length === 0;
+        this.cdr.detectChanges();
+      });
 
-      if (this.familiaId) {
-        this.familiaService.buscarFamiliaPorId(this.familiaId).subscribe({
-          next: (res: any) => {
-            if (res && res.nome) {
-              this.nomeFamilia = res.nome;
-              this.criadorId = res.criadorId ?? null;
-              this.foto = res.foto || res.fotoFamilia || "";
+    this.buscaModal$
+      .pipe(
+        debounceTime(200),
+        distinctUntilChanged(),
+        switchMap((termo) => {
+          const limpo = termo.trim().replace(/^@+/, '');
+          if (!limpo) {
+            this.carregandoSugestoesModal = false;
+            return of<SugestaoUsuarioConvite[]>([]);
+          }
+          this.carregandoSugestoesModal = true;
+          this.cdr.detectChanges();
+          return this.familiaService.sugerirUsuariosParaConvite(limpo).pipe(catchError(() => of([])));
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((lista) => {
+        this.carregandoSugestoesModal = false;
+        this.sugestoesModal = this.filtrarSugestoesModal(lista);
+        const temTermo = this.valueMembro.trim().length > 0;
+        this.mostrarSugestoesModal = temTermo;
+        this.usuarioNaoEncontradoModal = temTermo && this.sugestoesModal.length === 0;
+        this.cdr.detectChanges();
+      });
+  }
+
+  private filtrarSugestoesModal(lista: SugestaoUsuarioConvite[]): SugestaoUsuarioConvite[] {
+    const jaSelecionados = new Set(
+      this.selecionadosModal.map((u) => (u.username || '').trim().toLowerCase())
+    );
+    const jaPendentes = new Set(
+      this.convitesPendentes.map((c) => (c.destinatario?.username || '').trim().toLowerCase())
+    );
+    return lista.filter((u) => {
+      const key = (u.username || '').trim().toLowerCase();
+      return !jaSelecionados.has(key) && !jaPendentes.has(key);
+    });
+  }
+
+  private filtrarSugestoesCriacao(lista: SugestaoUsuarioConvite[]): SugestaoUsuarioConvite[] {
+    const jaAdicionados = new Set(
+      this.convidados.map((c) => String(c[0] || '').trim().toLowerCase())
+    );
+    return lista.filter((u) => !jaAdicionados.has((u.username || '').trim().toLowerCase()));
+  }
+
+  onDigitarConvidadoCriacao(valor: string): void {
+    this.message = "";
+    this.usuarioSelecionadoCriacao = null;
+    this.usuarioNaoEncontradoCriacao = false;
+    if (!valor || !valor.trim()) {
+      this.sugestoesCriacao = [];
+      this.mostrarSugestoesCriacao = false;
+      this.carregandoSugestoesCriacao = false;
+    } else {
+      this.mostrarSugestoesCriacao = true;
+      this.carregandoSugestoesCriacao = true;
+    }
+    this.buscaCriacao$.next(valor || '');
+  }
+
+  selecionarSugestaoCriacao(sugestao: SugestaoUsuarioConvite): void {
+    const username = (sugestao.username || '').trim();
+    if (!this.convidados.some((c) => String(c[0]).toLowerCase() === username.toLowerCase())) {
+      this.convidados = [
+        ...this.convidados,
+        [username, { id: sugestao.id, username: sugestao.username, nome: sugestao.nome, fotoPerfil: sugestao.fotoPerfil }],
+      ];
+    }
+    this.usuarioSelecionadoCriacao = null;
+    this.value = "";
+    this.sugestoesCriacao = [];
+    this.mostrarSugestoesCriacao = false;
+    this.usuarioNaoEncontradoCriacao = false;
+    this.message = "";
+    this.cdr.detectChanges();
+  }
+
+  onKeydownCriacao(event: KeyboardEvent): void {
+    if (event.key === 'Backspace' && !this.value && this.convidados.length > 0) {
+      this.convidados = this.convidados.slice(0, -1);
+      this.cdr.detectChanges();
+      return;
+    }
+    if (event.key === 'Enter' && this.value.trim()) {
+      event.preventDefault();
+      this.adicionarNaListaConvidados(this.value);
+    }
+  }
+
+  limparSelecaoCriacao(): void {
+    this.usuarioSelecionadoCriacao = null;
+    this.value = "";
+    this.sugestoesCriacao = [];
+    this.mostrarSugestoesCriacao = false;
+    this.usuarioNaoEncontradoCriacao = false;
+    this.message = "";
+    this.cdr.detectChanges();
+  }
+
+  fecharSugestoesCriacaoComAtraso(): void {
+    setTimeout(() => {
+      this.mostrarSugestoesCriacao = false;
+      this.cdr.detectChanges();
+    }, 180);
+  }
+
+  onDigitarMembroModal(valor: string): void {
+    this.message = "";
+    this.usuarioNaoEncontradoModal = false;
+    if (!valor || !valor.trim()) {
+      this.sugestoesModal = [];
+      this.mostrarSugestoesModal = false;
+      this.carregandoSugestoesModal = false;
+    } else {
+      this.mostrarSugestoesModal = true;
+      this.carregandoSugestoesModal = true;
+    }
+    this.buscaModal$.next(valor || '');
+  }
+
+  selecionarSugestaoModal(sugestao: SugestaoUsuarioConvite): void {
+    const key = (sugestao.username || '').trim().toLowerCase();
+    if (!this.selecionadosModal.some((u) => (u.username || '').trim().toLowerCase() === key)) {
+      this.selecionadosModal = [...this.selecionadosModal, sugestao];
+    }
+    this.valueMembro = "";
+    this.sugestoesModal = [];
+    this.mostrarSugestoesModal = false;
+    this.usuarioNaoEncontradoModal = false;
+    this.message = "";
+    this.cdr.detectChanges();
+  }
+
+  removerSelecionadoModal(username: string): void {
+    const key = (username || '').trim().toLowerCase();
+    this.selecionadosModal = this.selecionadosModal.filter(
+      (u) => (u.username || '').trim().toLowerCase() !== key
+    );
+    this.cdr.detectChanges();
+  }
+
+  onKeydownModal(event: KeyboardEvent): void {
+    if (event.key === 'Backspace' && !this.valueMembro && this.selecionadosModal.length > 0) {
+      this.selecionadosModal = this.selecionadosModal.slice(0, -1);
+      this.cdr.detectChanges();
+      return;
+    }
+    if (event.key === 'Enter' && this.valueMembro.trim()) {
+      event.preventDefault();
+      this.adicionarChipModalPorTexto(this.valueMembro);
+    }
+  }
+
+  adicionarChipModalPorTexto(identificador: string): void {
+    const limpo = (identificador || '').trim().replace(/^@+/, '');
+    if (!limpo) return;
+
+    if (
+      limpo.toLowerCase() === this.meuUsername.toLowerCase() ||
+      (this.meuEmail && limpo.toLowerCase() === this.meuEmail.toLowerCase())
+    ) {
+      this.message = "Você não pode convidar a si mesmo.";
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.buscandoConvidado = true;
+    this.message = "";
+    this.mostrarSugestoesModal = false;
+    this.usuarioNaoEncontradoModal = false;
+    this.cdr.detectChanges();
+
+    this.familiaService.buscarUsuariosPorNickname(limpo).subscribe({
+      next: (user: any) => {
+        this.buscandoConvidado = false;
+        if (user?.id === this.meuUsuarioId) {
+          this.message = "Você não pode convidar a si mesmo.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (user?.idFamilia != null) {
+          this.message = "Este usuário já pertence a uma família.";
+          this.cdr.detectChanges();
+          return;
+        }
+        const usernameReal = (user?.username || limpo).trim();
+        if (this.convitesPendentes.some((c) => (c.destinatario?.username || '').toLowerCase() === usernameReal.toLowerCase())) {
+          this.message = "Já existe um convite pendente para este usuário.";
+          this.cdr.detectChanges();
+          return;
+        }
+        this.selecionarSugestaoModal({
+          id: user.id,
+          username: usernameReal,
+          nome: user.nome || usernameReal,
+          emailMascarado: '',
+          fotoPerfil: user.fotoPerfil
+        });
+      },
+      error: () => {
+        this.buscandoConvidado = false;
+        this.usuarioNaoEncontradoModal = true;
+        this.mostrarSugestoesModal = true;
+        this.message = "";
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  fecharSugestoesModalComAtraso(): void {
+    setTimeout(() => {
+      this.mostrarSugestoesModal = false;
+      this.cdr.detectChanges();
+    }, 180);
+  }
+
+  limparSelecaoModal(): void {
+    this.valueMembro = "";
+    this.sugestoesModal = [];
+    this.mostrarSugestoesModal = false;
+    this.usuarioNaoEncontradoModal = false;
+    this.message = "";
+    this.cdr.detectChanges();
+  }
+
+  private montarTextoConviteExterno(): { urlCadastro: string; assunto: string; mensagem: string } {
+    const origin = typeof window !== 'undefined' ? window.location.origin : 'https://napontadolapis.app';
+    const codigo = (this.codigoConvite || '').trim();
+    const urlCadastro = codigo
+      ? `${origin}/signup?convite=${encodeURIComponent(codigo)}`
+      : `${origin}/signup`;
+    const nome = (this.nomeFamilia || '').trim();
+    const grupo = nome ? `à família "${nome}"` : 'ao meu grupo familiar';
+    const assunto = nome
+      ? `Convite para a família ${nome} no Na Ponta do Lápis`
+      : 'Convite para o Na Ponta do Lápis';
+    const mensagem = codigo
+      ? `Oi! Estou te convidando para participar ${grupo} no Na Ponta do Lápis para organizarmos nossas finanças juntos.\n\nCrie sua conta gratuita por este link: ${urlCadastro}\n\nAssim que concluir o cadastro, o convite da família já aparece automaticamente para você aceitar!`
+      : `Oi! Estou te convidando para participar ${grupo} no Na Ponta do Lápis para organizarmos nossas finanças juntos.\n\nCrie sua conta gratuita aqui: ${urlCadastro}\n\nDepois que criar, me avise seu usuário ou e-mail para eu te enviar o convite da família!`;
+    return { urlCadastro, assunto, mensagem };
+  }
+
+  compartilharWhatsApp(): void {
+    const { mensagem } = this.montarTextoConviteExterno();
+    const url = `https://wa.me/?text=${encodeURIComponent(mensagem)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  compartilharEmail(termoDigitado?: string): void {
+    const { assunto, mensagem } = this.montarTextoConviteExterno();
+    const limpo = (termoDigitado || '').trim();
+    const destinatario = limpo.includes('@') && limpo.includes('.') ? limpo : '';
+    const mailto = `mailto:${encodeURIComponent(destinatario)}?subject=${encodeURIComponent(assunto)}&body=${encodeURIComponent(mensagem)}`;
+    window.open(mailto, '_self');
+  }
+
+  copiarLinkConvite(): void {
+    const { mensagem, urlCadastro } = this.montarTextoConviteExterno();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(mensagem).then(
+        () => this.sucessoAoSalvar('Convite e link de cadastro copiados!'),
+        () => this.sucessoAoSalvar(`Link de cadastro: ${urlCadastro}`)
+      );
+    } else {
+      this.sucessoAoSalvar(`Link de cadastro: ${urlCadastro}`);
+    }
+  }
+
+  private carregarDadosFamilia() {
+    this.carregandoFamilia = true;
+    this.authService.meusDados().subscribe({
+      next: (user) => {
+        this.meuUsuarioId = user.id ?? null;
+        this.meuUsername = (user.username || '').trim();
+        this.meuEmail = (user.email || '').trim();
+        this.familiaId = (user as any).idFamilia || null;
+        this.temFamilia = this.familiaId != null;
+        this.ehAdminFamilia = !!(user as any).adminFamilia;
+        this.carregandoFamilia = false;
+        this.cdr.detectChanges();
+
+        if (this.familiaId) {
+          this.convitesRecebidos = [];
+          this.familiaService.buscarFamiliaPorId(this.familiaId).subscribe({
+            next: (res: any) => {
+              if (res && res.nome) {
+                this.nomeFamilia = res.nome;
+                this.criadorId = res.criadorId ?? null;
+                this.codigoConvite = res.codigoConvite || "";
+                this.foto = res.foto || res.fotoFamilia || "";
+                this.cdr.detectChanges();
+              }
+            }
+          });
+
+          this.familiaService.buscarMembrosPorFamilia(this.familiaId).subscribe({
+            next: (res: Usuario[]) => {
+              this.membros = res;
+              const euNaLista = res.find((m) =>
+                (this.meuUsuarioId != null && m.id === this.meuUsuarioId) ||
+                (m.username && m.username.toLowerCase() === this.meuUsername.toLowerCase())
+              );
+              if (euNaLista) {
+                this.ehAdminFamilia = !!euNaLista.adminFamilia;
+              }
+              this.atualizarCalculos();
               this.cdr.detectChanges();
             }
-          }
-        });
+          });
 
-        this.familiaService.buscarMembrosPorFamilia(this.familiaId).subscribe({
-          next: (res: Usuario[]) => {
-            this.membros = res;
-            this.atualizarCalculos();
-            this.cdr.detectChanges();
-          }
-        });
+          this.familiaService.buscarTransacoesPorFamilia(this.familiaId).subscribe({
+            next: (res: any[]) => {
+              this.todasTransacoes = res;
+              this.aplicarFiltrosMovimentacoes();
+              this.atualizarCalculos();
+              this.cdr.detectChanges();
+            },
+            error: (erro: HttpErrorResponse) => {
+              this.erroAoSalvar("Erro ao carregar transações", erro);
+            }
+          });
 
-        this.familiaService.buscarTransacoesPorFamilia(this.familiaId).subscribe({
-          next: (res: any[]) => {
-            this.todasTransacoes = res;
-            this.transacoesDados = res;
-            this.atualizarCalculos();
-            this.cdr.detectChanges();
-          },
-          error: (erro: HttpErrorResponse) => {
-            this.erroAoSalvar("Erro ao carregar transações", erro);
-          }
-        });
+          this.familiaService.buscarContasPorFamilia(this.familiaId).subscribe({
+            next: (res: IContas[]) => {
+              this.contas = res;
+              this.saldoTotal = 0;
+              res.forEach(atual => this.saldoTotal += (Number(atual.saldo) || 0));
+              this.atualizarCalculos();
+              this.cdr.detectChanges();
+            },
+            error: (erro: HttpErrorResponse) => {
+              this.erroAoSalvar("Erro ao carregar contas", erro);
+            }
+          });
 
-        this.familiaService.buscarContasPorFamilia(this.familiaId).subscribe({
-          next: (res: IContas[]) => {
-            this.contas = res;
-            this.saldoTotal = 0;
-            res.forEach(atual => this.saldoTotal += (Number(atual.saldo) || 0));
-            this.atualizarCalculos();
-            this.cdr.detectChanges();
-          },
-          error: (erro: HttpErrorResponse) => {
-            this.erroAoSalvar("Erro ao carregar contas", erro);
-          }
-        });
+          this.carregarConvitesPendentes();
+        } else {
+          this.codigoConvite = "";
+          this.convitesPendentes = [];
+          this.carregarConvitesRecebidos();
+        }
+      },
+      error: () => {
+        this.carregandoFamilia = false;
+        this.cdr.detectChanges();
       }
     });
   }
@@ -321,15 +682,252 @@ export class FamiliaComponent {
     if (!this.ehAdminFamilia) return;
     this.modalAdicionarAberto = !this.modalAdicionarAberto;
     this.submitted = false;
+    this.message = "";
     this.valueMembro = "";
+    this.sugestoesModal = [];
+    this.mostrarSugestoesModal = false;
+    this.selecionadosModal = [];
+    this.usuarioNaoEncontradoModal = false;
   }
-  handleModalRemoverAberto() {
-    if (!this.ehAdminFamilia || this.removendo) return;
-    this.modalRemoverAberto = !this.modalRemoverAberto;
-    this.submitted = false;
-    this.valueMembro = "";
-    this.selecionadosParaRemover = [];
+
+  carregarConvitesRecebidos(): void {
+    this.conviteService.listarPendentes().subscribe({
+      next: (lista) => {
+        this.convitesRecebidos = lista || [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.convitesRecebidos = [];
+      }
+    });
   }
+
+  responderConviteRecebido(convite: ConviteResponse, aceitar: boolean): void {
+    if (this.respondendoConviteRecebidoId != null) return;
+    this.respondendoConviteRecebidoId = convite.id;
+    this.cdr.detectChanges();
+    const status: StatusConvite = aceitar ? 'ACEITO' : 'RECUSADO';
+    this.conviteService.responderConvite(convite.id, status).subscribe({
+      next: () => {
+        this.respondendoConviteRecebidoId = null;
+        if (aceitar) {
+          this.sucessoAoSalvar(`Você entrou na família ${convite.familia?.nome || ''}!`);
+          this.carregarDadosFamilia();
+        } else {
+          this.convitesRecebidos = this.convitesRecebidos.filter((c) => c.id !== convite.id);
+          this.sucessoAoSalvar('Convite recusado.');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.respondendoConviteRecebidoId = null;
+        this.erroAoSalvar(erro.error?.message || 'Não foi possível responder ao convite.', erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  carregarConvitesPendentes(): void {
+    if (!this.familiaId) {
+      this.convitesPendentes = [];
+      return;
+    }
+    this.conviteService.listarPendentesDaFamilia(this.familiaId).subscribe({
+      next: (lista) => {
+        this.convitesPendentes = lista || [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.convitesPendentes = [];
+      }
+    });
+  }
+
+  cancelarConvitePendente(convite: ConviteResponse): void {
+    if (!this.ehAdminFamilia || this.cancelandoConviteId != null) return;
+    this.cancelandoConviteId = convite.id;
+    this.cdr.detectChanges();
+    this.conviteService.cancelarConvite(convite.id).subscribe({
+      next: () => {
+        this.cancelandoConviteId = null;
+        this.convitesPendentes = this.convitesPendentes.filter((c) => c.id !== convite.id);
+        this.sucessoAoSalvar(`Convite para ${convite.destinatario?.nome || convite.destinatario?.username || 'usuário'} cancelado.`);
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.cancelandoConviteId = null;
+        this.erroAoSalvar(erro.error?.message || 'Não foi possível cancelar o convite.', erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  abrirConfirmacaoRemover(membro: Usuario) {
+    if (!this.podeRemoverMembro(membro) || this.removendo) return;
+    this.membroParaRemover = membro;
+    this.modalConfirmarRemoverAberto = true;
+    this.cdr.detectChanges();
+  }
+
+  fecharConfirmacaoRemover() {
+    if (this.removendo) return;
+    this.modalConfirmarRemoverAberto = false;
+    this.membroParaRemover = null;
+  }
+
+  confirmarRemoverMembro() {
+    const alvo = this.membroParaRemover;
+    if (!this.ehAdminFamilia || this.removendo || !alvo || !this.familiaId) return;
+    this.removendo = true;
+    this.cdr.detectChanges();
+
+    this.familiaService.removerUsuarioDaFamilia(this.familiaId, alvo.username).subscribe({
+      next: () => {
+        this.removendo = false;
+        this.modalConfirmarRemoverAberto = false;
+        this.membroParaRemover = null;
+        this.sucessoAoSalvar(`${alvo.nome || alvo.username} foi removido(a) da família.`);
+        this.carregarDadosFamilia();
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.removendo = false;
+        this.erroAoSalvar(erro.error?.message || "Não foi possível remover o membro.", erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  abrirModalSair() {
+    if (this.saindoDaFamilia) return;
+    this.modalSairAberto = true;
+    this.cdr.detectChanges();
+  }
+
+  fecharModalSair() {
+    if (this.saindoDaFamilia) return;
+    this.modalSairAberto = false;
+  }
+
+  get ehUltimoMembro(): boolean {
+    return this.membros.length <= 1;
+  }
+
+  get ehUnicoAdminComOutrosMembros(): boolean {
+    if (!this.ehAdminFamilia || this.membros.length <= 1) return false;
+    const totalAdmins = this.membros.filter((m) => m.adminFamilia).length;
+    return totalAdmins <= 1;
+  }
+
+  confirmarSairDaFamilia() {
+    if (!this.familiaId || this.saindoDaFamilia) return;
+    this.saindoDaFamilia = true;
+    this.cdr.detectChanges();
+
+    this.familiaService.sairDaFamilia(this.familiaId).subscribe({
+      next: () => {
+        this.saindoDaFamilia = false;
+        this.modalSairAberto = false;
+        this.familiaId = null;
+        this.temFamilia = false;
+        this.ehAdminFamilia = false;
+        this.nomeFamilia = "";
+        this.foto = "";
+        this.membros = [];
+        this.contas = [];
+        this.todasTransacoes = [];
+        this.transacoesDados = [];
+        this.rankingGastos = [];
+        this.sucessoAoSalvar("Você saiu da família.");
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.saindoDaFamilia = false;
+        this.erroAoSalvar(erro.error?.message || "Não foi possível sair da família.", erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  abrirModalEditarFamilia() {
+    if (!this.ehAdminFamilia) return;
+    this.nomeFamiliaEdicao = this.nomeFamilia;
+    this.fotoFamiliaEdicao = this.foto || "";
+    this.modalEditarFamiliaAberto = true;
+    this.cdr.detectChanges();
+  }
+
+  fecharModalEditarFamilia() {
+    if (this.editandoFamilia) return;
+    this.modalEditarFamiliaAberto = false;
+  }
+
+  selecionarFotoEdicao(event: Event) {
+    const input = event.target as HTMLInputElement;
+    const arquivo = input.files?.[0];
+    input.value = '';
+    if (!arquivo) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(arquivo.type)) {
+      this.messageService.add({ severity: 'warn', summary: 'Formato não suportado. Use PNG, JPG ou WebP.', life: 3000 });
+      return;
+    }
+    if (arquivo.size > this.FOTO_MAX_BYTES) {
+      this.messageService.add({ severity: 'warn', summary: 'A imagem deve ter no máximo 5 MB.', life: 3000 });
+      return;
+    }
+    this.fotoCarregando = true;
+    this.cdr.detectChanges();
+    this.prepararImagem(arquivo)
+      .then((dataUrl) => { this.fotoFamiliaEdicao = dataUrl; })
+      .catch(() => {
+        this.messageService.add({ severity: 'error', summary: 'Não foi possível carregar a imagem.', life: 3000 });
+      })
+      .finally(() => {
+        this.fotoCarregando = false;
+        this.cdr.detectChanges();
+      });
+  }
+
+  removerFotoEdicao() {
+    this.fotoFamiliaEdicao = "";
+    this.cdr.detectChanges();
+  }
+
+  salvarEdicaoFamilia() {
+    if (!this.ehAdminFamilia || !this.familiaId || this.editandoFamilia || this.fotoCarregando) return;
+    const novoNome = this.nomeFamiliaEdicao.trim();
+    if (!novoNome) {
+      this.messageService.add({ severity: 'warn', summary: 'Informe um nome para a família.', life: 2500 });
+      return;
+    }
+    this.editandoFamilia = true;
+    this.cdr.detectChanges();
+    this.familiaService.editarFamilia(this.familiaId, novoNome, this.fotoFamiliaEdicao).subscribe({
+      next: () => {
+        this.editandoFamilia = false;
+        this.modalEditarFamiliaAberto = false;
+        this.nomeFamilia = novoNome;
+        this.foto = this.fotoFamiliaEdicao;
+        this.sucessoAoSalvar("Dados da família atualizados!");
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.editandoFamilia = false;
+        this.erroAoSalvar(erro.error?.message || "Não foi possível atualizar a família.", erro);
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  ehUsuarioLogado(membro: Usuario): boolean {
+    if (this.meuUsuarioId != null && membro.id === this.meuUsuarioId) return true;
+    return !!this.meuUsername && (membro.username || '').trim().toLowerCase() === this.meuUsername.toLowerCase();
+  }
+
+  podeRemoverMembro(membro: Usuario): boolean {
+    return this.ehAdminFamilia && !this.ehUsuarioLogado(membro) && !this.ehCriador(membro);
+  }
+
   handleModalPromoverAberto() {
     if (!this.ehAdminFamilia || this.promovendo) return;
     this.modalPromoverAberto = !this.modalPromoverAberto;
@@ -372,113 +970,183 @@ export class FamiliaComponent {
     console.log("Lista de convidados limpa");
   }
   limparNomeConvidado(){
-    this.value = "";
-    this.message = "";
-    this.cdr.detectChanges();
+    this.limparSelecaoCriacao();
   }
-  adicionarNaListaConvidados(nickname:string) {
-    if (nickname.trim() === "") {
-      this.message = "O nickname não pode ser vazio.";
+  adicionarNaListaConvidados(identificador: string) {
+    if (this.usuarioSelecionadoCriacao) {
+      const sel = this.usuarioSelecionadoCriacao;
+      if (this.convidados.some((c) => String(c[0]).toLowerCase() === sel.username.toLowerCase())) {
+        this.message = "Este usuário já foi adicionado à lista de convidados.";
+      } else {
+        this.convidados = [
+          ...this.convidados,
+          [sel.username, { id: sel.id, username: sel.username, nome: sel.nome, fotoPerfil: sel.fotoPerfil }],
+        ];
+        this.message = "";
+      }
+      this.limparSelecaoCriacao();
+      return;
+    }
+
+    const limpo = (identificador || '').trim().replace(/^@+/, '');
+    if (!limpo) {
+      this.message = "Informe um usuário ou e-mail.";
       this.cdr.detectChanges();
       return;
     }
 
-    if (this.convidados.some(convidado => convidado[0] === nickname)) {
-      this.message = "Este usuário já foi adicionado à lista de convidados.";
-      this.cdr.detectChanges();
-      return;
-    }
-
-    if (nickname.trim().toLowerCase() == this.userLogado?.sub?.trim().toLowerCase()) {
+    if (
+      limpo.toLowerCase() === this.meuUsername.toLowerCase() ||
+      (this.meuEmail && limpo.toLowerCase() === this.meuEmail.toLowerCase())
+    ) {
       this.message = "Você não pode convidar a si mesmo.";
       this.cdr.detectChanges();
       return;
     }
 
-    this.familiaService.verificarUsuarioExistente(nickname).subscribe(existe => {
-      if (!existe) {
-        this.message = "Usuário não encontrado.";
+    this.buscandoConvidado = true;
+    this.message = "";
+    this.mostrarSugestoesCriacao = false;
+    this.usuarioNaoEncontradoCriacao = false;
+    this.cdr.detectChanges();
+
+    this.familiaService.buscarUsuariosPorNickname(limpo).subscribe({
+      next: (user: any) => {
+        this.buscandoConvidado = false;
+        const usernameReal = (user?.username || limpo).trim();
+        if (this.convidados.some((c) => String(c[0]).toLowerCase() === usernameReal.toLowerCase())) {
+          this.message = "Este usuário já foi adicionado à lista de convidados.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (user?.id === this.meuUsuarioId) {
+          this.message = "Você não pode convidar a si mesmo.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (user?.idFamilia != null) {
+          this.message = "Este usuário já pertence a uma família.";
+          this.cdr.detectChanges();
+          return;
+        }
+        this.convidados = [...this.convidados, [usernameReal, user]];
+        this.limparSelecaoCriacao();
+      },
+      error: () => {
+        this.buscandoConvidado = false;
+        this.usuarioNaoEncontradoCriacao = true;
+        this.mostrarSugestoesCriacao = true;
+        this.message = "";
         this.cdr.detectChanges();
-      } else if (nickname === this.userLogado?.sub) {
-        this.message = "Você não pode convidar a si mesmo.";
-        this.cdr.detectChanges();
-      } else {
-        this.familiaService.buscarUsuariosPorNickname(nickname).subscribe(user => {
-          this.familiaService.usuarioTemFamilia(nickname).subscribe(temFamilia => {
-            if (temFamilia) {
-              this.message = "Este usuário já pertence a uma família.";
-              this.cdr.detectChanges();
-              return;
-            }
-            this.convidados = [...this.convidados, [nickname, user]];
-            this.message = "";
-            this.value = "";
-            this.cdr.detectChanges();
-          });
-        });
       }
     });
   }
   removerConvidado(nickname:string) {
     this.convidados = this.convidados.filter(convidado => convidado[0] !== nickname);
-    console.log("Usuário removido:", nickname);
     this.cdr.detectChanges();
   }
-  adicionarMembro(nickname:string) {
-    if (!this.ehAdminFamilia) return;
+  adicionarMembro(identificador: string) {
+    if (!this.ehAdminFamilia || !this.familiaId) return;
     this.submitted = true;
-    if (nickname.trim() === "") {
-      this.message = "O nickname não pode ser vazio.";
+    const limpo = (identificador || '').trim().replace(/^@+/, '');
+
+    // Se há chips selecionados (estilo Gmail) e nada pendente no input, envia todos de uma vez
+    if (this.selecionadosModal.length > 0 && !limpo) {
+      this.enviarLoteConvitesModal(this.selecionadosModal.map((u) => u.username));
+      return;
+    }
+
+    if (!limpo) {
+      this.message = "Selecione ou digite pelo menos um usuário ou e-mail.";
       this.cdr.detectChanges();
       return;
     }
-    if (this.convidados.some(convidado => convidado[0] === nickname)) {
-      this.message = "Este usuário já foi adicionado à lista de convidados.";
-      this.cdr.detectChanges();
-      return;
-    }
-    if (nickname.trim().toLowerCase() === this.userLogado?.sub?.trim().toLowerCase()) {
+
+    if (
+      limpo.toLowerCase() === this.meuUsername.toLowerCase() ||
+      (this.meuEmail && limpo.toLowerCase() === this.meuEmail.toLowerCase())
+    ) {
       this.message = "Você não pode convidar a si mesmo.";
       this.cdr.detectChanges();
       return;
     }
-    this.familiaService.verificarUsuarioExistente(nickname).subscribe(existe => {
-      if (!existe) {
-        this.message = "Usuário não encontrado.";
+
+    this.buscandoConvidado = true;
+    this.message = "";
+    this.mostrarSugestoesModal = false;
+    this.cdr.detectChanges();
+
+    this.familiaService.buscarUsuariosPorNickname(limpo).subscribe({
+      next: (user: any) => {
+        if (user?.id === this.meuUsuarioId) {
+          this.buscandoConvidado = false;
+          this.message = "Você não pode convidar a si mesmo.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (user?.idFamilia != null) {
+          this.buscandoConvidado = false;
+          this.message = "Este usuário já pertence a uma família.";
+          this.cdr.detectChanges();
+          return;
+        }
+        const usernameReal = (user?.username || limpo).trim();
+        const todosUsernames = Array.from(new Set([
+          ...this.selecionadosModal.map((u) => u.username),
+          usernameReal
+        ]));
+        this.enviarLoteConvitesModal(todosUsernames);
+      },
+      error: () => {
+        this.buscandoConvidado = false;
+        this.usuarioNaoEncontradoModal = true;
+        this.mostrarSugestoesModal = true;
+        this.message = "";
         this.cdr.detectChanges();
       }
-      else {
-        this.familiaService.buscarUsuariosPorNickname(nickname).subscribe(user => {
-          this.familiaService.usuarioTemFamilia(nickname).subscribe(temFamilia => {
-            if (temFamilia) {
-              this.message = "Este usuário já pertence a uma família.";
-              this.cdr.detectChanges();
-              return;
-            }
-            this.conviteService.enviarConvite(nickname, this.familiaId!).subscribe({
-              next: () => {
-                this.sucessoAoSalvar("Convite enviado com sucesso!");
-                this.handleModalAdicionarAberto();
-                this.message = "";
-                this.value = "";
-                this.submitted = false;
-                this.cdr.detectChanges();
-              },
-              error: (erro: HttpErrorResponse) => {
-                this.message = erro.error?.message || "Erro ao enviar convite.";
-                this.cdr.detectChanges();
-              }
-            });
-          });
-        });
+    });
+  }
+
+  private enviarLoteConvitesModal(usernames: string[]): void {
+    if (!this.familiaId || usernames.length === 0) return;
+    this.buscandoConvidado = true;
+    this.message = "";
+    this.cdr.detectChanges();
+
+    const requisicoes = usernames.map((u) =>
+      this.conviteService.enviarConvite(u, this.familiaId!).pipe(
+        catchError((erro: HttpErrorResponse) => of({ erro: erro.error?.message || `Erro ao convidar @${u}`, username: u }))
+      )
+    );
+
+    forkJoin(requisicoes).subscribe((resultados) => {
+      this.buscandoConvidado = false;
+      const falhas = resultados.filter((r: any) => r && r.erro);
+      const sucessos = resultados.length - falhas.length;
+
+      if (sucessos > 0) {
+        this.sucessoAoSalvar(
+          sucessos === 1
+            ? 'Convite enviado com sucesso!'
+            : `${sucessos} convites enviados com sucesso!`
+        );
+        this.carregarConvitesPendentes();
+      }
+
+      if (falhas.length > 0) {
+        this.message = (falhas[0] as any).erro;
+        const comErro = new Set(falhas.map((f: any) => String(f.username || '').toLowerCase()));
+        this.selecionadosModal = this.selecionadosModal.filter((u) => comErro.has(u.username.toLowerCase()));
+        this.cdr.detectChanges();
+      } else {
+        this.handleModalAdicionarAberto();
+        this.cdr.detectChanges();
       }
     });
   }
   /** Membros que podem ser removidos: todos, exceto o próprio usuário logado e o criador da família. */
   get membrosRemoviveis(): Usuario[] {
-    const eu = (this.userLogado?.sub || '').trim().toLowerCase();
-    return this.membros.filter(m =>
-      (m.username || '').trim().toLowerCase() !== eu && !this.ehCriador(m));
+    return this.membros.filter((m) => this.podeRemoverMembro(m));
   }
 
   /** Relatório da família: disponível apenas para administradores da família. */
@@ -490,85 +1158,22 @@ export class FamiliaComponent {
   ehCriador(membro: Usuario): boolean {
     return this.criadorId != null && membro.id === this.criadorId;
   }
-
-  get todosSelecionados(): boolean {
-    return this.membrosRemoviveis.length > 0
-      && this.selecionadosParaRemover.length === this.membrosRemoviveis.length;
-  }
-
-  estaSelecionado(username: string): boolean {
-    return this.selecionadosParaRemover.includes(username);
-  }
-
-  alternarSelecao(username: string) {
-    this.selecionadosParaRemover = this.estaSelecionado(username)
-      ? this.selecionadosParaRemover.filter(u => u !== username)
-      : [...this.selecionadosParaRemover, username];
-  }
-
-  alternarTodos() {
-    this.selecionadosParaRemover = this.todosSelecionados
-      ? []
-      : this.membrosRemoviveis.map(m => m.username);
-  }
-
-  removerSelecionados() {
-    if (!this.ehAdminFamilia || this.removendo || !this.familiaId) return;
-    const eu = (this.userLogado?.sub || '').trim().toLowerCase();
-    const removiveis = new Set(this.membrosRemoviveis.map(m => m.username));
-    const alvos = this.selecionadosParaRemover.filter(u => u.trim().toLowerCase() !== eu && removiveis.has(u));
-    if (alvos.length === 0) return;
-
-    const familiaId = this.familiaId;
-    this.removendo = true;
-    this.cdr.detectChanges();
-
-    // Em sequência (e não em paralelo): o backend promove um novo admin ao remover o último admin.
-    from(alvos).pipe(
-      concatMap(username =>
-        this.familiaService.removerUsuarioDaFamilia(familiaId, username).pipe(
-          map(() => ({ username, ok: true })),
-          catchError((erro: HttpErrorResponse) => {
-            console.error(erro);
-            return of({ username, ok: false });
-          })
-        )
-      ),
-      toArray()
-    ).subscribe(resultados => {
-      const removidos = resultados.filter(r => r.ok).length;
-      const falhas = resultados.length - removidos;
-
-      this.removendo = false;
-      this.selecionadosParaRemover = [];
-      this.modalRemoverAberto = false;
-
-      if (falhas === 0) {
-        this.sucessoAoSalvar(removidos === 1 ? "Membro removido da família com sucesso!" : `${removidos} membros removidos da família com sucesso!`);
-      } else if (removidos === 0) {
-        this.messageService.add({ severity: 'error', summary: 'Não foi possível remover os membros selecionados.', life: 3000 });
-      } else {
-        this.messageService.add({ severity: 'warn', summary: `${removidos} removido(s); ${falhas} não puderam ser removidos.`, life: 4000 });
-      }
-
-      this.carregarDadosFamilia();
-      this.cdr.detectChanges();
-    });
-  }
   criarFamilia() {
     this.submitted = true;
     if (this.criando || this.fotoCarregando) return;
     if (!this.nomeFamilia.trim()) return;
-    if (this.convidados.length === 0) {
-        this.message = "Adicione pelo menos um convidado para criar a família.";
-        this.cdr.detectChanges();
-        return;
-    }
     this.criando = true;
     this.familiaService.criarFamilia(this.nomeFamilia.trim(), this.foto || undefined).subscribe({
       next: (familiaCriada) => {
         const familiaId = familiaCriada.id;
         const convidados = this.convidados.map(([nickname]) => nickname);
+
+        if (convidados.length === 0) {
+          this.criando = false;
+          this.sucessoAoSalvar("Família criada com sucesso!");
+          this.resetarFormulario();
+          return;
+        }
 
         forkJoin(
           convidados.map(nickname =>
@@ -668,28 +1273,52 @@ export class FamiliaComponent {
   resetNome(){
       this.nomeFamilia = "";
   }
-  buscarPorDescricao(descricao: string): void {
-    if (!descricao || descricao.trim() === '') {
-      this.transacoesDados = this.todasTransacoes;
-      this.cdr.detectChanges();
-      return;
-    }
-    this.familiaService.buscarTransacoesFamiliaPorDescricao(this.familiaId!, descricao).subscribe({
-      next: (res: ITransacoes[]) => {
-        this.transacoesDados = res;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        const termo = descricao.toLowerCase();
-        this.transacoesDados = this.todasTransacoes.filter(t =>
-          (t.descricao && t.descricao.toLowerCase().includes(termo)) ||
-          (t.categoria && String(t.categoria).toLowerCase().includes(termo)) ||
-          (t.membroUsername && t.membroUsername.toLowerCase().includes(termo)) ||
-          (t.membroNome && t.membroNome.toLowerCase().includes(termo))
-        );
-        this.cdr.detectChanges();
+  get temFiltroMovimentacaoAtivo(): boolean {
+    return !!(
+      this.filtroTextoMovimentacao.trim() ||
+      this.filtroMembroMovimentacao !== 'TODOS' ||
+      this.filtroTipoMovimentacao !== 'TODOS' ||
+      this.filtroEstadoMovimentacao !== 'TODOS'
+    );
+  }
+
+  aplicarFiltrosMovimentacoes(): void {
+    const termo = this.filtroTextoMovimentacao.trim().toLowerCase();
+    this.transacoesDados = this.todasTransacoes.filter((t) => {
+      if (this.filtroMembroMovimentacao !== 'TODOS') {
+        const u = (t.membroUsername || '').trim().toLowerCase();
+        if (u !== this.filtroMembroMovimentacao.toLowerCase()) return false;
       }
+      if (this.filtroTipoMovimentacao !== 'TODOS' && t.tipo !== this.filtroTipoMovimentacao) {
+        return false;
+      }
+      if (this.filtroEstadoMovimentacao !== 'TODOS' && t.estado !== this.filtroEstadoMovimentacao) {
+        return false;
+      }
+      if (termo) {
+        const bate =
+          (t.descricao && String(t.descricao).toLowerCase().includes(termo)) ||
+          (t.categoria && String(t.categoria).toLowerCase().includes(termo)) ||
+          (t.membroUsername && String(t.membroUsername).toLowerCase().includes(termo)) ||
+          (t.membroNome && String(t.membroNome).toLowerCase().includes(termo));
+        if (!bate) return false;
+      }
+      return true;
     });
+    this.cdr.detectChanges();
+  }
+
+  limparFiltrosMovimentacoes(): void {
+    this.filtroTextoMovimentacao = "";
+    this.filtroMembroMovimentacao = "TODOS";
+    this.filtroTipoMovimentacao = "TODOS";
+    this.filtroEstadoMovimentacao = "TODOS";
+    this.aplicarFiltrosMovimentacoes();
+  }
+
+  buscarPorDescricao(descricao: string): void {
+    this.filtroTextoMovimentacao = descricao || '';
+    this.aplicarFiltrosMovimentacoes();
   }
   private erroAoSalvar(mensagem: string, erro: any) {
     console.error(erro);

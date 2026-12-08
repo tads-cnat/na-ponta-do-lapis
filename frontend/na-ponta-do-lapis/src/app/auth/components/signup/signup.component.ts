@@ -8,7 +8,7 @@ import { AuthService } from '../../service/auth.service';
 import { StorageService } from '../../service/storage.service';
 import { MessageService } from 'primeng/api';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GoogleConsentDialogComponent } from '../google-consent-dialog/google-consent-dialog.component';
 import { ForcaSenhaComponent } from '../../../shared/components/forca-senha/forca-senha.component';
 
@@ -47,12 +47,15 @@ export class SignupComponent implements AfterViewInit {
   readonly googleButtonState = signal<'loading' | 'ready' | 'unavailable'>('loading');
   readonly googleConsentVisible = signal(false);
   readonly googleConsentDados = signal<{ idToken: string; nome: string; email: string; fotoUrl: string | null } | null>(null);
+  readonly codigoConviteFamilia = signal<string | null>(null);
+  readonly nomeFamiliaConvite = signal<string | null>(null);
 
   constructor(
     private fb: FormBuilder,
     private authService: AuthService,
     private messageService: MessageService,
-    private router: Router) {
+    private router: Router,
+    private route: ActivatedRoute) {
     this.registerForm = fb.group({
       nomeCompleto: ['', [Validators.required, Validators.minLength(3)]],
       email: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
@@ -66,7 +69,26 @@ export class SignupComponent implements AfterViewInit {
       novoEmail: ['', [Validators.required, Validators.email, Validators.maxLength(100)]],
     });
     this.configurarVerificacaoUsername();
+    this.carregarConviteDaUrl();
     this.destroyRef.onDestroy(() => this.limparTimerReenvio());
+  }
+
+  private carregarConviteDaUrl(): void {
+    const codigo = (this.route.snapshot.queryParamMap.get('convite') || '').trim();
+    if (!codigo) return;
+    this.codigoConviteFamilia.set(codigo);
+    this.authService.consultarConviteFamilia(codigo).subscribe({
+      next: (res) => {
+        if (res?.valido && res.nomeFamilia) {
+          this.nomeFamiliaConvite.set(res.nomeFamilia);
+          this.codigoConviteFamilia.set(res.codigoConvite || codigo);
+        } else {
+          this.codigoConviteFamilia.set(null);
+          this.nomeFamiliaConvite.set(null);
+        }
+      },
+      error: () => {}
+    });
   }
 
   ngAfterViewInit(): void {
@@ -106,7 +128,12 @@ export class SignupComponent implements AfterViewInit {
     this.loading = true;
 
     const { termos, ...dados } = this.registerForm.value;
-    const payload = { ...dados, termosAceitos: !!termos };
+    const codigoConvite = this.codigoConviteFamilia();
+    const payload = {
+      ...dados,
+      termosAceitos: !!termos,
+      ...(codigoConvite ? { codigoConvite } : {})
+    };
 
     this.authService.register(payload).subscribe({
       next: (res) => {

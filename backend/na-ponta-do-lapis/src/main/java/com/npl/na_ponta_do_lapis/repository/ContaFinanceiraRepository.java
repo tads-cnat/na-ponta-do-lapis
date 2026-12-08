@@ -18,11 +18,14 @@ public interface ContaFinanceiraRepository extends JpaRepository<ContaFinanceira
     @Query("SELECT c FROM ContaFinanceira c WHERE c.id = :id")
     Optional<ContaFinanceira> findByIdForUpdate(@Param("id") Long id);
 
-    @Query("SELECT c FROM ContaFinanceira c WHERE c.usuario.email = :email")
-    List<ContaFinanceira> buscarContaFinanceiraUsuarioLogado(String email);
+    @Query("SELECT c FROM ContaFinanceira c JOIN FETCH c.usuario WHERE c.usuario.email = :email")
+    List<ContaFinanceira> buscarContaFinanceiraUsuarioLogado(@Param("email") String email);
 
-    @Query("SELECT c FROM ContaFinanceira c WHERE c.usuario.familia.id = :familiaId")
-    List<ContaFinanceira> findByFamilia(Long familiaId);
+    @Query("SELECT c FROM ContaFinanceira c JOIN FETCH c.usuario WHERE c.usuario.familia.id = :familiaId")
+    List<ContaFinanceira> findByFamilia(@Param("familiaId") Long familiaId);
+
+    @Query("SELECT c FROM ContaFinanceira c JOIN FETCH c.usuario")
+    List<ContaFinanceira> findAllComUsuario();
 
     java.util.Optional<ContaFinanceira> findByPluggyAccountIdAndUsuarioId(String pluggyAccountId, Long usuarioId);
 

@@ -58,7 +58,10 @@ public class ConviteService {
             throw new AccessDeniedException("Família do convite não corresponde à família do solicitante.");
         }
 
-        Usuario destinatario = usuarioRepository.findByUsername(conviteDTO.destinatarioUsername());
+        String identificador = conviteDTO.destinatarioUsername().trim().replaceAll("^@+", "");
+        Usuario destinatario = usuarioRepository.findByUsernameIgnoreCase(identificador)
+                .or(() -> usuarioRepository.findByEmailIgnoreCase(identificador))
+                .orElseGet(() -> usuarioRepository.findByUsername(identificador));
         if (destinatario == null) {
             throw new NotFoundException("Usuário destinatário não encontrado.");
         }
@@ -184,8 +187,46 @@ public class ConviteService {
     public List<ConviteResponseDTO> listarPendentes(Usuario usuario) {
         return conviteRepository.findByDestinatarioAndStatus(usuario, StatusConvite.PENDENTE)
                 .stream()
-                .map(convite -> new ConviteResponseDTO(convite))
+                .map(ConviteResponseDTO::new)
                 .toList();
+    }
+
+    public List<ConviteResponseDTO> listarPendentesDaFamilia(Long familiaId, Usuario solicitante) {
+        boolean ehAdminSite = solicitante.getPapel() == com.npl.na_ponta_do_lapis.entity.enums.Papel.ADMIN_SITE;
+        boolean ehMembro = solicitante.getFamilia() != null && solicitante.getFamilia().getId().equals(familiaId);
+        if (!ehAdminSite && !ehMembro) {
+            throw new AccessDeniedException("Você não pertence a esta família.");
+        }
+        return conviteRepository.findByFamiliaIdAndStatus(familiaId, StatusConvite.PENDENTE)
+                .stream()
+                .map(ConviteResponseDTO::new)
+                .toList();
+    }
+
+    @Transactional
+    public void cancelarConvite(Long conviteId, Usuario solicitante) {
+        Convite convite = conviteRepository.findById(conviteId)
+                .orElseThrow(() -> new NotFoundException("Convite não encontrado."));
+        boolean ehAdminSite = solicitante.getPapel() == com.npl.na_ponta_do_lapis.entity.enums.Papel.ADMIN_SITE;
+        boolean ehAdminDaFamilia = solicitante.getFamilia() != null
+                && convite.getFamilia() != null
+                && solicitante.getFamilia().getId().equals(convite.getFamilia().getId())
+                && solicitante.isAdminFamilia();
+        if (!ehAdminSite && !ehAdminDaFamilia) {
+            throw new AccessDeniedException("Apenas administradores da família podem cancelar convites.");
+        }
+        if (convite.getStatus() != StatusConvite.PENDENTE) {
+            throw new BusinessException("Este convite não está mais pendente.");
+        }
+        if (convite.getDestinatario() != null && convite.getFamilia() != null) {
+            notificacaoService.atualizarStatusConviteNotificacao(
+                    convite.getDestinatario().getId(),
+                    conviteId,
+                    "RECUSADO",
+                    convite.getFamilia().getNome()
+            );
+        }
+        conviteRepository.delete(convite);
     }
 
     public ConviteResponseDTO buscarPorId(Long conviteId, Usuario usuario) {

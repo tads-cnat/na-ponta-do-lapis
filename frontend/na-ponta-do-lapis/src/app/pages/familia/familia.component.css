@@ -1,0 +1,6 @@
+/* Permite que o dropdown de sugestões de convite flutue acima do modal sem redimensioná-lo */
+:host ::ng-deep .npl-dialog-convite,
+:host ::ng-deep .npl-dialog-convite .p-dialog-content {
+  overflow: visible !important;
+}
+

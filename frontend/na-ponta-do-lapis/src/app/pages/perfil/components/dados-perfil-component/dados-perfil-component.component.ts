@@ -52,15 +52,23 @@ export class DadosPerfilComponent implements OnInit {
     });
   }
 
-  public obterPapel(): string {
+  public obterPapeis(): string[] {
     const p = this.usuarioLogado?.papel?.toUpperCase();
+    const papeis: string[] = [];
     if (p === 'ADMIN_SITE') {
-      return this.usuarioLogado?.adminFamilia
-        ? 'Administrador do Sistema • Admin da Família'
-        : 'Administrador do Sistema';
+      papeis.push('Admin do Sistema');
     }
-    if (this.usuarioLogado?.adminFamilia) return 'Administrador da Família';
-    return this.usuarioLogado?.idFamilia ? 'Membro' : 'Usuário';
+    if (this.usuarioLogado?.adminFamilia) {
+      papeis.push('Admin da Família');
+    }
+    if (papeis.length === 0) {
+      papeis.push(this.usuarioLogado?.idFamilia ? 'Membro' : 'Usuário');
+    }
+    return papeis;
+  }
+
+  public obterPapel(): string {
+    return this.obterPapeis().join(' • ');
   }
 
   public obterMoeda(): string {
