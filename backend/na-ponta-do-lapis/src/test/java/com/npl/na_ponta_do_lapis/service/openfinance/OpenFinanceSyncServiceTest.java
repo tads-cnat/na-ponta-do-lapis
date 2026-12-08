@@ -169,7 +169,7 @@ class OpenFinanceSyncServiceTest {
         when(pluggyClient.listarTransacoes(eq("valid-api-key"), eq("pluggy-acc-1"), any(LocalDate.class), any(LocalDate.class)))
                 .thenReturn(txNode);
 
-        when(transacaoRepository.findByPluggyTransactionId("tx-pluggy-100")).thenReturn(Optional.empty());
+        when(transacaoRepository.findAllByPluggyTransactionIdIn(anyCollection())).thenReturn(java.util.List.of());
 
         TipoCategoria catTransporte = new TipoCategoria();
         catTransporte.setNome("Transporte");
