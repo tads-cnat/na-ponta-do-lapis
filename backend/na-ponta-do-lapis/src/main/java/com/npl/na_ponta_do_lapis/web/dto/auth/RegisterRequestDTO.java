@@ -27,7 +27,9 @@ public record RegisterRequestDTO(
 
         String passwordConfirmation,
 
-        Boolean termosAceitos
+        Boolean termosAceitos,
+
+        String codigoConvite
 ) {
     public RegisterRequestDTO(
             String nomeCompleto,
@@ -37,7 +39,19 @@ public record RegisterRequestDTO(
             String password,
             String passwordConfirmation
     ) {
-        this(nomeCompleto, email, username, telefone, password, passwordConfirmation, Boolean.TRUE);
+        this(nomeCompleto, email, username, telefone, password, passwordConfirmation, Boolean.TRUE, null);
+    }
+
+    public RegisterRequestDTO(
+            String nomeCompleto,
+            String email,
+            String username,
+            String telefone,
+            String password,
+            String passwordConfirmation,
+            Boolean termosAceitos
+    ) {
+        this(nomeCompleto, email, username, telefone, password, passwordConfirmation, termosAceitos, null);
     }
     public Usuario toEntity(){
         Usuario usuario = new Usuario();

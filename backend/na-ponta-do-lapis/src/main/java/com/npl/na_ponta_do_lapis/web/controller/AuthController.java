@@ -36,6 +36,9 @@ public class AuthController {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private DemoAccountService demoAccountService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private com.npl.na_ponta_do_lapis.repository.FamiliaRepository familiaRepository;
+
     @Value("${google.client-id:}")
     private String googleClientId;
 
@@ -75,6 +78,20 @@ public class AuthController {
     public ResponseEntity<Map<String, Object>> demoConfig() {
         boolean enabled = demoAccountService != null && demoAccountService.isEnabled();
         return ResponseEntity.ok(Map.of("enabled", enabled));
+    }
+
+    @GetMapping("/convite-familia/{codigo}")
+    public ResponseEntity<Map<String, Object>> consultarConviteFamilia(@PathVariable String codigo) {
+        if (familiaRepository == null || codigo == null || codigo.isBlank()) {
+            return ResponseEntity.ok(Map.of("valido", false));
+        }
+        return familiaRepository.findByCodigoConviteIgnoreCase(codigo.strip())
+                .map(f -> ResponseEntity.ok(Map.<String, Object>of(
+                        "valido", true,
+                        "nomeFamilia", f.getNome(),
+                        "codigoConvite", f.getCodigoConvite()
+                )))
+                .orElseGet(() -> ResponseEntity.ok(Map.of("valido", false)));
     }
 
     @PostMapping("/demo")

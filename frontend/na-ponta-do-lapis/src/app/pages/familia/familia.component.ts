@@ -7,7 +7,7 @@ import { InputText } from "primeng/inputtext";
 import { FamiliaService, SugestaoUsuarioConvite } from './service/familia.service';
 import { AuthService } from '../../auth/service/auth.service';
 import { ConviteService } from '../../shared/service/convite.service';
-import { ConviteResponse } from '../../model/IConvite.model';
+import { ConviteResponse, StatusConvite } from '../../model/IConvite.model';
 import { inject } from '@angular/core';
 import { StorageService } from '../../auth/service/storage.service';
 import { Router } from '@angular/router';
@@ -93,8 +93,17 @@ export class FamiliaComponent {
   convidados: any[] = [];
   membros: Usuario[] = [];
   convitesPendentes: ConviteResponse[] = [];
+  convitesRecebidos: ConviteResponse[] = [];
+  respondendoConviteRecebidoId: number | null = null;
   cancelandoConviteId: number | null = null;
   contas: IContas[] = [];
+  codigoConvite: string = "";
+
+  // Filtros das Movimentações da Família
+  filtroTextoMovimentacao: string = "";
+  filtroMembroMovimentacao: string = "TODOS";
+  filtroTipoMovimentacao: 'TODOS' | 'RECEITA' | 'DESPESA' = 'TODOS';
+  filtroEstadoMovimentacao: 'TODOS' | 'REALIZADA' | 'PENDENTE' = 'TODOS';
   submitted: boolean = false;
   carregandoFamilia: boolean = true;
   buscandoConvidado: boolean = false;
@@ -396,13 +405,18 @@ export class FamiliaComponent {
 
   private montarTextoConviteExterno(): { urlCadastro: string; assunto: string; mensagem: string } {
     const origin = typeof window !== 'undefined' ? window.location.origin : 'https://napontadolapis.app';
-    const urlCadastro = `${origin}/signup`;
+    const codigo = (this.codigoConvite || '').trim();
+    const urlCadastro = codigo
+      ? `${origin}/signup?convite=${encodeURIComponent(codigo)}`
+      : `${origin}/signup`;
     const nome = (this.nomeFamilia || '').trim();
     const grupo = nome ? `à família "${nome}"` : 'ao meu grupo familiar';
     const assunto = nome
       ? `Convite para a família ${nome} no Na Ponta do Lápis`
       : 'Convite para o Na Ponta do Lápis';
-    const mensagem = `Oi! Estou te convidando para participar ${grupo} no Na Ponta do Lápis para organizarmos nossas finanças juntos.\n\nCrie sua conta gratuita aqui: ${urlCadastro}\n\nDepois que criar, me avise seu usuário ou e-mail para eu te enviar o convite da família!`;
+    const mensagem = codigo
+      ? `Oi! Estou te convidando para participar ${grupo} no Na Ponta do Lápis para organizarmos nossas finanças juntos.\n\nCrie sua conta gratuita por este link: ${urlCadastro}\n\nAssim que concluir o cadastro, o convite da família já aparece automaticamente para você aceitar!`
+      : `Oi! Estou te convidando para participar ${grupo} no Na Ponta do Lápis para organizarmos nossas finanças juntos.\n\nCrie sua conta gratuita aqui: ${urlCadastro}\n\nDepois que criar, me avise seu usuário ou e-mail para eu te enviar o convite da família!`;
     return { urlCadastro, assunto, mensagem };
   }
 
@@ -446,11 +460,13 @@ export class FamiliaComponent {
         this.cdr.detectChanges();
 
         if (this.familiaId) {
+          this.convitesRecebidos = [];
           this.familiaService.buscarFamiliaPorId(this.familiaId).subscribe({
             next: (res: any) => {
               if (res && res.nome) {
                 this.nomeFamilia = res.nome;
                 this.criadorId = res.criadorId ?? null;
+                this.codigoConvite = res.codigoConvite || "";
                 this.foto = res.foto || res.fotoFamilia || "";
                 this.cdr.detectChanges();
               }
@@ -475,7 +491,7 @@ export class FamiliaComponent {
           this.familiaService.buscarTransacoesPorFamilia(this.familiaId).subscribe({
             next: (res: any[]) => {
               this.todasTransacoes = res;
-              this.transacoesDados = res;
+              this.aplicarFiltrosMovimentacoes();
               this.atualizarCalculos();
               this.cdr.detectChanges();
             },
@@ -498,6 +514,10 @@ export class FamiliaComponent {
           });
 
           this.carregarConvitesPendentes();
+        } else {
+          this.codigoConvite = "";
+          this.convitesPendentes = [];
+          this.carregarConvitesRecebidos();
         }
       },
       error: () => {
@@ -668,6 +688,43 @@ export class FamiliaComponent {
     this.mostrarSugestoesModal = false;
     this.selecionadosModal = [];
     this.usuarioNaoEncontradoModal = false;
+  }
+
+  carregarConvitesRecebidos(): void {
+    this.conviteService.listarPendentes().subscribe({
+      next: (lista) => {
+        this.convitesRecebidos = lista || [];
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.convitesRecebidos = [];
+      }
+    });
+  }
+
+  responderConviteRecebido(convite: ConviteResponse, aceitar: boolean): void {
+    if (this.respondendoConviteRecebidoId != null) return;
+    this.respondendoConviteRecebidoId = convite.id;
+    this.cdr.detectChanges();
+    const status: StatusConvite = aceitar ? 'ACEITO' : 'RECUSADO';
+    this.conviteService.responderConvite(convite.id, status).subscribe({
+      next: () => {
+        this.respondendoConviteRecebidoId = null;
+        if (aceitar) {
+          this.sucessoAoSalvar(`Você entrou na família ${convite.familia?.nome || ''}!`);
+          this.carregarDadosFamilia();
+        } else {
+          this.convitesRecebidos = this.convitesRecebidos.filter((c) => c.id !== convite.id);
+          this.sucessoAoSalvar('Convite recusado.');
+        }
+        this.cdr.detectChanges();
+      },
+      error: (erro: HttpErrorResponse) => {
+        this.respondendoConviteRecebidoId = null;
+        this.erroAoSalvar(erro.error?.message || 'Não foi possível responder ao convite.', erro);
+        this.cdr.detectChanges();
+      }
+    });
   }
 
   carregarConvitesPendentes(): void {
@@ -1105,16 +1162,18 @@ export class FamiliaComponent {
     this.submitted = true;
     if (this.criando || this.fotoCarregando) return;
     if (!this.nomeFamilia.trim()) return;
-    if (this.convidados.length === 0) {
-        this.message = "Adicione pelo menos um convidado para criar a família.";
-        this.cdr.detectChanges();
-        return;
-    }
     this.criando = true;
     this.familiaService.criarFamilia(this.nomeFamilia.trim(), this.foto || undefined).subscribe({
       next: (familiaCriada) => {
         const familiaId = familiaCriada.id;
         const convidados = this.convidados.map(([nickname]) => nickname);
+
+        if (convidados.length === 0) {
+          this.criando = false;
+          this.sucessoAoSalvar("Família criada com sucesso!");
+          this.resetarFormulario();
+          return;
+        }
 
         forkJoin(
           convidados.map(nickname =>
@@ -1214,28 +1273,52 @@ export class FamiliaComponent {
   resetNome(){
       this.nomeFamilia = "";
   }
-  buscarPorDescricao(descricao: string): void {
-    if (!descricao || descricao.trim() === '') {
-      this.transacoesDados = this.todasTransacoes;
-      this.cdr.detectChanges();
-      return;
-    }
-    this.familiaService.buscarTransacoesFamiliaPorDescricao(this.familiaId!, descricao).subscribe({
-      next: (res: ITransacoes[]) => {
-        this.transacoesDados = res;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        const termo = descricao.toLowerCase();
-        this.transacoesDados = this.todasTransacoes.filter(t =>
-          (t.descricao && t.descricao.toLowerCase().includes(termo)) ||
-          (t.categoria && String(t.categoria).toLowerCase().includes(termo)) ||
-          (t.membroUsername && t.membroUsername.toLowerCase().includes(termo)) ||
-          (t.membroNome && t.membroNome.toLowerCase().includes(termo))
-        );
-        this.cdr.detectChanges();
+  get temFiltroMovimentacaoAtivo(): boolean {
+    return !!(
+      this.filtroTextoMovimentacao.trim() ||
+      this.filtroMembroMovimentacao !== 'TODOS' ||
+      this.filtroTipoMovimentacao !== 'TODOS' ||
+      this.filtroEstadoMovimentacao !== 'TODOS'
+    );
+  }
+
+  aplicarFiltrosMovimentacoes(): void {
+    const termo = this.filtroTextoMovimentacao.trim().toLowerCase();
+    this.transacoesDados = this.todasTransacoes.filter((t) => {
+      if (this.filtroMembroMovimentacao !== 'TODOS') {
+        const u = (t.membroUsername || '').trim().toLowerCase();
+        if (u !== this.filtroMembroMovimentacao.toLowerCase()) return false;
       }
+      if (this.filtroTipoMovimentacao !== 'TODOS' && t.tipo !== this.filtroTipoMovimentacao) {
+        return false;
+      }
+      if (this.filtroEstadoMovimentacao !== 'TODOS' && t.estado !== this.filtroEstadoMovimentacao) {
+        return false;
+      }
+      if (termo) {
+        const bate =
+          (t.descricao && String(t.descricao).toLowerCase().includes(termo)) ||
+          (t.categoria && String(t.categoria).toLowerCase().includes(termo)) ||
+          (t.membroUsername && String(t.membroUsername).toLowerCase().includes(termo)) ||
+          (t.membroNome && String(t.membroNome).toLowerCase().includes(termo));
+        if (!bate) return false;
+      }
+      return true;
     });
+    this.cdr.detectChanges();
+  }
+
+  limparFiltrosMovimentacoes(): void {
+    this.filtroTextoMovimentacao = "";
+    this.filtroMembroMovimentacao = "TODOS";
+    this.filtroTipoMovimentacao = "TODOS";
+    this.filtroEstadoMovimentacao = "TODOS";
+    this.aplicarFiltrosMovimentacoes();
+  }
+
+  buscarPorDescricao(descricao: string): void {
+    this.filtroTextoMovimentacao = descricao || '';
+    this.aplicarFiltrosMovimentacoes();
   }
   private erroAoSalvar(mensagem: string, erro: any) {
     console.error(erro);

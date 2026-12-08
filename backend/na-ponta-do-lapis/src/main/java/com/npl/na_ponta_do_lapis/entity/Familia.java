@@ -28,6 +28,18 @@ public class Familia {
     @JoinColumn(name = "criador_id")
     private Usuario criador;
 
+    /** Código curto compartilhável para convite por link (/signup?convite=CODIGO). */
+    @Column(name = "codigo_convite", length = 16, unique = true)
+    private String codigoConvite;
+
+    public String getCodigoConvite() {
+        return codigoConvite;
+    }
+
+    public void setCodigoConvite(String codigoConvite) {
+        this.codigoConvite = codigoConvite;
+    }
+
     public Usuario getCriador() {
         return criador;
     }
