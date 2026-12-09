@@ -2,6 +2,7 @@
   #botaoAcessibilidade
   type="button"
   class="accessibility-trigger"
+  data-tour="acessibilidade"
   [attr.aria-label]="aberto() ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'"
   aria-haspopup="dialog"
   aria-controls="painel-acessibilidade"
@@ -15,6 +16,7 @@
   <section
     id="painel-acessibilidade"
     class="accessibility-panel"
+    data-tour="acessibilidade"
     role="dialog"
     aria-labelledby="titulo-acessibilidade">
     <header class="accessibility-header">
@@ -88,7 +90,10 @@
     </div>
 
     <footer class="accessibility-footer">
-      <button type="button" class="accessibility-reset" (click)="restaurarPadrao()">Restaurar padrão</button>
+      <button type="button" class="accessibility-reset" (click)="restaurarPadrao()">
+        <i class="pi pi-replay" aria-hidden="true"></i>
+        Restaurar padrões
+      </button>
       <span aria-live="polite">As alterações são aplicadas automaticamente.</span>
     </footer>
   </section>
