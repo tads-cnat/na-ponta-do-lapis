@@ -1,4 +1,5 @@
-import { Component, ElementRef, HostListener, ViewChild, effect, signal } from '@angular/core';
+import { Component, ElementRef, HostListener, ViewChild, effect, inject, signal } from '@angular/core';
+import { TemaApp, ThemeService } from '../../../service/theme.service';
 
 type TamanhoTexto = 'padrao' | 'grande' | 'muito-grande';
 type EspacamentoParagrafos = 'padrao' | 'medio' | 'amplo';
@@ -58,13 +59,18 @@ function lerPreferencias(): PreferenciasAcessibilidade {
 @Component({
   selector: 'app-acessibilidade',
   standalone: true,
+  host: {
+    '[class.app-dark]': "tema() === 'escuro'",
+  },
   templateUrl: './acessibilidade.component.html',
   styleUrl: './acessibilidade.component.css',
 })
 export class AcessibilidadeComponent {
+  private readonly themeService = inject(ThemeService);
   @ViewChild('botaoAcessibilidade') private botaoAcessibilidade?: ElementRef<HTMLButtonElement>;
   readonly aberto = signal(false);
   readonly preferencias = signal<PreferenciasAcessibilidade>(lerPreferencias());
+  readonly tema = this.themeService.tema;
 
   constructor() {
     effect(() => {
@@ -130,6 +136,10 @@ export class AcessibilidadeComponent {
 
   alternarContraste(): void {
     this.atualizar({ altoContraste: !this.preferencias().altoContraste });
+  }
+
+  definirTema(tema: TemaApp): void {
+    this.themeService.definir(tema);
   }
 
   restaurarPadrao(): void {
