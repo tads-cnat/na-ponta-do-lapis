@@ -69,7 +69,6 @@ body {
 
 html {
   --npl-a11y-vision-filter: opacity(1);
-  --npl-a11y-contrast-filter: opacity(1);
   --npl-a11y-saturation-filter: opacity(1);
   --npl-a11y-panel-spacing: 1rem;
 }
@@ -84,6 +83,10 @@ html[data-a11y-font-size='muito-grande'] {
 
 html[data-a11y-font-family='serif'] {
   font-family: Georgia, 'Times New Roman', serif;
+}
+
+html[data-a11y-font-family='serif'] body *:not(.pi):not(.font-mono):not(code):not(pre):not(kbd):not(samp) {
+  font-family: Georgia, 'Times New Roman', serif !important;
 }
 
 html[data-a11y-font-family='sans-serif'] {
@@ -113,12 +116,6 @@ body::after {
   background: transparent;
   content: '';
   pointer-events: none;
-  -webkit-backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
-  backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
-}
-
-html[data-a11y-contrast='high'] {
-  --npl-a11y-contrast-filter: contrast(1.45);
 }
 
 html[data-a11y-saturation='baixa'] {
@@ -701,6 +698,69 @@ html.app-dark {
   html.app-dark .p-select-option:not(.p-select-option-selected):hover {
     background-color: var(--npl-dark-surface-elevated) !important;
     color: var(--npl-dark-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] body,
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(.layout-body, .admin-shell, main) {
+    background-color: var(--npl-a11y-contrast-page) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class^="bg-white"], [class*=" bg-white"]
+  ),
+  html[data-a11y-contrast='high'] :is(.p-card, .p-datatable, .p-dialog, .p-popover, .p-select-overlay, .p-datepicker-panel) {
+    background-color: var(--npl-a11y-contrast-surface) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class^="bg-slate-50"], [class*=" bg-slate-50"],
+    [class^="bg-slate-100"], [class*=" bg-slate-100"],
+    [class^="bg-gray-50"], [class*=" bg-gray-50"],
+    [class^="bg-gray-100"], [class*=" bg-gray-100"],
+    [class^="bg-[#F8FAFC]"], [class*=" bg-[#F8FAFC]"]
+  ) {
+    background-color: var(--npl-a11y-contrast-surface-muted) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="border-slate-100"], [class*="border-slate-200"], [class*="border-slate-300"],
+    [class*="border-gray-100"], [class*="border-gray-200"], [class*="border-gray-300"]
+  ) {
+    border-color: var(--npl-a11y-contrast-border) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="text-slate-500"], [class*="text-slate-400"], [class*="text-slate-300"],
+    [class*="text-gray-500"], [class*="text-gray-400"], [class*="text-gray-300"]
+  ) {
+    color: var(--npl-a11y-contrast-muted) !important;
+  }
+
+  html.app-dark[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="text-slate-900"], [class*="text-slate-800"], [class*="text-slate-700"], [class*="text-slate-600"],
+    [class*="text-gray-900"], [class*="text-gray-800"], [class*="text-gray-700"], [class*="text-gray-600"]
+  ) {
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(input, select, textarea, .p-inputtext, .p-select) {
+    background-color: var(--npl-a11y-contrast-surface) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(input, select, textarea, .p-inputtext)::placeholder {
+    color: var(--npl-a11y-contrast-muted) !important;
+    opacity: 1;
+  }
+
+  html[data-a11y-contrast='high'] :focus-visible {
+    outline: 3px solid var(--npl-a11y-contrast-focus) !important;
+    outline-offset: 2px;
   }
 }
 

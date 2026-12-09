@@ -26,10 +26,12 @@ describe('AcessibilidadeComponent', () => {
     buttons.find((button) => button.textContent?.trim() === 'Grande')!.click();
     buttons.find((button) => button.textContent?.trim() === 'Tritanopia')!.click();
     buttons.find((button) => button.textContent?.trim() === 'Escuro')!.click();
+    buttons.find((button) => button.textContent?.trim() === 'Fonte serifada')!.click();
     fixture.detectChanges();
     TestBed.flushEffects?.();
 
     expect(document.documentElement.dataset['a11yFontSize']).toBe('grande');
+    expect(document.documentElement.dataset['a11yFontFamily']).toBe('serif');
     expect(document.documentElement.getAttribute('data-theme')).toContain('daltonismo-tritanopia');
     expect(JSON.parse(localStorage.getItem('npl-acessibilidade')!).perfilDaltonismo).toBe('tritanopia');
     expect(localStorage.getItem('npl-tema')).toBe('escuro');
