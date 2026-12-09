@@ -6,6 +6,7 @@
 
 /* Na Ponta do Lápis (NPL) Design System */
 @import "./styles/design-system.css";
+@import "./styles/daltonismo.css";
 
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
@@ -64,6 +65,82 @@ p-toggleswitch.p-toggleswitch .p-toggleswitch-handle {
 html,
 body {
   scrollbar-gutter: stable;
+}
+
+html {
+  --npl-a11y-vision-filter: opacity(1);
+  --npl-a11y-contrast-filter: opacity(1);
+  --npl-a11y-saturation-filter: opacity(1);
+}
+
+html[data-a11y-font-size='grande'] {
+  font-size: 112.5%;
+}
+
+html[data-a11y-font-size='muito-grande'] {
+  font-size: 125%;
+}
+
+html[data-a11y-font-family='serif'] {
+  font-family: Georgia, 'Times New Roman', serif;
+}
+
+html[data-a11y-font-family='sans-serif'] {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+html[data-a11y-paragraph-spacing='medio'] p + p {
+  margin-block-start: 0.75em !important;
+}
+
+html[data-a11y-paragraph-spacing='amplo'] p + p {
+  margin-block-start: 1.25em !important;
+}
+
+body::after {
+  position: fixed;
+  z-index: 1090;
+  inset: 0;
+  background: transparent;
+  content: '';
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
+  backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
+}
+
+html[data-a11y-contrast='high'] body::after {
+  --npl-a11y-contrast-filter: contrast(1.45);
+}
+
+html[data-a11y-saturation='baixa'] body::after {
+  --npl-a11y-saturation-filter: saturate(0.45);
+}
+
+html[data-a11y-saturation='alta'] body::after {
+  --npl-a11y-saturation-filter: saturate(1.7);
+}
+
+html[data-a11y-saturation='monocromatica'] body::after {
+  --npl-a11y-saturation-filter: grayscale(1);
+}
+
+html[data-theme~='daltonismo-protanopia'] {
+  --npl-a11y-vision-filter: url(#protanopia);
+}
+
+html[data-theme~='daltonismo-deuteranopia'] {
+  --npl-a11y-vision-filter: url(#deuteranopia);
+}
+
+html[data-theme~='daltonismo-tritanopia'] {
+  --npl-a11y-vision-filter: url(#tritanopia);
+}
+
+.a11y-color-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 html.app-dark {
