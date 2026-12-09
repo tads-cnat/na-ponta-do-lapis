@@ -16,6 +16,7 @@ export interface PassoGuiaCondutor {
   mascoteEstado: MascoteEstado;
   gracinha?: MascoteGracinha;
   eager?: boolean;
+  acaoRapidaTransacao?: boolean;
 }
 
 @Injectable({
@@ -94,6 +95,16 @@ export class GuiaCondutorService {
       eager: true,
     },
     {
+      id: 'acessibilidade',
+      titulo: 'Acessibilidade',
+      descricao:
+        'O botão com ícone de olho fica no canto inferior direito. Use-o para abrir ou fechar o menu; deixei o painel aberto neste passo para você conhecer onde ele aparece.',
+      rota: '/app/dashboard',
+      target: 'acessibilidade',
+      mascoteEstado: 'checking',
+      gracinha: 'joy',
+    },
+    {
       id: 'perfil-familia',
       titulo: 'Perfil e Consultor Grafith IA',
       descricao:
@@ -102,6 +113,7 @@ export class GuiaCondutorService {
       target: 'header-perfil',
       mascoteEstado: 'checking',
       gracinha: 'dance',
+      acaoRapidaTransacao: true,
     },
   ];
 

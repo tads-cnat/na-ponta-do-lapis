@@ -108,7 +108,7 @@ interface SpotlightBox {
           </div>
 
           <!-- Ação rápida no último passo -->
-          @if (guia.ehUltimoPasso()) {
+          @if (guia.passoAtual().acaoRapidaTransacao) {
             <div class="mt-3 pt-2.5 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
@@ -170,6 +170,8 @@ export class GuiaCondutorComponent {
 
   private reposicionarTimer: ReturnType<typeof setTimeout> | null = null;
   private digitacaoTimer: ReturnType<typeof setInterval> | null = null;
+  private passoAcessibilidadeAtivo = false;
+  private painelAcessibilidadeEstavaAberto = false;
 
   readonly lookProgress = computed(() => {
     const box = this.spotlight();
@@ -207,7 +209,7 @@ export class GuiaCondutorComponent {
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     const cardW = Math.min(410, vw - 24);
-    const cardH = this.guia.ehUltimoPasso() ? 295 : 245;
+    const cardH = this.guia.passoAtual().acaoRapidaTransacao ? 295 : 245;
     const gap = 16;
 
     const targetCenterX = box.left + box.width / 2;
@@ -246,6 +248,17 @@ export class GuiaCondutorComponent {
       };
     }
 
+    if (vw >= 768 && box.left - gap - cardW >= 12) {
+      const sideTop = Math.max(16, Math.min(vh - cardH - 16, box.top));
+      return {
+        top: `${Math.round(sideTop)}px`,
+        left: `${Math.round(box.left - cardW - gap)}px`,
+        transform: 'none',
+        direcao: null,
+        setaLeft: '50%',
+      };
+    }
+
     return { top: '50%', left: '50%', transform: 'translate(-50%, -50%)', direcao: null, setaLeft: '50%' };
   });
 
@@ -256,6 +269,7 @@ export class GuiaCondutorComponent {
       const ativo = this.guia.ativo();
       const idx = this.guia.indiceAtual();
       const passo = this.guia.passoAtual();
+      this.sincronizarPainelAcessibilidade(ativo && passo.id === 'acessibilidade');
       if (!ativo) {
         this.spotlight.set(null);
         this.pararDigitacao();
@@ -350,24 +364,42 @@ export class GuiaCondutorComponent {
       return;
     }
 
-    const candidatos = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${targetKey}"]`));
-    const visivel = candidatos.find((el) => {
+    const visiveis = Array.from(document.querySelectorAll<HTMLElement>(`[data-tour="${targetKey}"]`)).filter((el) => {
       const rect = el.getBoundingClientRect();
       return el.offsetParent !== null && rect.width > 0 && rect.height > 0;
     });
 
-    if (!visivel) {
+    if (!visiveis.length) {
       this.spotlight.set(null);
       return;
     }
 
-    const rect = visivel.getBoundingClientRect();
+    const retangulos = visiveis.map((el) => el.getBoundingClientRect());
+    const left = Math.min(...retangulos.map((rect) => rect.left));
+    const top = Math.min(...retangulos.map((rect) => rect.top));
+    const right = Math.max(...retangulos.map((rect) => rect.right));
+    const bottom = Math.max(...retangulos.map((rect) => rect.bottom));
     const pad = 6;
     this.spotlight.set({
-      top: Math.max(4, rect.top - pad),
-      left: Math.max(4, rect.left - pad),
-      width: rect.width + pad * 2,
-      height: rect.height + pad * 2,
+      top: Math.max(4, top - pad),
+      left: Math.max(4, left - pad),
+      width: right - left + pad * 2,
+      height: bottom - top + pad * 2,
     });
+  }
+
+  private sincronizarPainelAcessibilidade(ativo: boolean): void {
+    if (ativo === this.passoAcessibilidadeAtivo || typeof document === 'undefined') return;
+
+    const botao = document.querySelector<HTMLButtonElement>('[data-tour="acessibilidade"]');
+    const aberto = botao?.getAttribute('aria-expanded') === 'true';
+    if (ativo) {
+      this.painelAcessibilidadeEstavaAberto = aberto;
+      if (!aberto) botao?.click();
+    } else if (!this.painelAcessibilidadeEstavaAberto && aberto) {
+      botao?.click();
+    }
+
+    this.passoAcessibilidadeAtivo = ativo;
   }
 }
