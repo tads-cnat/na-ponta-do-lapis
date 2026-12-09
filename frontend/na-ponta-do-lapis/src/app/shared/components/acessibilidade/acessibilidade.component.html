@@ -3,10 +3,12 @@
   type="button"
   class="accessibility-trigger"
   [attr.aria-label]="aberto() ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'"
+  aria-haspopup="dialog"
   aria-controls="painel-acessibilidade"
   [attr.aria-expanded]="aberto()"
   (click)="alternarPainel()">
   <i class="pi pi-eye" aria-hidden="true"></i>
+  <span>Acessibilidade</span>
 </button>
 
 @if (aberto()) {
@@ -26,6 +28,14 @@
     </header>
 
     <div class="accessibility-options">
+      <fieldset>
+        <legend>Tema de cores</legend>
+        <div class="accessibility-choice-row" role="group" aria-label="Tema de cores">
+          <button type="button" [attr.aria-pressed]="tema() === 'claro'" (click)="definirTema('claro')">Claro</button>
+          <button type="button" [attr.aria-pressed]="tema() === 'escuro'" (click)="definirTema('escuro')">Escuro</button>
+        </div>
+      </fieldset>
+
       <fieldset>
         <legend>Tamanho do texto</legend>
         <div class="accessibility-choice-row" role="group" aria-label="Tamanho do texto">

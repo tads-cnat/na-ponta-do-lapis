@@ -1,29 +1,70 @@
 :host {
   position: fixed;
-  right: 1.25rem;
-  bottom: 1.25rem;
+  right: 1.75rem;
+  bottom: calc(1.5rem + 4rem + 0.75rem);
   z-index: 1100;
-  font-family: Arial, sans-serif;
+  filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
 }
 
 .accessibility-trigger {
-  display: grid;
+  display: flex;
   width: 3.25rem;
+  min-width: 3.25rem;
   height: 3.25rem;
-  place-items: center;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  overflow: hidden;
+  padding: 0;
   border: 2px solid #ffffff;
   border-radius: 9999px;
   background: #7843cd;
   color: #ffffff;
   box-shadow: 0 4px 16px rgb(15 23 42 / 25%);
   cursor: pointer;
-  font-size: 1.35rem;
-  transition: background-color 160ms ease, transform 160ms ease;
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: width 180ms ease, padding 180ms ease, gap 180ms ease, background-color 160ms ease, transform 160ms ease;
+}
+
+.accessibility-trigger span {
+  max-width: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition: max-width 180ms ease, opacity 120ms ease;
+}
+
+.accessibility-trigger:hover,
+.accessibility-trigger:focus-visible {
+  width: 10rem;
+  gap: 0.55rem;
+  padding: 0 1rem;
+}
+
+.accessibility-trigger:hover span,
+.accessibility-trigger:focus-visible span {
+  max-width: 7rem;
+  opacity: 1;
+}
+
+.accessibility-trigger i {
+  font-size: 1.2rem;
 }
 
 .accessibility-trigger:hover {
   background: #6214cc;
   transform: translateY(-2px);
+}
+
+:host(.app-dark) .accessibility-trigger {
+  border-color: #a78bfa;
+  background: #4a2585;
+  color: #ffffff;
+}
+
+:host(.app-dark) .accessibility-trigger:hover {
+  background: #6214cc;
 }
 
 .accessibility-trigger:focus-visible,
@@ -87,7 +128,7 @@
 
 .accessibility-options {
   display: grid;
-  gap: 1rem;
+  gap: var(--npl-a11y-panel-spacing, 1rem);
   overflow-y: auto;
   padding: 1rem 1.25rem;
 }
@@ -219,49 +260,56 @@
   text-align: right;
 }
 
-html.app-dark .accessibility-panel {
+:host(.app-dark) .accessibility-panel {
   border-color: #383444;
   background: #1f1d26;
   color: #f4f4f5;
 }
 
-html.app-dark .accessibility-header,
-html.app-dark .accessibility-footer {
+:host(.app-dark) .accessibility-header,
+:host(.app-dark) .accessibility-footer {
   border-color: #383444;
   background: #2a2733;
 }
 
-html.app-dark .accessibility-header h2 {
+:host(.app-dark) .accessibility-header h2 {
   color: #e9d5ff;
 }
 
-html.app-dark .accessibility-options legend,
-html.app-dark .accessibility-toggle {
+:host(.app-dark) .accessibility-eyebrow,
+:host(.app-dark) .accessibility-footer span {
+  color: #a1a1aa;
+}
+
+:host(.app-dark) .accessibility-options legend,
+:host(.app-dark) .accessibility-toggle {
   color: #f4f4f5;
 }
 
-html.app-dark .accessibility-close,
-html.app-dark .accessibility-toggle,
-html.app-dark .accessibility-choice-row button,
-html.app-dark .accessibility-profile-list button {
+:host(.app-dark) .accessibility-close,
+:host(.app-dark) .accessibility-toggle,
+:host(.app-dark) .accessibility-choice-row button,
+:host(.app-dark) .accessibility-profile-list button {
   border-color: #4b465a;
   background: #1f1d26;
   color: #e4e4e7;
 }
 
-html.app-dark .accessibility-choice-row button[aria-pressed='true'],
-html.app-dark .accessibility-profile-list button[aria-pressed='true'] {
+:host(.app-dark) .accessibility-choice-row button[aria-pressed='true'],
+:host(.app-dark) .accessibility-profile-list button[aria-pressed='true'] {
   border-color: #a78bfa;
   background: #34264d;
   color: #e9d5ff;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   :host {
-    right: 1rem;
-    bottom: max(5rem, calc(var(--npl-safe-bottom, 0px) + 5rem));
+    right: 1.25rem;
+    bottom: calc(var(--npl-safe-bottom, 0px) + 9.75rem);
   }
+}
 
+@media (max-width: 640px) {
   .accessibility-panel {
     max-height: calc(100dvh - 11rem);
   }
