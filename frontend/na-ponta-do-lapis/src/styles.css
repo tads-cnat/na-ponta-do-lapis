@@ -116,6 +116,58 @@ body::after {
   background: transparent;
   content: '';
   pointer-events: none;
+  -webkit-backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-saturation-filter);
+  backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-saturation-filter);
+}
+
+html[data-a11y-contrast='high'] {
+  --npl-a11y-contrast-page: #f0eef4;
+  --npl-a11y-contrast-surface: #fcfbfe;
+  --npl-a11y-contrast-surface-muted: #f3f0f7;
+  --npl-a11y-contrast-border: #9a8eaa;
+  --npl-a11y-contrast-text: #211a2d;
+  --npl-a11y-contrast-muted: #51465f;
+  --npl-a11y-contrast-focus: #6214cc;
+  --p-content-background: var(--npl-a11y-contrast-surface);
+  --p-content-border-color: var(--npl-a11y-contrast-border);
+  --p-text-color: var(--npl-a11y-contrast-text);
+  --p-text-muted-color: var(--npl-a11y-contrast-muted);
+  --p-card-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-header-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-color: var(--npl-a11y-contrast-text);
+  --p-datatable-header-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-row-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-row-color: var(--npl-a11y-contrast-text);
+  --p-datatable-body-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-footer-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-footer-cell-background: var(--npl-a11y-contrast-surface);
+  --p-paginator-background: var(--npl-a11y-contrast-surface);
+}
+
+html.app-dark[data-a11y-contrast='high'] {
+  --npl-a11y-contrast-page: #141218;
+  --npl-a11y-contrast-surface: #211e28;
+  --npl-a11y-contrast-surface-muted: #2b2634;
+  --npl-a11y-contrast-border: #6f657d;
+  --npl-a11y-contrast-text: #f5f2fa;
+  --npl-a11y-contrast-muted: #c9c1d3;
+  --npl-a11y-contrast-focus: #f9db70;
+  --p-content-background: var(--npl-a11y-contrast-surface);
+  --p-content-border-color: var(--npl-a11y-contrast-border);
+  --p-text-color: var(--npl-a11y-contrast-text);
+  --p-text-muted-color: var(--npl-a11y-contrast-muted);
+  --p-card-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-header-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-color: var(--npl-a11y-contrast-text);
+  --p-datatable-header-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-row-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-row-color: var(--npl-a11y-contrast-text);
+  --p-datatable-body-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-footer-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-footer-cell-background: var(--npl-a11y-contrast-surface);
+  --p-paginator-background: var(--npl-a11y-contrast-surface);
 }
 
 html[data-a11y-saturation='baixa'] {
