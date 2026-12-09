@@ -71,6 +71,7 @@ html {
   --npl-a11y-vision-filter: opacity(1);
   --npl-a11y-contrast-filter: opacity(1);
   --npl-a11y-saturation-filter: opacity(1);
+  --npl-a11y-panel-spacing: 1rem;
 }
 
 html[data-a11y-font-size='grande'] {
@@ -93,8 +94,16 @@ html[data-a11y-paragraph-spacing='medio'] p + p {
   margin-block-start: 0.75em !important;
 }
 
+html[data-a11y-paragraph-spacing='medio'] {
+  --npl-a11y-panel-spacing: 1.25rem;
+}
+
 html[data-a11y-paragraph-spacing='amplo'] p + p {
   margin-block-start: 1.25em !important;
+}
+
+html[data-a11y-paragraph-spacing='amplo'] {
+  --npl-a11y-panel-spacing: 1.5rem;
 }
 
 body::after {
@@ -108,19 +117,19 @@ body::after {
   backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-contrast-filter) var(--npl-a11y-saturation-filter);
 }
 
-html[data-a11y-contrast='high'] body::after {
+html[data-a11y-contrast='high'] {
   --npl-a11y-contrast-filter: contrast(1.45);
 }
 
-html[data-a11y-saturation='baixa'] body::after {
+html[data-a11y-saturation='baixa'] {
   --npl-a11y-saturation-filter: saturate(0.45);
 }
 
-html[data-a11y-saturation='alta'] body::after {
+html[data-a11y-saturation='alta'] {
   --npl-a11y-saturation-filter: saturate(1.7);
 }
 
-html[data-a11y-saturation='monocromatica'] body::after {
+html[data-a11y-saturation='monocromatica'] {
   --npl-a11y-saturation-filter: grayscale(1);
 }
 
@@ -455,7 +464,8 @@ html.app-dark {
     [class^="text-emerald-950"], [class*=" text-emerald-950"],
     [class^="text-emerald-900"], [class*=" text-emerald-900"],
     [class^="text-emerald-800"], [class*=" text-emerald-800"],
-    [class^="text-emerald-700"], [class*=" text-emerald-700"]
+    [class^="text-emerald-700"], [class*=" text-emerald-700"],
+    [class^="text-emerald-600"], [class*=" text-emerald-600"]
   ) {
     color: #6ee7b7 !important;
   }
@@ -469,6 +479,7 @@ html.app-dark {
     [class*="text-rose-900"],
     [class*="text-rose-800"],
     [class*="text-rose-700"],
+    [class*="text-rose-600"],
     [class*="text-[#9E3636]"],
     [class*="text-[#C24E4E]"],
     .text-despesa
