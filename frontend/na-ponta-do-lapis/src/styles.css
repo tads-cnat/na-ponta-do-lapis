@@ -82,11 +82,11 @@ html[data-a11y-font-size='muito-grande'] {
 }
 
 html[data-a11y-font-family='serif'] {
-  font-family: Georgia, 'Times New Roman', serif;
+  font-family: 'Times New Roman', serif;
 }
 
 html[data-a11y-font-family='serif'] body *:not(.pi):not(.font-mono):not(code):not(pre):not(kbd):not(samp) {
-  font-family: Georgia, 'Times New Roman', serif !important;
+  font-family: 'Times New Roman', serif !important;
 }
 
 html[data-a11y-font-family='sans-serif'] {
