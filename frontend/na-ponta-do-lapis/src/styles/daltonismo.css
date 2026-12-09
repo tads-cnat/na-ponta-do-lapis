@@ -323,9 +323,6 @@
 		--color-ciano-800: var(--color-deuteranopia-ciano-800);
 		--color-ciano-900: var(--color-deuteranopia-ciano-900);
 	}
-	[data-theme~="daltonismo-deuteranopia"] img {
-		filter: url(#deuteranopia);
-	}
 	[data-theme~="daltonismo-deuteranopia"] .ant-slider .ant-slider-track {
 		background-image: linear-gradient(
 			90deg,
@@ -415,9 +412,6 @@
 		--color-ciano-800: var(--color-protanopia-ciano-800);
 		--color-ciano-900: var(--color-protanopia-ciano-900);
 	}
-	[data-theme~="daltonismo-protanopia"] img {
-		filter: url(#protanopia);
-	}
 	[data-theme~="daltonismo-protanopia"] .ant-slider .ant-slider-track {
 		background-image: linear-gradient(
 			90deg,
@@ -506,9 +500,6 @@
 		--color-ciano-700: var(--color-tritanopia-ciano-700);
 		--color-ciano-800: var(--color-tritanopia-ciano-800);
 		--color-ciano-900: var(--color-tritanopia-ciano-900);
-	}
-	[data-theme~="daltonismo-tritanopia"] img {
-		filter: url(#tritanopia);
 	}
 	[data-theme~="daltonismo-tritanopia"] .ant-slider .ant-slider-track {
 		background-image: linear-gradient(
