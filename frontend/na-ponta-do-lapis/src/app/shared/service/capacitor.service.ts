@@ -107,6 +107,21 @@ export class CapacitorService {
       guiaSkip.click();
       return true;
     }
+    const lightbox = document.querySelector('.npl-lightbox-backdrop');
+    if (lightbox) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    }
+    const grafithModal = document.querySelector('.grafith-modal');
+    if (grafithModal) {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      return true;
+    }
+    const a11yClose = document.querySelector<HTMLButtonElement>('#painel-acessibilidade .accessibility-close');
+    if (a11yClose) {
+      a11yClose.click();
+      return true;
+    }
     const dialogs = document.querySelectorAll('.p-dialog-mask');
     if (!dialogs.length) return false;
     const topo = dialogs[dialogs.length - 1];

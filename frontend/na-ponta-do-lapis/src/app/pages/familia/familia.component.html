@@ -16,20 +16,35 @@
 } @else if (temFamilia) {
   <div class="w-full flex flex-col gap-6 pb-8">
 
+    @if (ehContaDemo) {
+      <div class="rounded-2xl bg-purple-50 border border-purple-200 px-5 py-3.5 flex items-start gap-3 text-slate-800">
+        <i class="pi pi-info-circle text-[#7843CD] text-base mt-0.5 shrink-0" aria-hidden="true"></i>
+        <div class="text-xs leading-relaxed">
+          <strong class="block text-sm text-[#4A2585] mb-0.5">Família Demonstração (somente visualização)</strong>
+          Explore livremente o orçamento compartilhado, movimentações, ranking de gastos e exportação de relatório. Edição da família, convites e saída ficam desabilitados na conta pública.
+        </div>
+      </div>
+    }
+
     <!-- Cabeçalho Familiar Unificado (Foto, Nome, Resumo e Ações) -->
     <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-5">
       <div class="flex items-center gap-4 sm:gap-5 min-w-0">
-        <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-purple-200 bg-[#F3E8FF] flex items-center justify-center shrink-0">
+        <button
+          type="button"
+          (click)="abrirPreviewFamilia()"
+          title="Ampliar foto da família"
+          aria-label="Ampliar foto e detalhes da família"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border-2 border-purple-200 bg-[#F3E8FF] flex items-center justify-center shrink-0 p-0 cursor-pointer hover:scale-[1.04] hover:shadow-md transition-all">
           @if (foto) {
             <img [src]="foto" class="w-full h-full object-cover" [alt]="'Foto da família ' + nomeFamilia" />
           } @else {
             <i class="pi pi-users text-2xl sm:text-3xl text-[#7843CD]" aria-hidden="true"></i>
           }
-        </div>
+        </button>
         <div class="min-w-0 flex flex-col gap-1.5">
           <div class="flex flex-wrap items-center gap-2">
             <h1 class="page-title-npl m-0 truncate">{{ nomeFamilia || 'Sua família' }}</h1>
-            @if (ehAdminFamilia) {
+            @if (ehAdminFamilia && !ehContaDemo) {
               <button
                 type="button"
                 (click)="abrirModalEditarFamilia()"
@@ -57,13 +72,15 @@
 
       <div class="flex flex-wrap items-center gap-2 shrink-0">
         @if (ehAdminFamilia) {
-          <button
-            type="button"
-            (click)="handleModalAdicionarAberto()"
-            class="btn-npl-primary h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer border-0">
-            <i class="pi pi-user-plus text-xs" aria-hidden="true"></i>
-            <span>Convidar membro</span>
-          </button>
+          @if (!ehContaDemo) {
+            <button
+              type="button"
+              (click)="handleModalAdicionarAberto()"
+              class="btn-npl-primary h-10 px-4 text-sm inline-flex items-center justify-center gap-2 cursor-pointer border-0">
+              <i class="pi pi-user-plus text-xs" aria-hidden="true"></i>
+              <span>Convidar membro</span>
+            </button>
+          }
           <button
             type="button"
             (click)="abrirRelatorio()"
@@ -73,14 +90,16 @@
             <span>Relatório</span>
           </button>
         }
-        <button
-          type="button"
-          (click)="abrirModalSair()"
-          title="Sair da família"
-          class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FDF4F4] hover:border-[#F5D5D5] text-slate-600 hover:text-[#C24E4E] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors">
-          <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
-          <span>Sair da família</span>
-        </button>
+        @if (!ehContaDemo) {
+          <button
+            type="button"
+            (click)="abrirModalSair()"
+            title="Sair da família"
+            class="h-10 px-3.5 rounded-xl border border-slate-200 bg-white hover:bg-[#FDF4F4] hover:border-[#F5D5D5] text-slate-600 hover:text-[#C24E4E] text-sm font-semibold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors">
+            <i class="pi pi-sign-out text-xs" aria-hidden="true"></i>
+            <span>Sair da família</span>
+          </button>
+        }
       </div>
     </section>
 
@@ -161,7 +180,7 @@
     </div>
 
     <!-- Card: Movimentações da Família -->
-    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col gap-4 w-full">
+    <section id="movimentacoes-familia" class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-100 flex flex-col gap-4 w-full scroll-mt-6">
       <div class="flex flex-col gap-3">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
@@ -331,7 +350,7 @@
             </div>
           </div>
 
-          @if (ehAdminFamilia) {
+          @if (ehAdminFamilia && !ehContaDemo) {
             <button
               type="button"
               (click)="handleModalAdicionarAberto()"
@@ -348,13 +367,18 @@
           @for (membro of membros; track membro.id) {
             <div class="flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-100">
               <div class="flex items-center gap-3 min-w-0">
-                <div class="w-10 h-10 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                <button
+                  type="button"
+                  (click)="abrirPreviewMembro(membro)"
+                  [attr.aria-label]="'Ampliar foto e detalhes de ' + (membro.nome || membro.username)"
+                  title="Ver perfil do membro"
+                  class="w-10 h-10 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden p-0 cursor-pointer hover:scale-[1.06] hover:ring-2 hover:ring-[#7843CD]/30 transition-all">
                   @if (membro.fotoPerfil) {
                     <img class="h-10 w-10 rounded-full object-cover" [src]="membro.fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
                   } @else {
                     <span class="pi pi-user text-sm"></span>
                   }
-                </div>
+                </button>
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <p class="text-sm font-bold text-slate-800 truncate m-0">{{ membro.nome || membro.username }}</p>
@@ -376,7 +400,7 @@
                   <span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-white text-slate-600 border border-slate-200">
                     Membro
                   </span>
-                  @if (ehAdminFamilia) {
+                  @if (ehAdminFamilia && !ehContaDemo) {
                     <button
                       type="button"
                       (click)="abrirPromocao(membro)"
@@ -389,7 +413,7 @@
                   }
                 }
 
-                @if (podeRemoverMembro(membro)) {
+                @if (podeRemoverMembro(membro) && !ehContaDemo) {
                   <button
                     type="button"
                     (click)="abrirConfirmacaoRemover(membro)"
@@ -534,13 +558,18 @@
                       }">
                       {{ idx + 1 }}º
                     </span>
-                    <div class="w-8 h-8 rounded-full bg-purple-50 text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                    <button
+                      type="button"
+                      (click)="abrirPreviewMembroPorUsername(item.username)"
+                      [attr.aria-label]="'Ampliar foto e detalhes de ' + (item.nome || item.username)"
+                      title="Ver perfil do membro"
+                      class="w-8 h-8 rounded-full bg-purple-50 text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden p-0 cursor-pointer hover:scale-[1.08] hover:ring-2 hover:ring-[#7843CD]/30 transition-all">
                       @if (item.fotoPerfil) {
                         <img [src]="item.fotoPerfil" class="w-full h-full object-cover" alt="Foto" referrerpolicy="no-referrer" />
                       } @else {
                         <i class="pi pi-user text-xs" aria-hidden="true"></i>
                       }
-                    </div>
+                    </button>
                     <div class="min-w-0">
                       <p class="text-xs font-bold text-slate-800 truncate m-0">{{ item.nome || item.username }}</p>
                       <p class="text-[11px] text-slate-400 truncate m-0">&#64;{{ item.username }}</p>
@@ -831,8 +860,18 @@
             @if (fotoFamiliaEdicao && !fotoCarregando) {
               <button
                 type="button"
+                (click)="arquivoFotoEdicao.click()"
+                [disabled]="editandoFamilia"
+                aria-label="Trocar foto da família"
+                title="Trocar foto"
+                class="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[#6214CC] hover:bg-[#5110A8] text-[#f9db70] border-2 border-white shadow-sm flex items-center justify-center cursor-pointer transition-colors">
+                <i class="pi pi-camera text-[11px]" aria-hidden="true"></i>
+              </button>
+              <button
+                type="button"
                 (click)="removerFotoEdicao()"
                 aria-label="Remover foto"
+                title="Remover foto"
                 class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-white border border-slate-200 text-slate-500 hover:text-[#C24E4E] flex items-center justify-center cursor-pointer">
                 <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
               </button>
@@ -911,6 +950,16 @@
       <h1 class="page-title-npl m-0">Família</h1>
       <p class="page-subtitle-npl">Organize o orçamento da casa, acompanhe gastos por membro e conquiste metas em conjunto</p>
     </div>
+
+    @if (ehContaDemo) {
+      <div class="rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 flex items-start gap-3 text-amber-950">
+        <i class="pi pi-info-circle text-amber-700 text-base mt-0.5 shrink-0" aria-hidden="true"></i>
+        <div class="text-xs leading-relaxed">
+          <strong class="block text-sm mb-0.5">Modo Demonstração — criação e convites desativados</strong>
+          Para proteger a privacidade dos usuários reais, a conta demonstração pública não permite criar famílias, enviar convites ou alterar fotos. Crie sua conta gratuita para usar o Modo Família completo!
+        </div>
+      </div>
+    }
 
     <!-- Convites Recebidos Pendentes (garante que o usuário sempre veja convites mesmo se limpar notificações) -->
     @if (convitesRecebidos.length > 0) {
@@ -1007,6 +1056,14 @@
                 }
               </button>
               @if (foto && !fotoCarregando) {
+                <button
+                  type="button"
+                  (click)="arquivoFoto.click()"
+                  aria-label="Trocar foto da família"
+                  title="Trocar foto"
+                  class="absolute -bottom-1.5 -right-1.5 w-8 h-8 rounded-full bg-[#6214CC] hover:bg-[#5110A8] text-[#f9db70] border-2 border-white shadow-sm flex items-center justify-center cursor-pointer transition-colors">
+                  <i class="pi pi-camera text-xs" aria-hidden="true"></i>
+                </button>
                 <button
                   type="button"
                   (click)="removerFoto()"
@@ -1207,10 +1264,46 @@
             </p>
           </div>
         } @else {
-          <div class="rounded-xl bg-slate-50 border border-slate-100 px-4 py-3 flex items-center justify-between gap-3">
-            <span class="text-xs text-slate-600">
-              <strong>{{ convidados.length }}</strong> {{ convidados.length === 1 ? 'convite pronto' : 'convites prontos' }} para envio ao criar a família.
-            </span>
+          <div class="flex flex-col gap-2.5 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Convites prontos para envio ({{ convidados.length }})
+              </span>
+              <span class="text-[11px] text-slate-400">Você confirmará antes de enviar</span>
+            </div>
+            <div class="flex flex-col gap-2 max-h-52 overflow-y-auto pr-0.5">
+              @for (convidado of convidados; track convidado[0]) {
+                <div class="flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl bg-purple-50/50 border border-purple-200/70">
+                  <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                      @if (convidado[1]?.fotoPerfil) {
+                        <img class="h-8 w-8 rounded-full object-cover" [src]="convidado[1].fotoPerfil" referrerpolicy="no-referrer" alt="Foto do perfil" />
+                      } @else {
+                        <i class="pi pi-user text-xs" aria-hidden="true"></i>
+                      }
+                    </div>
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold text-slate-800 truncate m-0">{{ convidado[1]?.nome || convidado[0] }}</p>
+                      <p class="text-[11px] text-slate-500 truncate m-0">&#64;{{ convidado[0] }}</p>
+                    </div>
+                  </div>
+                  <div class="flex items-center gap-1.5 shrink-0">
+                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-semibold bg-purple-100/80 text-[#7843CD] border border-purple-200">
+                      <i class="pi pi-send text-[9px]" aria-hidden="true"></i>
+                      A enviar
+                    </span>
+                    <button
+                      type="button"
+                      (click)="removerConvidado(convidado[0])"
+                      title="Remover convidado"
+                      [attr.aria-label]="'Remover ' + convidado[0]"
+                      class="w-7 h-7 rounded-lg text-slate-400 hover:text-[#C24E4E] hover:bg-[#FDF4F4] border border-transparent hover:border-[#F5D5D5] flex items-center justify-center bg-transparent cursor-pointer transition-colors">
+                      <i class="pi pi-times text-[11px]" aria-hidden="true"></i>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
           </div>
         }
       </section>
@@ -1224,12 +1317,106 @@
 
       <button
         type="button"
-        (click)="criarFamilia()"
-        [disabled]="criando || fotoCarregando"
+        (click)="iniciarCriacaoFamilia()"
+        [disabled]="ehContaDemo || criando || fotoCarregando || buscandoConvidado"
         class="btn-npl-primary h-11 px-7 rounded-xl font-bold text-sm shadow-xs cursor-pointer border-0 inline-flex items-center justify-center gap-2 shrink-0 disabled:opacity-60 disabled:cursor-not-allowed">
-        <i class="pi text-sm" [ngClass]="criando ? 'pi-spin pi-spinner' : 'pi-check'" aria-hidden="true"></i>
-        <span>{{ criando ? 'Criando família...' : 'Criar família' }}</span>
+        <i class="pi text-sm" [ngClass]="criando || buscandoConvidado ? 'pi-spin pi-spinner' : (convidados.length > 0 ? 'pi-send' : 'pi-check')" aria-hidden="true"></i>
+        <span>
+          @if (criando) {
+            Criando família...
+          } @else if (buscandoConvidado) {
+            Validando convidado...
+          } @else if (convidados.length > 1) {
+            Criar família e enviar convites ({{ convidados.length }})
+          } @else if (convidados.length === 1) {
+            Criar família e enviar convite
+          } @else {
+            Criar família
+          }
+        </span>
       </button>
     </div>
+
+    <!-- MODAL CONFIRMAR CRIAÇÃO E ENVIO DE CONVITES (mesmo padrão dos modais da tela da família) -->
+    <p-dialog
+      header="Confirmar envio de convites"
+      [(visible)]="modalConfirmarCriacaoAberto"
+      [modal]="true"
+      [dismissableMask]="!criando"
+      [closable]="!criando"
+      [style]="{ width: '28rem', maxWidth: '95vw' }"
+      [breakpoints]="{ '640px': '95vw' }">
+      <div class="flex flex-col gap-4 py-1">
+        <div class="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
+          <div class="w-12 h-12 rounded-xl overflow-hidden border border-purple-200 bg-[#F3E8FF] flex items-center justify-center shrink-0">
+            @if (foto) {
+              <img [src]="foto" class="w-full h-full object-cover" [alt]="'Foto da família ' + nomeFamilia" />
+            } @else {
+              <i class="pi pi-home text-lg text-[#7843CD]" aria-hidden="true"></i>
+            }
+          </div>
+          <div class="min-w-0">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 m-0">Nova família</p>
+            <p class="text-sm font-bold text-slate-900 truncate m-0">{{ nomeFamilia.trim() }}</p>
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <p class="text-xs font-semibold text-slate-700 m-0">
+            {{ convidados.length === 1 ? 'Destinatário do convite:' : 'Destinatários dos convites (' + convidados.length + '):' }}
+          </p>
+          <div class="flex flex-col gap-1.5 max-h-48 overflow-y-auto pr-0.5">
+            @for (convidado of convidados; track convidado[0]) {
+              <div class="flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-purple-50/50 border border-purple-100">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <div class="w-8 h-8 rounded-full bg-[#F3E8FF] text-[#7843CD] border border-purple-200 flex items-center justify-center shrink-0 overflow-hidden">
+                    @if (convidado[1]?.fotoPerfil) {
+                      <img class="h-8 w-8 rounded-full object-cover" [src]="convidado[1].fotoPerfil" referrerpolicy="no-referrer" alt="" />
+                    } @else {
+                      <i class="pi pi-user text-xs" aria-hidden="true"></i>
+                    }
+                  </div>
+                  <div class="min-w-0">
+                    <p class="text-xs font-bold text-slate-800 truncate m-0">{{ convidado[1]?.nome || convidado[0] }}</p>
+                    <p class="text-[11px] text-slate-500 truncate m-0">&#64;{{ convidado[0] }}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  [disabled]="criando"
+                  (click)="removerConvidado(convidado[0]); convidados.length === 0 && fecharModalConfirmarCriacao()"
+                  [attr.aria-label]="'Remover ' + convidado[0]"
+                  class="w-6 h-6 rounded-md text-slate-400 hover:text-[#C24E4E] hover:bg-[#FDF4F4] border-0 bg-transparent flex items-center justify-center cursor-pointer transition-colors disabled:opacity-50">
+                  <i class="pi pi-times text-[10px]" aria-hidden="true"></i>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 leading-relaxed m-0">
+          Ao confirmar, a família será criada e cada pessoa listada receberá o convite nas notificações.
+        </p>
+      </div>
+      <ng-template pTemplate="footer">
+        <div class="flex justify-end gap-2 w-full pt-2">
+          <p-button label="Cancelar" severity="secondary" [outlined]="true" size="small"
+            [disabled]="criando"
+            styleClass="rounded-xl! text-xs px-4" (onClick)="fecharModalConfirmarCriacao()"></p-button>
+          <p-button
+            [label]="convidados.length > 1 ? 'Criar e Enviar Convites (' + convidados.length + ')' : 'Criar e Enviar Convite'"
+            icon="pi pi-send" size="small"
+            [disabled]="criando" [loading]="criando"
+            styleClass="rounded-xl! text-xs px-5 btn-npl-primary"
+            (onClick)="criarFamilia()"></p-button>
+        </div>
+      </ng-template>
+    </p-dialog>
   </div>
 }
+
+<app-avatar-lightbox
+  [aberto]="lightboxAberto"
+  [dados]="lightboxDados"
+  (fechar)="fecharLightbox()"
+  (acaoPrimariaClick)="executarAcaoLightbox()" />

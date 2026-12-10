@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Capacitor } from '@capacitor/core';
 import { PrimeNGModuleModule } from '../../../../shared/primeNg.module';
 import { ITransacoes } from '../../../../model/ITransacoes.model';
 import { MetaResponse } from '../../../../model/IMetas.models';
@@ -124,12 +125,19 @@ interface MembroResumoItem {
           </label>
         </div>
 
+        @if (feedbackExportacao) {
+          <div class="rounded-xl bg-purple-50 border border-purple-200 px-3.5 py-2.5 text-xs font-medium text-[#4A2585] flex items-center gap-2">
+            <i class="pi pi-check-circle text-[#7843CD] text-sm shrink-0" aria-hidden="true"></i>
+            <span>{{ feedbackExportacao }}</span>
+          </div>
+        }
+
         <!-- Botões de Ação -->
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
           <p-button
             type="button"
-            label="Baixar CSV (Excel)"
-            icon="pi pi-download"
+            [label]="ehAppNativo ? 'Compartilhar CSV' : 'Baixar CSV (Excel)'"
+            [icon]="ehAppNativo ? 'pi pi-share-alt' : 'pi pi-download'"
             styleClass="w-full sm:w-auto btn-npl-secondary text-xs sm:text-sm px-4 py-2.5 rounded-xl!"
             [disabled]="!algumaSecaoMarcada"
             (onClick)="exportarCSV()">
@@ -137,8 +145,8 @@ interface MembroResumoItem {
 
           <p-button
             type="button"
-            label="Gerar PDF"
-            icon="pi pi-file-pdf"
+            [label]="ehAppNativo ? 'Compartilhar Resumo' : 'Gerar PDF'"
+            [icon]="ehAppNativo ? 'pi pi-send' : 'pi pi-file-pdf'"
             styleClass="w-full sm:w-auto btn-npl-primary text-xs sm:text-sm px-4 py-2.5 rounded-xl!"
             [disabled]="!algumaSecaoMarcada"
             (onClick)="exportarPDF()">
@@ -150,6 +158,8 @@ interface MembroResumoItem {
 })
 export class ExportarRelatorioModalComponent {
   private readonly moedaService = inject(PreferenciaMoedaService);
+  readonly ehAppNativo = Capacitor.isNativePlatform();
+  feedbackExportacao: string | null = null;
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -229,6 +239,9 @@ export class ExportarRelatorioModalComponent {
 
   fecharModal(novoValor: boolean): void {
     this.visible = novoValor;
+    if (!novoValor) {
+      this.feedbackExportacao = null;
+    }
     this.visibleChange.emit(novoValor);
   }
 
@@ -442,18 +455,118 @@ export class ExportarRelatorioModalComponent {
     }
 
     const conteudo = '\uFEFF' + linhas.join('\r\n');
+    const nomeArquivo = `${this.modoFamilia ? 'relatorio-familia-npl' : 'relatorio-npl'}-${this.paraIsoDate(new Date())}.csv`;
+
+    if (this.ehAppNativo) {
+      void this.compartilharArquivoOuTextoNativo(
+        `${this.tituloRelatorio}${this.subtituloRelatorio}`,
+        conteudo,
+        nomeArquivo,
+        'text/csv;charset=utf-8'
+      );
+      return;
+    }
+
     const blob = new Blob([conteudo], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `${this.modoFamilia ? 'relatorio-familia-npl' : 'relatorio-npl'}-${this.paraIsoDate(new Date())}.csv`;
+    link.download = nomeArquivo;
     link.click();
     URL.revokeObjectURL(url);
   }
 
+  private montarResumoCompartilhavel(): string {
+    const linhas: string[] = [
+      `📊 ${this.tituloRelatorio}${this.subtituloRelatorio} — Na Ponta do Lápis`,
+      `Período: ${this.descricaoPeriodoAtual}`,
+      '',
+    ];
+    if (this.incluirResumo) {
+      linhas.push(`• Saldo atual: ${this.formatarMoeda(this.saldoAtual)}`);
+      linhas.push(`• Receitas: + ${this.formatarMoeda(this.totalReceitas)}`);
+      linhas.push(`• Despesas: - ${this.formatarMoeda(this.totalDespesas)}`);
+      linhas.push(`• Balanço: ${this.formatarMoeda(this.balancoPeriodo)}`);
+      linhas.push('');
+    }
+    if (this.incluirCategorias && this.resumoPorCategoria.length > 0) {
+      linhas.push('Principais categorias:');
+      for (const cat of this.resumoPorCategoria.slice(0, 5)) {
+        linhas.push(`- ${cat.nome}: ${this.formatarMoeda(cat.valor)} (${cat.percentual.toFixed(0)}%)`);
+      }
+      linhas.push('');
+    }
+    if (this.exibeMembros && this.resumoPorMembro.length > 0) {
+      linhas.push('Gastos por membro:');
+      for (const m of this.resumoPorMembro) {
+        linhas.push(`- ${m.nome}: ${this.formatarMoeda(m.valor)} (${m.percentual.toFixed(0)}%)`);
+      }
+      linhas.push('');
+    }
+    linhas.push(`Total de movimentações no período: ${this.transacoesFiltradas.length}`);
+    return linhas.join('\n').trim();
+  }
+
+  private async compartilharArquivoOuTextoNativo(
+    titulo: string,
+    conteudo: string,
+    nomeArquivo?: string,
+    mimeType = 'text/plain;charset=utf-8'
+  ): Promise<void> {
+    this.feedbackExportacao = null;
+    try {
+      const nav = navigator as Navigator & {
+        canShare?: (data: ShareData) => boolean;
+      };
+      if (nomeArquivo && typeof File !== 'undefined' && typeof nav.share === 'function') {
+        const arquivo = new File([conteudo], nomeArquivo, { type: mimeType });
+        if (!nav.canShare || nav.canShare({ files: [arquivo] })) {
+          await nav.share({ title: titulo, files: [arquivo] });
+          this.feedbackExportacao = 'Relatório pronto para compartilhar!';
+          return;
+        }
+      }
+      if (typeof nav.share === 'function') {
+        await nav.share({ title: titulo, text: conteudo });
+        this.feedbackExportacao = 'Resumo compartilhado com sucesso!';
+        return;
+      }
+    } catch (err: any) {
+      if (err?.name === 'AbortError') {
+        return;
+      }
+    }
+
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(conteudo);
+        this.feedbackExportacao = 'Relatório copiado para a área de transferência!';
+        return;
+      }
+    } catch {
+      // ignora erro de permissão de clipboard
+    }
+
+    this.feedbackExportacao = 'Para exportar em PDF impresso, acesse pelo navegador em napontadolapis.app.';
+  }
+
   exportarPDF(): void {
+    if (this.ehAppNativo) {
+      void this.compartilharArquivoOuTextoNativo(
+        `${this.tituloRelatorio}${this.subtituloRelatorio}`,
+        this.montarResumoCompartilhavel()
+      );
+      return;
+    }
+
     const janela = window.open('', '_blank', 'width=960,height=800');
-    if (!janela) return;
+    if (!janela) {
+      void this.compartilharArquivoOuTextoNativo(
+        `${this.tituloRelatorio}${this.subtituloRelatorio}`,
+        this.montarResumoCompartilhavel()
+      );
+      return;
+    }
 
     const resumoHtml = this.incluirResumo
       ? `

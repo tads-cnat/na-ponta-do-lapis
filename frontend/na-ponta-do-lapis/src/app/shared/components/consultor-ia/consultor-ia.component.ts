@@ -45,7 +45,7 @@ const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
         @if (!fabOculto() && !renderizarModal()) {
           <div
             role="status"
-            class="npl-grafith-callout fixed right-5 md:right-7 bottom-40 md:bottom-26 z-40 w-[min(310px,calc(100vw-2.5rem))] bg-white rounded-2xl border border-purple-200 shadow-[0_14px_36px_rgba(120,67,205,0.22)] p-3.5 flex flex-col gap-2.5 animate-fadeIn">
+            class="npl-grafith-callout fixed right-5 md:right-7 bottom-[calc(10rem+var(--npl-safe-bottom,0px))] md:bottom-26 z-40 w-[min(310px,calc(100vw-2.5rem))] bg-white rounded-2xl border border-purple-200 shadow-[0_14px_36px_rgba(120,67,205,0.22)] p-3.5 flex flex-col gap-2.5 animate-fadeIn">
             <div class="flex items-start justify-between gap-2">
               <div class="npl-grafith-callout-title flex items-center gap-1.5 text-xs font-extrabold text-[#6214CC]">
                 <i class="pi pi-sparkles text-[11px] text-[#D97706]"></i>
@@ -82,7 +82,7 @@ const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
       tooltipPosition="left"
       (click)="consultorService.abrir()"
       [class.grafith-fab-oculto]="fabOculto()"
-      class="grafith-fab fixed right-5 md:right-7 bottom-20 md:bottom-6 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-[#F6EEFF] to-white border-2 border-[#7843CD] ring-4 ring-[#7843CD]/15 hover:ring-[#7843CD]/25 shadow-[0_8px_24px_rgba(120,67,205,0.28)] hover:shadow-[0_12px_28px_rgba(120,67,205,0.38)] hover:scale-105 flex items-center justify-center cursor-pointer p-0">
+      class="grafith-fab fixed right-5 md:right-7 bottom-[calc(5.25rem+var(--npl-safe-bottom,0px))] md:bottom-6 z-40 w-16 h-16 rounded-full bg-gradient-to-br from-[#F6EEFF] to-white border-2 border-[#7843CD] ring-4 ring-[#7843CD]/15 hover:ring-[#7843CD]/25 shadow-[0_8px_24px_rgba(120,67,205,0.28)] hover:shadow-[0_12px_28px_rgba(120,67,205,0.38)] hover:scale-105 flex items-center justify-center cursor-pointer p-0">
       <span class="w-full h-full rounded-full flex items-center justify-center overflow-hidden">
         <span class="scale-[0.9] translate-y-0.5 origin-center pointer-events-none">
           <app-mascote-login [compact]="true" estado="idle" />
@@ -99,7 +99,8 @@ const MENSAGEM_BOAS_VINDAS: MensagemConsultor = {
     <!-- Modal customizado com Container Transform estilo iOS (expande e recolhe a partir do botão flutuante) -->
     @if (renderizarModal()) {
     <div
-      class="fixed inset-0 z-[1100] flex items-center justify-center p-3 md:p-6"
+      class="fixed inset-0 z-[1100] flex items-center justify-center px-3 md:p-6"
+      style="padding-top: max(0.75rem, var(--npl-safe-top, 0px)); padding-bottom: max(0.75rem, var(--npl-safe-bottom, 0px));"
       [class.pointer-events-none]="!consultorService.aberto()">
       <!-- Backdrop com blur sutil -->
       <div

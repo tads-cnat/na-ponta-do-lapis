@@ -395,7 +395,7 @@
 }
 
 @media (max-width: 767px) {
-  :host {
+  :host(.a11y-mode-floating) {
     right: 1.25rem;
     bottom: calc(var(--npl-safe-bottom, 0px) + 9.75rem);
   }
@@ -404,6 +404,17 @@
 @media (max-width: 640px) {
   .accessibility-panel {
     max-height: calc(100dvh - 11rem);
+  }
+
+  :host(.a11y-mode-header) .accessibility-panel {
+    position: fixed;
+    left: 50%;
+    right: auto;
+    top: calc(4.25rem + var(--npl-safe-top, 0px));
+    bottom: auto;
+    transform: translateX(-50%);
+    width: min(23rem, calc(100vw - 1.5rem));
+    max-height: calc(100dvh - 5.5rem - var(--npl-safe-top, 0px) - var(--npl-safe-bottom, 0px));
   }
 }
 

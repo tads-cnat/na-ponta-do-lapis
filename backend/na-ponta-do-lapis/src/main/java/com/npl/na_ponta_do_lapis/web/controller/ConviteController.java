@@ -4,6 +4,7 @@ import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.entity.enums.StatusConvite;
 import com.npl.na_ponta_do_lapis.service.ConviteService;
 import com.npl.na_ponta_do_lapis.service.UsuarioService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.web.dto.ConviteDTO;
 import com.npl.na_ponta_do_lapis.web.dto.ConviteResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,9 +36,19 @@ public class ConviteController {
     private final ConviteService conviteService;
     private final UsuarioService usuarioService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
+
     public ConviteController(ConviteService conviteService, UsuarioService usuarioService) {
         this.conviteService = conviteService;
         this.usuarioService = usuarioService;
+    }
+
+    private void bloquearSeDemo(Usuario usuario) {
+        if (demoAccountService != null && demoAccountService.isDemoUser(usuario)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Convites de família não estão disponíveis na conta demonstração.");
+        }
     }
 
     @Operation(summary = "Listar convites pendentes para o usuário autenticado")
@@ -72,6 +83,7 @@ public class ConviteController {
             @RequestParam(required = false) String username
     ) {
         Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
+        bloquearSeDemo(usuarioAutenticado);
         conviteService.cancelarConvite(conviteId, usuarioAutenticado);
         return ResponseEntity.noContent().build();
     }
@@ -97,6 +109,7 @@ public class ConviteController {
             @RequestParam(required = false) String username
     ) {
         Usuario solicitante = usuarioService.buscarUsuarioAutenticado(principal, username);
+        bloquearSeDemo(solicitante);
         return ResponseEntity.status(HttpStatus.CREATED).body(conviteService.enviarConvite(conviteDTO, solicitante));
     }
 
@@ -110,6 +123,7 @@ public class ConviteController {
             @RequestParam(required = false) String username
     ) {
         Usuario usuarioAutenticado = usuarioService.buscarUsuarioAutenticado(principal, username);
+        bloquearSeDemo(usuarioAutenticado);
 
         if (status == StatusConvite.ACEITO) {
             return ResponseEntity.ok(conviteService.aceitarConvite(conviteId, usuarioAutenticado));
