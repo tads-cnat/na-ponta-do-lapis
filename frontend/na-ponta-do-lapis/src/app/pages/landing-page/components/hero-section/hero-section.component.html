@@ -48,8 +48,8 @@
         </span>
       </h1>
     </div>
-
-    <p class="font-['Lexend_Deca'] font-normal text-base text-[#2D2640] w-full max-w-lg leading-7 tracking-[-0.32px] mb-6 hero-text-rise" style="--npl-delay: 340ms;">
+    
+    <p class="font-['Lexend_Deca'] font-normal text-base text-[#2D2640] dark:text-zinc-300 w-full max-w-lg leading-7 tracking-[-0.32px] mb-6 hero-text-rise" style="--npl-delay: 340ms;">
       Organize gastos, faturas de cartão, assinaturas e metas em um só lugar, com o apoio do consultor Grafith IA.
     </p>
 
@@ -63,7 +63,7 @@
           type="button"
           (click)="entrarComoDemo()"
           [disabled]="demoLoading()"
-          class="w-full sm:w-auto px-6 h-14 bg-white/90 hover:bg-white text-[#7843CD] border border-[#7843CD]/30 font-semibold text-base flex items-center justify-center gap-2 rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-70">
+          class="w-full sm:w-auto px-6 h-14 bg-white/90 hover:bg-white dark:bg-[#2a2733] dark:hover:bg-[#1f1d26] text-[#7843CD] dark:text-[#c4b5fd] border border-[#7843CD]/30 dark:border-[#6d44b8] font-semibold text-base flex items-center justify-center gap-2 rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer disabled:opacity-70">
           @if (demoLoading()) {
             <i class="pi pi-spin pi-spinner text-sm" aria-hidden="true"></i>
             <span>Entrando...</span>
@@ -72,7 +72,7 @@
           }
         </button>
       } @else {
-        <a routerLink="/login" class="w-full sm:w-40 h-14 bg-white/90 hover:bg-white text-[#7843CD] border border-[#7843CD]/30 font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer">
+        <a routerLink="/login" class="w-full sm:w-40 h-14 bg-white/90 hover:bg-white dark:bg-[#2a2733] dark:hover:bg-[#1f1d26] text-[#7843CD] dark:text-[#c4b5fd] border border-[#7843CD]/30 dark:border-[#6d44b8] font-semibold text-base flex items-center justify-center rounded-xl hover:-translate-y-0.5 active:translate-y-0 shadow-xs transition-all duration-200 cursor-pointer">
           Já tenho conta
         </a>
       }
@@ -122,7 +122,7 @@
     </div>
 
     <div appReveal [revealDelay]="90" class="lg:col-span-5 flex flex-col items-start gap-6">
-      <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 tracking-[-0.32px]">
+      <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 tracking-[-0.32px]">
         Unimos automação inteligente, leitura de faturas com IA e acompanhamento de metas para transformar o controle financeiro em um hábito simples no dia a dia.
       </p>
       <!-- BOTÃO CONHEÇA PADRONIZADO -->
@@ -140,8 +140,8 @@
         <img src="/landing-page/card-icon-organization.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Organização automática</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Importe faturas PDF com IA — mesmo protegidas por senha — ou sincronize suas contas via Open Finance sem digitar tudo na mão.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Organização automática</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Importe faturas PDF com IA — mesmo protegidas por senha — ou sincronize suas contas via Open Finance sem digitar tudo na mão.</p>
       </div>
     </div>
 
@@ -151,8 +151,8 @@
         <img src="/landing-page/card-icon-goals.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Metas, família e conquistas</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Defina reservas ou tetos de gastos individuais e em família, acompanhe cada aporte e desbloqueie medalhas ao evoluir.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Metas, família e conquistas</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Defina reservas ou tetos de gastos individuais e em família, acompanhe cada aporte e desbloqueie medalhas ao evoluir.</p>
       </div>
     </div>
 
@@ -162,8 +162,8 @@
         <img src="/landing-page/card-icon-monitor.png" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 object-contain" alt="" />
       </div>
       <div class="flex flex-col gap-4 items-center">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.48px]">Grafith IA no web e Android</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 max-w-[320px]">Converse com o consultor Grafith sobre seus gastos reais, assinaturas e parcelas no navegador ou no App Android com modo escuro.</p>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.48px]">Grafith IA no web e Android</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 max-w-[320px]">Converse com o consultor Grafith sobre seus gastos reais, assinaturas e parcelas no navegador ou no App Android com modo escuro.</p>
       </div>
     </div>
   </div>
@@ -189,7 +189,7 @@
     </div>
 
     <div appReveal [revealDelay]="90" class="lg:col-span-5 flex justify-start items-start">
-      <div class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7 tracking-[-0.32px] text-left">
+      <div class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7 tracking-[-0.32px] text-left">
         Cada recurso foi pensado para tirar o peso das planilhas manuais e mostrar com clareza para onde vai o seu dinheiro todos os meses.
       </div>
     </div>
@@ -201,9 +201,9 @@
         <img src="/landing-page/frame.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Consultor Grafith IA" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Consultor Grafith IA</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Pergunte onde gastou mais no mês, quanto paga em assinaturas ou quando acabam suas parcelas e receba respostas baseadas nos seus dados reais.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Consultor Grafith IA</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Pergunte onde gastou mais no mês, quanto paga em assinaturas ou quando acabam suas parcelas e receba respostas baseadas nos seus dados reais.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
@@ -212,9 +212,9 @@
         <img src="/landing-page/frame-1.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Leitor de Faturas PDF com IA" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Leitor de Faturas PDF</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Envie a fatura do cartão, inclusive protegida por senha, e deixe a IA extrair e categorizar cada lançamento automaticamente.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Leitor de Faturas PDF</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Envie a fatura do cartão, inclusive protegida por senha, e deixe a IA extrair e categorizar cada lançamento automaticamente.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
@@ -223,9 +223,9 @@
         <img src="/landing-page/frame-2.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Assinaturas, parcelas e Open Finance" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Assinaturas e Open Finance</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Acompanhe cobranças recorrentes, visualize o fim de cada parcelamento e sincronize contas bancárias com segurança via Pluggy.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Assinaturas e Open Finance</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Acompanhe cobranças recorrentes, visualize o fim de cada parcelamento e sincronize contas bancárias com segurança via Pluggy.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
 
@@ -234,9 +234,9 @@
         <img src="/landing-page/frame-3.png" width="420" height="300" loading="lazy" decoding="async" class="w-full max-w-[420px] h-full object-contain object-center transition-transform duration-300 hover:scale-105" alt="Modo Família, Metas e App Android" />
       </div>
       <div class="flex flex-col items-center gap-3 w-full max-w-md">
-        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] tracking-[-0.6px]">Metas em família e App Android</h3>
-        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] leading-7">Compartilhe objetivos, ganhe medalhas ao bater metas e leve o controle no bolso com o App Android, tema escuro e modo privacidade.</p>
-        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
+        <h3 class="font-['Urbanist'] font-bold text-3xl text-[#1A1A1A] dark:text-[#f4f4f5] tracking-[-0.6px]">Metas em família e App Android</h3>
+        <p class="font-['Lexend_Deca'] font-light text-base text-[#808080] dark:text-[#a1a1aa] leading-7">Compartilhe objetivos, ganhe medalhas ao bater metas e leve o controle no bolso com o App Android, tema escuro e modo privacidade.</p>
+        <a routerLink="/signup" class="inline-flex items-center gap-2 text-[#7843CD] dark:text-[#c4b5fd] font-['Lexend_Deca'] font-medium text-base hover:text-[#6533b3] dark:hover:text-[#e9d5ff] hover:translate-x-1 transition-all duration-200 group mt-1">Saiba mais →</a>
       </div>
     </div>
   </div>

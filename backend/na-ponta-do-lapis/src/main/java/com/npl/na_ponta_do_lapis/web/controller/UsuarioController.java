@@ -2,6 +2,7 @@ package com.npl.na_ponta_do_lapis.web.controller;
 
 import com.npl.na_ponta_do_lapis.entity.Usuario;
 import com.npl.na_ponta_do_lapis.service.UsuarioService;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.cloudinary.CloudinaryService;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioDTO;
 import com.npl.na_ponta_do_lapis.web.dto.UsuarioResponseDTO;
@@ -32,6 +33,9 @@ public class UsuarioController {
     private PasswordEncoder passwordEncoder;
 
     private CloudinaryService cloudinaryService;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private DemoAccountService demoAccountService;
 
     public UsuarioController(UsuarioService usuarioService, JwtUtil jwtUtil, PasswordEncoder passwordEncoder, CloudinaryService cloudinaryService){
         this.usuarioService = usuarioService;

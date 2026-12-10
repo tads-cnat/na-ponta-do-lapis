@@ -13,6 +13,7 @@ import { NotificacaoService } from '../../shared/service/notificacao.service';
 import { ConviteService } from '../../shared/service/convite.service';
 import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
+import { PrivacidadeValoresService } from '../../shared/service/privacidade-valores.service';
 import { HttpErrorResponse } from '@angular/common/http';
 
 export interface DetalheConviteModal {
@@ -38,6 +39,7 @@ import { PrivacidadeValoresService } from '../../shared/service/privacidade-valo
 export class HeaderComponent implements OnInit {
   sidebarService: SidebarService = inject(SidebarService);
   public notificacaoService: NotificacaoService = inject(NotificacaoService);
+  public privacidadeValores: PrivacidadeValoresService = inject(PrivacidadeValoresService);
   private conviteService: ConviteService = inject(ConviteService);
   public privacidadeValores: PrivacidadeValoresService = inject(PrivacidadeValoresService);
   private destroyRef = inject(DestroyRef);
