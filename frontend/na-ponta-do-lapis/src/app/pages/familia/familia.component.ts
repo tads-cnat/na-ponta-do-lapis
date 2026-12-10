@@ -23,6 +23,11 @@ import { IContas } from '../../model/IContas.models';
 import { Usuario } from '@models/IUsuario.models';
 import { AppMoedaPipe } from '../../shared/pipes/app-moeda.pipe';
 import { ExportarRelatorioModalComponent } from '../dashboard/components/exportar-relatorio/exportar-relatorio-modal.component';
+import {
+  AvatarLightboxBadge,
+  AvatarLightboxComponent,
+  AvatarLightboxData
+} from '../../shared/components/avatar-lightbox/avatar-lightbox.component';
 
 export type PeriodoRapidoRanking = 'TODOS' | 'MES_ATUAL' | 'MES_ANTERIOR' | 'ULTIMOS_30' | 'ANO_ATUAL';
 
@@ -37,7 +42,7 @@ export interface ItemRankingGastos {
 
 @Component({
   selector: 'app-familia',
-  imports: [Button, FormsModule, InputText, PrimeNGModuleModule, CommonModule, AppMoedaPipe, ExportarRelatorioModalComponent],
+  imports: [Button, FormsModule, InputText, PrimeNGModuleModule, CommonModule, AppMoedaPipe, ExportarRelatorioModalComponent, AvatarLightboxComponent],
   templateUrl: './familia.component.html',
   styleUrl: './familia.component.css',
 })
@@ -82,6 +87,125 @@ export class FamiliaComponent {
 
   get mesAtualNome(): string {
     return this.mesesNomes[new Date().getMonth()];
+  }
+
+  get ehContaDemo(): boolean {
+    return (this.meuEmail || '').trim().toLowerCase() === 'demo@napontadolapis.app';
+  }
+
+  private formatarMoedaBrl(valor: number): string {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(valor || 0);
+  }
+
+  abrirPreviewFamilia(): void {
+    const badges: AvatarLightboxBadge[] = [];
+    if (this.ehContaDemo) {
+      badges.push({ label: 'Família Demonstração', icon: 'pi-info-circle', tone: 'purple' });
+    } else if (this.ehAdminFamilia) {
+      badges.push({ label: 'Você é Admin', icon: 'pi-shield', tone: 'gold' });
+    }
+
+    this.lightboxDados = {
+      imagemUrl: this.foto || null,
+      fallbackIcon: 'pi-users',
+      formato: 'squircle',
+      titulo: this.nomeFamilia || 'Sua família',
+      subtitulo: 'Orçamento compartilhado',
+      badges,
+      stats: [
+        {
+          label: this.membros.length === 1 ? 'Membro' : 'Membros',
+          value: String(this.membros.length),
+          tone: 'purple'
+        },
+        {
+          label: this.contas.length === 1 ? 'Conta familiar' : 'Contas familiares',
+          value: String(this.contas.length),
+          tone: 'default'
+        }
+      ],
+      acaoPrimaria: this.ehAdminFamilia && !this.ehContaDemo
+        ? { label: 'Editar família', icon: 'pi-pencil' }
+        : undefined
+    };
+    this.lightboxAcao = this.ehAdminFamilia && !this.ehContaDemo
+      ? () => this.abrirModalEditarFamilia()
+      : null;
+    this.lightboxAberto = true;
+  }
+
+  abrirPreviewMembro(membro: Usuario): void {
+    const badges: AvatarLightboxBadge[] = [
+      membro.adminFamilia
+        ? { label: 'Admin', icon: 'pi-shield', tone: 'gold' }
+        : { label: 'Membro', icon: 'pi-user', tone: 'neutral' }
+    ];
+    if (this.ehUsuarioLogado(membro)) {
+      badges.push({ label: 'Você', icon: 'pi-check-circle', tone: 'purple' });
+    }
+
+    const rankingItem = this.rankingGastos.find(
+      (r) => (r.username || '').toLowerCase() === (membro.username || '').toLowerCase()
+    );
+    const totalGasto = rankingItem?.totalGasto ?? 0;
+    const percentual = rankingItem?.percentual ?? 0;
+    const periodoLabel = this.opcoesPeriodoRanking.find((o) => o.valor === this.filtroPeriodoRanking)?.label || 'Período';
+
+    this.lightboxDados = {
+      imagemUrl: membro.fotoPerfil || null,
+      fallbackIcon: 'pi-user',
+      formato: 'circle',
+      titulo: membro.nome || membro.username,
+      subtitulo: `@${membro.username}`,
+      badges,
+      stats: [
+        {
+          label: `Gastos (${periodoLabel})`,
+          value: this.formatarMoedaBrl(totalGasto),
+          tone: totalGasto > 0 ? 'expense' : 'default'
+        },
+        {
+          label: 'Participação',
+          value: `${Math.round(percentual)}%`,
+          tone: 'purple'
+        }
+      ],
+      acaoPrimaria: this.membros.length > 1
+        ? { label: 'Filtrar movimentações', icon: 'pi-filter' }
+        : undefined
+    };
+    this.lightboxAcao = this.membros.length > 1
+      ? () => {
+          this.filtroMembroMovimentacao = membro.username;
+          this.aplicarFiltrosMovimentacoes();
+          setTimeout(() => {
+            document.getElementById('movimentacoes-familia')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 50);
+        }
+      : null;
+    this.lightboxAberto = true;
+  }
+
+  abrirPreviewMembroPorUsername(username: string): void {
+    const membro = this.membros.find(
+      (m) => (m.username || '').toLowerCase() === (username || '').toLowerCase()
+    );
+    if (membro) {
+      this.abrirPreviewMembro(membro);
+    }
+  }
+
+  fecharLightbox(): void {
+    this.lightboxAberto = false;
+  }
+
+  executarAcaoLightbox(): void {
+    const acao = this.lightboxAcao;
+    this.lightboxAberto = false;
+    this.lightboxAcao = null;
+    if (acao) {
+      acao();
+    }
   }
 
   userLogado = StorageService.getUsuarioDecodificado();
@@ -130,8 +254,12 @@ export class FamiliaComponent {
   criadorId: number | null = null;
   valueMembro: string = "";
   modalAdicionarAberto: boolean = false;
+  modalConfirmarCriacaoAberto: boolean = false;
   modalPromoverAberto: boolean = false;
   modalRelatorioAberto: boolean = false;
+  lightboxAberto: boolean = false;
+  lightboxDados: AvatarLightboxData | null = null;
+  private lightboxAcao: (() => void) | null = null;
   transacoesDados: ITransacoes[] = [];
 
   sugestoesCriacao: SugestaoUsuarioConvite[] = [];
@@ -967,7 +1095,7 @@ export class FamiliaComponent {
   }
   limparConvidados() {
     this.convidados = [];
-    console.log("Lista de convidados limpa");
+    this.cdr.detectChanges();
   }
   limparNomeConvidado(){
     this.limparSelecaoCriacao();
@@ -1158,11 +1286,84 @@ export class FamiliaComponent {
   ehCriador(membro: Usuario): boolean {
     return this.criadorId != null && membro.id === this.criadorId;
   }
+  iniciarCriacaoFamilia(): void {
+    this.submitted = true;
+    if (this.criando || this.fotoCarregando || this.buscandoConvidado) return;
+    if (!this.nomeFamilia.trim()) return;
+
+    const pendente = (this.value || '').trim().replace(/^@+/, '');
+    if (pendente) {
+      this.validarEAdicionarConvidadoParaConfirmacao(pendente);
+      return;
+    }
+
+    if (this.convidados.length > 0) {
+      this.modalConfirmarCriacaoAberto = true;
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.criarFamilia();
+  }
+
+  private validarEAdicionarConvidadoParaConfirmacao(limpo: string): void {
+    if (
+      limpo.toLowerCase() === this.meuUsername.toLowerCase() ||
+      (this.meuEmail && limpo.toLowerCase() === this.meuEmail.toLowerCase())
+    ) {
+      this.message = "Você não pode convidar a si mesmo.";
+      this.cdr.detectChanges();
+      return;
+    }
+
+    this.buscandoConvidado = true;
+    this.message = "";
+    this.mostrarSugestoesCriacao = false;
+    this.usuarioNaoEncontradoCriacao = false;
+    this.cdr.detectChanges();
+
+    this.familiaService.buscarUsuariosPorNickname(limpo).subscribe({
+      next: (user: any) => {
+        this.buscandoConvidado = false;
+        const usernameReal = (user?.username || limpo).trim();
+        if (user?.id === this.meuUsuarioId) {
+          this.message = "Você não pode convidar a si mesmo.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (user?.idFamilia != null) {
+          this.message = "Este usuário já pertence a uma família.";
+          this.cdr.detectChanges();
+          return;
+        }
+        if (!this.convidados.some((c) => String(c[0]).toLowerCase() === usernameReal.toLowerCase())) {
+          this.convidados = [...this.convidados, [usernameReal, user]];
+        }
+        this.limparSelecaoCriacao();
+        this.modalConfirmarCriacaoAberto = true;
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.buscandoConvidado = false;
+        this.usuarioNaoEncontradoCriacao = true;
+        this.mostrarSugestoesCriacao = true;
+        this.message = "";
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  fecharModalConfirmarCriacao(): void {
+    if (this.criando) return;
+    this.modalConfirmarCriacaoAberto = false;
+  }
+
   criarFamilia() {
     this.submitted = true;
     if (this.criando || this.fotoCarregando) return;
     if (!this.nomeFamilia.trim()) return;
     this.criando = true;
+    this.cdr.detectChanges();
     this.familiaService.criarFamilia(this.nomeFamilia.trim(), this.foto || undefined).subscribe({
       next: (familiaCriada) => {
         const familiaId = familiaCriada.id;
@@ -1170,30 +1371,55 @@ export class FamiliaComponent {
 
         if (convidados.length === 0) {
           this.criando = false;
+          this.modalConfirmarCriacaoAberto = false;
           this.sucessoAoSalvar("Família criada com sucesso!");
           this.resetarFormulario();
           return;
         }
 
-        forkJoin(
-          convidados.map(nickname =>
-            this.conviteService.enviarConvite(nickname, familiaId)
+        const requisicoes = convidados.map((nickname) =>
+          this.conviteService.enviarConvite(nickname, familiaId).pipe(
+            catchError((erro: HttpErrorResponse) =>
+              of({ erro: erro.error?.message || `Erro ao convidar @${nickname}`, username: nickname })
+            )
           )
-        ).subscribe({
-          next: () => {
-            this.criando = false;
-            this.sucessoAoSalvar("Família criada e convites enviados com sucesso!");
-            this.resetarFormulario();
-          },
-          error: () => {
-            this.criando = false;
+        );
+
+        forkJoin(requisicoes).subscribe((resultados) => {
+          this.criando = false;
+          this.modalConfirmarCriacaoAberto = false;
+          const falhas = resultados.filter((r: any) => r && r.erro);
+          const sucessos = resultados.length - falhas.length;
+
+          if (sucessos > 0 && falhas.length === 0) {
+            this.sucessoAoSalvar(
+              sucessos === 1
+                ? "Família criada e convite enviado com sucesso!"
+                : `Família criada e ${sucessos} convites enviados com sucesso!`
+            );
+          } else if (sucessos > 0) {
+            this.sucessoAoSalvar(`Família criada e ${sucessos} convite(s) enviado(s).`);
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Alguns convites não foram enviados',
+              detail: (falhas[0] as any).erro,
+              life: 4000,
+            });
+          } else {
             this.sucessoAoSalvar("Família criada com sucesso!");
-            this.resetarFormulario();
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Não foi possível enviar os convites',
+              detail: (falhas[0] as any).erro,
+              life: 4000,
+            });
           }
+          this.resetarFormulario();
         });
       },
       error: (erro: HttpErrorResponse) => {
         this.criando = false;
+        this.modalConfirmarCriacaoAberto = false;
         this.erroAoSalvar(erro.error?.message || "Erro ao criar a família", erro);
         this.cdr.detectChanges();
       }

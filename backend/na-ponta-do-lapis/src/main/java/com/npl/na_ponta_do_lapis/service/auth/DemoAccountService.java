@@ -4,6 +4,7 @@ import com.npl.na_ponta_do_lapis.entity.AssinaturaRecorrente;
 import com.npl.na_ponta_do_lapis.entity.ChaveIaDemo;
 import com.npl.na_ponta_do_lapis.entity.ConfiguracaoDemo;
 import com.npl.na_ponta_do_lapis.entity.ContaFinanceira;
+import com.npl.na_ponta_do_lapis.entity.Familia;
 import com.npl.na_ponta_do_lapis.entity.Marcador;
 import com.npl.na_ponta_do_lapis.entity.Meta;
 import com.npl.na_ponta_do_lapis.entity.TipoCategoria;
@@ -22,6 +23,7 @@ import com.npl.na_ponta_do_lapis.repository.AssinaturaRecorrenteRepository;
 import com.npl.na_ponta_do_lapis.repository.ChaveIaDemoRepository;
 import com.npl.na_ponta_do_lapis.repository.ConfiguracaoDemoRepository;
 import com.npl.na_ponta_do_lapis.repository.ContaFinanceiraRepository;
+import com.npl.na_ponta_do_lapis.repository.FamiliaRepository;
 import com.npl.na_ponta_do_lapis.repository.MarcadorRepository;
 import com.npl.na_ponta_do_lapis.repository.MetaRepository;
 import com.npl.na_ponta_do_lapis.repository.TipoCategoriaRepository;
@@ -108,6 +110,11 @@ public class DemoAccountService {
     ) {}
 
     private static final String DEMO_EMAIL = "demo@napontadolapis.app";
+    private static final String DEMO_PARTNER_EMAIL = "ana.demo@napontadolapis.app";
+    private static final String DEMO_AVATAR_URL = "/demo-avatar.jpg";
+    private static final String DEMO_PARTNER_AVATAR_URL = "/demo-parceiro-avatar.jpg";
+    private static final String DEMO_FAMILIA_AVATAR_URL = "/demo-familia-avatar.jpg";
+    private static final String DEMO_FAMILIA_NOME = "Família Demo";
     private static final boolean DEFAULT_ENABLED = true;
     private static final int DEFAULT_FREE_LIMIT_PER_IP = 3;
     private static final int DEFAULT_DAILY_GLOBAL_LIMIT = 150;
@@ -130,6 +137,9 @@ public class DemoAccountService {
 
     @PersistenceContext
     private EntityManager entityManager;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private FamiliaRepository familiaRepository;
 
     public DemoAccountService(
             UsuarioRepository usuarioRepository,
@@ -177,7 +187,9 @@ public class DemoAccountService {
     }
 
     public boolean isDemoEmail(String email) {
-        return email != null && DEMO_EMAIL.equalsIgnoreCase(email.trim());
+        if (email == null) return false;
+        String limpo = email.trim();
+        return DEMO_EMAIL.equalsIgnoreCase(limpo) || DEMO_PARTNER_EMAIL.equalsIgnoreCase(limpo);
     }
 
     @Transactional(readOnly = true)
@@ -308,6 +320,9 @@ public class DemoAccountService {
         if (demo == null) {
             criarEPopularContaDemo();
         } else {
+            demo.setNome("Visitante Demo");
+            demo.setFotoPerfil(DEMO_AVATAR_URL);
+            usuarioRepository.save(demo);
             limparDadosFinanceirosUsuario(demo.getId());
             popularDadosDemo(demo);
         }
@@ -378,6 +393,9 @@ public class DemoAccountService {
         entityManager.createQuery("DELETE FROM Marcador m WHERE m.usuario.id = :uid")
                 .setParameter("uid", uid)
                 .executeUpdate();
+        entityManager.createQuery("DELETE FROM Convite c WHERE c.destinatario.id = :uid")
+                .setParameter("uid", uid)
+                .executeUpdate();
         entityManager.flush();
     }
 
@@ -394,8 +412,44 @@ public class DemoAccountService {
             demo.setAtivo(true);
             demo.setEmailVerificado(true);
         }
+        if (!DEMO_AVATAR_URL.equals(demo.getFotoPerfil())) {
+            demo.setFotoPerfil(DEMO_AVATAR_URL);
+        }
         demo.setUltimoAcessoEm(LocalDateTime.now());
-        usuarioRepository.save(demo);
+        demo = usuarioRepository.save(demo);
+
+        if (demo.getFamilia() != null
+                && DEMO_FAMILIA_NOME.equals(demo.getFamilia().getNome())
+                && !DEMO_FAMILIA_AVATAR_URL.equals(demo.getFamilia().getFotoFamilia())
+                && familiaRepository != null) {
+            demo.getFamilia().setFotoFamilia(DEMO_FAMILIA_AVATAR_URL);
+            familiaRepository.save(demo.getFamilia());
+        }
+
+        usuarioRepository.findByEmailIgnoreCase(DEMO_PARTNER_EMAIL).ifPresent(parceira -> {
+            if (!DEMO_PARTNER_AVATAR_URL.equals(parceira.getFotoPerfil())) {
+                parceira.setFotoPerfil(DEMO_PARTNER_AVATAR_URL);
+                usuarioRepository.save(parceira);
+            }
+        });
+
+        boolean precisaConfigurarFamilia = demo.getFamilia() == null
+                || !DEMO_FAMILIA_NOME.equals(demo.getFamilia().getNome())
+                || usuarioRepository.findByEmailIgnoreCase(DEMO_PARTNER_EMAIL).isEmpty();
+        if (precisaConfigurarFamilia) {
+            LocalDate hoje = LocalDate.now();
+            garantirFamiliaDemo(
+                    demo,
+                    buscarCategoria("Alimentação"),
+                    buscarCategoria("Saúde"),
+                    buscarCategoria("Lazer"),
+                    buscarCategoria("Outros"),
+                    hoje,
+                    hoje.getYear(),
+                    hoje.getMonthValue(),
+                    hoje.lengthOfMonth()
+            );
+        }
 
         String token = jwtUtil.generateToken(
                 demo,
@@ -569,6 +623,7 @@ public class DemoAccountService {
         demo.setNome("Visitante Demo");
         demo.setEmail(DEMO_EMAIL);
         demo.setUsername(gerarUsernameDemoDisponivel());
+        demo.setFotoPerfil(DEMO_AVATAR_URL);
         demo.setSenha(passwordEncoder.encode(UUID.randomUUID().toString() + "Demo#2026"));
         demo.setPapel(Papel.USUARIO);
         demo.setAtivo(true);
@@ -683,6 +738,82 @@ public class DemoAccountService {
             conquistaService.desbloquear(demo, "ORCAMENTO_BLINDADO");
         } catch (Exception ex) {
             log.warn("[DemoAccountService] Não foi possível desbloquear conquistas iniciais da demo: {}", ex.getMessage());
+        }
+
+        garantirFamiliaDemo(demo, catAlimentacao, catSaude, catLazer, catOutros, hoje, ano, mes, maxDiaMes);
+    }
+
+    private void garantirFamiliaDemo(
+            Usuario demo,
+            TipoCategoria catAlimentacao,
+            TipoCategoria catSaude,
+            TipoCategoria catLazer,
+            TipoCategoria catOutros,
+            LocalDate hoje,
+            int ano,
+            int mes,
+            int maxDiaMes) {
+        if (familiaRepository == null) {
+            return;
+        }
+        try {
+            Familia familia = demo.getFamilia();
+            if (familia == null) {
+                familia = new Familia();
+                familia.setCodigoConvite("DEMO" + UUID.randomUUID().toString().substring(0, 6).toUpperCase(Locale.ROOT));
+            }
+            familia.setNome(DEMO_FAMILIA_NOME);
+            familia.setFotoFamilia(DEMO_FAMILIA_AVATAR_URL);
+            familia.setCriador(demo);
+            familia = familiaRepository.save(familia);
+
+            demo.setFamilia(familia);
+            demo.setAdminFamilia(true);
+            demo.setFotoPerfil(DEMO_AVATAR_URL);
+            usuarioRepository.save(demo);
+
+            Usuario parceira = usuarioRepository.findByEmailIgnoreCase(DEMO_PARTNER_EMAIL).orElse(null);
+            if (parceira == null) {
+                parceira = new Usuario();
+                parceira.setNome("Ana Demo");
+                parceira.setEmail(DEMO_PARTNER_EMAIL);
+                parceira.setUsername(usuarioRepository.existsByUsernameIgnoreCase("ana_demo")
+                        ? "ana_demo_" + UUID.randomUUID().toString().substring(0, 4)
+                        : "ana_demo");
+                parceira.setSenha(passwordEncoder.encode(UUID.randomUUID().toString() + "DemoAna#2026"));
+                parceira.setPapel(Papel.USUARIO);
+                parceira.setAtivo(true);
+                parceira.setEmailVerificado(true);
+                parceira.setMoedaPadrao(Moeda.BRL);
+            }
+            parceira.setNome("Ana Demo");
+            parceira.setFotoPerfil(DEMO_PARTNER_AVATAR_URL);
+            parceira.setFamilia(familia);
+            parceira.setAdminFamilia(false);
+            parceira = usuarioRepository.save(parceira);
+
+            limparDadosFinanceirosUsuario(parceira.getId());
+
+            ContaFinanceira cConjunta = criarConta("Conta Conjunta C6", new BigDecimal("1820.00"), "#1E293B", parceira,
+                    TipoConta.CONTA_CORRENTE, null, null, null, null, null);
+            Marcador mPixAna = criarMarcador("PIX", "#00BCD4", parceira);
+            Marcador mDebitoAna = criarMarcador("DEBITO", "#1E293B", parceira);
+
+            List<Transacao> transacoesAna = List.of(
+                    criarTransacao("Salário Ana", new BigDecimal("3200.00"), catOutros, EstadoTransacao.REALIZADA, TipoTransacao.RECEITA,
+                            LocalDateTime.of(ano, mes, Math.min(5, maxDiaMes), 9, 0), cConjunta, mPixAna),
+                    criarTransacao("Supermercado da Casa", new BigDecimal("385.00"), catAlimentacao, EstadoTransacao.REALIZADA, TipoTransacao.DESPESA,
+                            LocalDateTime.of(ano, mes, Math.min(6, maxDiaMes), 17, 30), cConjunta, mDebitoAna),
+                    criarTransacao("Farmácia & Cuidados", new BigDecimal("142.50"), catSaude, EstadoTransacao.REALIZADA, TipoTransacao.DESPESA,
+                            LocalDateTime.of(ano, mes, Math.min(8, maxDiaMes), 11, 20), cConjunta, mDebitoAna),
+                    criarTransacao("Conta de Água", new BigDecimal("96.40"), catOutros, EstadoTransacao.REALIZADA, TipoTransacao.DESPESA,
+                            LocalDateTime.of(ano, mes, Math.min(9, maxDiaMes), 10, 15), cConjunta, mPixAna),
+                    criarTransacao("Jantar em Família", new BigDecimal("168.00"), catLazer, EstadoTransacao.REALIZADA, TipoTransacao.DESPESA,
+                            LocalDateTime.of(ano, mes, Math.min(10, maxDiaMes), 20, 0), cConjunta, mDebitoAna)
+            );
+            transacaoRepository.saveAll(transacoesAna);
+        } catch (Exception ex) {
+            log.warn("[DemoAccountService] Não foi possível configurar família demo: {}", ex.getMessage());
         }
     }
 

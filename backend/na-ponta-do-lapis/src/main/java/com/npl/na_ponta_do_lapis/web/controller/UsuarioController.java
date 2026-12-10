@@ -62,10 +62,15 @@ public class UsuarioController {
         return ResponseEntity.ok(new UsuarioResponseDTO(usuarioService.buscarUsuarioLogado()));
     }
 
-     @Operation(summary = "Alterar foto de perfil do usuário logado")
+    @Operation(summary = "Alterar foto de perfil do usuário logado")
     @PutMapping(value = "/me/foto", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasRole('ADMIN_SITE') OR hasRole('USUARIO')")
-    public ResponseEntity<UsuarioResponseDTO> alterarFotoPerfil(@RequestParam("foto") MultipartFile foto) throws java.io.IOException {
+    public ResponseEntity<?> alterarFotoPerfil(@RequestParam("foto") MultipartFile foto) throws java.io.IOException {
+        Usuario logado = usuarioService.buscarUsuarioLogado();
+        if (demoAccountService != null && demoAccountService.isDemoUser(logado)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Na conta demonstração não é possível alterar a foto de perfil."));
+        }
         String fotoPerfilUrl = cloudinaryService.uploadFile(foto);
         Usuario atualizado = usuarioService.atualizarFotoPerfil(fotoPerfilUrl);
         return ResponseEntity.ok(new UsuarioResponseDTO(atualizado));
@@ -83,7 +88,13 @@ public class UsuarioController {
     @PreAuthorize("hasRole('ADMIN_SITE') or hasRole('USUARIO')")
     @Operation(summary = "Buscar por Username")
     @GetMapping("/username/{username}")
-    public ResponseEntity<UsuarioResponseDTO> buscarPorUsername(@PathVariable String username) {
+    public ResponseEntity<?> buscarPorUsername(@PathVariable String username) {
+        Usuario logado = usuarioService.buscarUsuarioLogado();
+        if (demoAccountService != null && demoAccountService.isDemoUser(logado)
+                && (username == null || !username.trim().equalsIgnoreCase(logado.getUsername()))) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                    .body(Map.of("message", "Busca de outros usuários não está disponível na conta demonstração."));
+        }
         Usuario usuario = usuarioService.buscarUsuarioPorUsername(username);
         if (usuario == null) {
             throw new NotFoundException("Usuário não encontrado.");
@@ -110,12 +121,13 @@ public class UsuarioController {
     public ResponseEntity<?> atualizarUsuarioLogado(@RequestBody @Valid UsuarioUpdateDTO usuarioDTO) {
         Usuario logado = usuarioService.buscarUsuarioLogado();
         if (demoAccountService != null && demoAccountService.isDemoUser(logado)) {
-            boolean alteraCredencial = (usuarioDTO.email() != null && !usuarioDTO.email().trim().isEmpty())
+            boolean alteraDadosBloqueados = (usuarioDTO.email() != null && !usuarioDTO.email().trim().isEmpty())
                     || (usuarioDTO.username() != null && !usuarioDTO.username().trim().isEmpty())
-                    || (usuarioDTO.senha() != null && !usuarioDTO.senha().trim().isEmpty());
-            if (alteraCredencial) {
+                    || (usuarioDTO.senha() != null && !usuarioDTO.senha().trim().isEmpty())
+                    || (usuarioDTO.nome() != null && !usuarioDTO.nome().trim().isEmpty());
+            if (alteraDadosBloqueados) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                        .body(Map.of("message", "Na conta demonstração não é possível alterar e-mail, usuário ou senha."));
+                        .body(Map.of("message", "Na conta demonstração não é possível alterar dados pessoais, e-mail, usuário ou senha."));
             }
             if (Boolean.TRUE.equals(usuarioDTO.onboardingConcluido())) {
                 return ResponseEntity.ok(new UsuarioResponseDTO(logado));

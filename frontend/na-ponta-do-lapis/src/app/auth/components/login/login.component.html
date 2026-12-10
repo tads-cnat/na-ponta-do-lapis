@@ -105,12 +105,12 @@
                 }
 
                 @if (demoEnabled()) {
-                    <p class="text-center text-xs text-slate-500 mt-1 mb-0">
+                    <p class="text-center text-xs text-slate-500 dark:text-[#a1a1aa] mt-1 mb-0">
                         Quer apenas conhecer o app?
                         <button type="button"
                             (click)="entrarComoDemo()"
                             [disabled]="loading || demoLoading()"
-                            class="text-[#7843CD] font-bold hover:text-[#6214CC] underline decoration-[#EEC046] decoration-2 underline-offset-4 ml-1 bg-transparent border-0 p-0 cursor-pointer disabled:opacity-60">
+                            class="text-[#7843CD] dark:text-[#c4b5fd] font-bold hover:text-[#6214CC] dark:hover:text-[#e9d5ff] underline decoration-[#EEC046] decoration-2 underline-offset-4 ml-1 bg-transparent border-0 p-0 cursor-pointer disabled:opacity-60">
                             {{ demoLoading() ? 'Abrindo demonstração...' : 'Acessar demonstração' }}
                         </button>
                     </p>

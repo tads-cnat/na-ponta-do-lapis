@@ -1,6 +1,7 @@
 package com.npl.na_ponta_do_lapis.web.controller;
 
 import com.npl.na_ponta_do_lapis.entity.Usuario;
+import com.npl.na_ponta_do_lapis.service.auth.DemoAccountService;
 import com.npl.na_ponta_do_lapis.service.openfinance.OpenFinanceSyncService;
 import com.npl.na_ponta_do_lapis.web.dto.OpenFinanceAdicionarItemRequestDTO;
 import com.npl.na_ponta_do_lapis.web.dto.OpenFinanceConectarRequestDTO;
@@ -9,10 +10,13 @@ import com.npl.na_ponta_do_lapis.web.dto.OpenFinanceStatusResponseDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -23,8 +27,18 @@ public class OpenFinanceController {
 
     private final OpenFinanceSyncService syncService;
 
+    @Autowired(required = false)
+    private DemoAccountService demoAccountService;
+
     public OpenFinanceController(OpenFinanceSyncService syncService) {
         this.syncService = syncService;
+    }
+
+    private void bloquearSeDemo(Usuario usuario) {
+        if (demoAccountService != null && demoAccountService.isDemoUser(usuario)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "Integração bancária (Open Finance) não está disponível na conta demonstração.");
+        }
     }
 
     @Operation(summary = "Obter status da integração de Open Finance")
@@ -40,6 +54,7 @@ public class OpenFinanceController {
     public ResponseEntity<OpenFinanceStatusResponseDTO> conectar(
             @AuthenticationPrincipal Usuario usuario,
             @Valid @RequestBody OpenFinanceConectarRequestDTO dto) {
+        bloquearSeDemo(usuario);
         return ResponseEntity.ok(syncService.conectar(usuario, dto));
     }
 
@@ -47,6 +62,7 @@ public class OpenFinanceController {
     @PostMapping("/sincronizar")
     @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
     public ResponseEntity<OpenFinanceStatusResponseDTO> sincronizar(@AuthenticationPrincipal Usuario usuario) {
+        bloquearSeDemo(usuario);
         return ResponseEntity.ok(syncService.sincronizarManual(usuario));
     }
 
@@ -54,6 +70,7 @@ public class OpenFinanceController {
     @PostMapping("/connect-token")
     @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
     public ResponseEntity<java.util.Map<String, String>> gerarConnectToken(@AuthenticationPrincipal Usuario usuario) {
+        bloquearSeDemo(usuario);
         String token = syncService.gerarConnectToken(usuario);
         return ResponseEntity.ok(java.util.Map.of("connectToken", token));
     }
@@ -71,6 +88,7 @@ public class OpenFinanceController {
     public ResponseEntity<OpenFinanceStatusResponseDTO> adicionarItem(
             @AuthenticationPrincipal Usuario usuario,
             @Valid @RequestBody OpenFinanceAdicionarItemRequestDTO dto) {
+        bloquearSeDemo(usuario);
         return ResponseEntity.ok(syncService.adicionarItem(usuario, dto.itemId()));
     }
 
@@ -80,6 +98,7 @@ public class OpenFinanceController {
     public ResponseEntity<Void> removerItem(
             @AuthenticationPrincipal Usuario usuario,
             @PathVariable String itemId) {
+        bloquearSeDemo(usuario);
         syncService.removerItem(usuario, itemId);
         return ResponseEntity.noContent().build();
     }
@@ -88,6 +107,7 @@ public class OpenFinanceController {
     @DeleteMapping("/desconectar")
     @PreAuthorize("hasRole('USUARIO') OR hasRole('ADMIN_SITE')")
     public ResponseEntity<Void> desconectar(@AuthenticationPrincipal Usuario usuario) {
+        bloquearSeDemo(usuario);
         syncService.desconectar(usuario);
         return ResponseEntity.noContent().build();
     }
