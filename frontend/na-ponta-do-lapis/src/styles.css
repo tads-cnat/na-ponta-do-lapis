@@ -6,6 +6,7 @@
 
 /* Na Ponta do Lápis (NPL) Design System */
 @import "./styles/design-system.css";
+@import "./styles/daltonismo.css";
 
 @custom-variant dark (&:where(.app-dark, .app-dark *));
 
@@ -70,6 +71,140 @@ p-toggleswitch.p-toggleswitch .p-toggleswitch-handle {
 html,
 body {
   scrollbar-gutter: stable;
+}
+
+html {
+  --npl-a11y-vision-filter: opacity(1);
+  --npl-a11y-saturation-filter: opacity(1);
+  --npl-a11y-panel-spacing: 1rem;
+}
+
+html[data-a11y-font-size='grande'] {
+  font-size: 112.5%;
+}
+
+html[data-a11y-font-size='muito-grande'] {
+  font-size: 125%;
+}
+
+html[data-a11y-font-family='serif'] {
+  font-family: 'Times New Roman', serif;
+}
+
+html[data-a11y-font-family='serif'] body *:not(.pi):not(.font-mono):not(code):not(pre):not(kbd):not(samp) {
+  font-family: 'Times New Roman', serif !important;
+}
+
+html[data-a11y-font-family='sans-serif'] {
+  font-family: Arial, Helvetica, sans-serif;
+}
+
+html[data-a11y-paragraph-spacing='medio'] p + p {
+  margin-block-start: 0.75em !important;
+}
+
+html[data-a11y-paragraph-spacing='medio'] {
+  --npl-a11y-panel-spacing: 1.25rem;
+}
+
+html[data-a11y-paragraph-spacing='amplo'] p + p {
+  margin-block-start: 1.25em !important;
+}
+
+html[data-a11y-paragraph-spacing='amplo'] {
+  --npl-a11y-panel-spacing: 1.5rem;
+}
+
+body::after {
+  position: fixed;
+  z-index: 1090;
+  inset: 0;
+  background: transparent;
+  content: '';
+  pointer-events: none;
+  -webkit-backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-saturation-filter);
+  backdrop-filter: var(--npl-a11y-vision-filter) var(--npl-a11y-saturation-filter);
+}
+
+html[data-a11y-contrast='high'] {
+  --npl-a11y-contrast-page: #f0eef4;
+  --npl-a11y-contrast-surface: #fcfbfe;
+  --npl-a11y-contrast-surface-muted: #f3f0f7;
+  --npl-a11y-contrast-border: #9a8eaa;
+  --npl-a11y-contrast-text: #211a2d;
+  --npl-a11y-contrast-muted: #51465f;
+  --npl-a11y-contrast-focus: #6214cc;
+  --p-content-background: var(--npl-a11y-contrast-surface);
+  --p-content-border-color: var(--npl-a11y-contrast-border);
+  --p-text-color: var(--npl-a11y-contrast-text);
+  --p-text-muted-color: var(--npl-a11y-contrast-muted);
+  --p-card-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-header-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-color: var(--npl-a11y-contrast-text);
+  --p-datatable-header-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-row-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-row-color: var(--npl-a11y-contrast-text);
+  --p-datatable-body-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-footer-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-footer-cell-background: var(--npl-a11y-contrast-surface);
+  --p-paginator-background: var(--npl-a11y-contrast-surface);
+}
+
+html.app-dark[data-a11y-contrast='high'] {
+  --npl-a11y-contrast-page: #141218;
+  --npl-a11y-contrast-surface: #211e28;
+  --npl-a11y-contrast-surface-muted: #2b2634;
+  --npl-a11y-contrast-border: #6f657d;
+  --npl-a11y-contrast-text: #f5f2fa;
+  --npl-a11y-contrast-muted: #c9c1d3;
+  --npl-a11y-contrast-focus: #f9db70;
+  --p-content-background: var(--npl-a11y-contrast-surface);
+  --p-content-border-color: var(--npl-a11y-contrast-border);
+  --p-text-color: var(--npl-a11y-contrast-text);
+  --p-text-muted-color: var(--npl-a11y-contrast-muted);
+  --p-card-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-header-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-background: var(--npl-a11y-contrast-surface-muted);
+  --p-datatable-header-cell-color: var(--npl-a11y-contrast-text);
+  --p-datatable-header-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-row-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-row-color: var(--npl-a11y-contrast-text);
+  --p-datatable-body-cell-border-color: var(--npl-a11y-contrast-border);
+  --p-datatable-footer-background: var(--npl-a11y-contrast-surface);
+  --p-datatable-footer-cell-background: var(--npl-a11y-contrast-surface);
+  --p-paginator-background: var(--npl-a11y-contrast-surface);
+}
+
+html[data-a11y-saturation='baixa'] {
+  --npl-a11y-saturation-filter: saturate(0.45);
+}
+
+html[data-a11y-saturation='alta'] {
+  --npl-a11y-saturation-filter: saturate(1.7);
+}
+
+html[data-a11y-saturation='monocromatica'] {
+  --npl-a11y-saturation-filter: grayscale(1);
+}
+
+html[data-theme~='daltonismo-protanopia'] {
+  --npl-a11y-vision-filter: url(#protanopia);
+}
+
+html[data-theme~='daltonismo-deuteranopia'] {
+  --npl-a11y-vision-filter: url(#deuteranopia);
+}
+
+html[data-theme~='daltonismo-tritanopia'] {
+  --npl-a11y-vision-filter: url(#tritanopia);
+}
+
+.a11y-color-filters {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
 }
 
 html.app-dark {
@@ -400,7 +535,8 @@ html.app-dark {
     [class^="text-emerald-950"], [class*=" text-emerald-950"],
     [class^="text-emerald-900"], [class*=" text-emerald-900"],
     [class^="text-emerald-800"], [class*=" text-emerald-800"],
-    [class^="text-emerald-700"], [class*=" text-emerald-700"]
+    [class^="text-emerald-700"], [class*=" text-emerald-700"],
+    [class^="text-emerald-600"], [class*=" text-emerald-600"]
   ) {
     color: #6ee7b7 !important;
   }
@@ -414,6 +550,7 @@ html.app-dark {
     [class*="text-rose-900"],
     [class*="text-rose-800"],
     [class*="text-rose-700"],
+    [class*="text-rose-600"],
     [class*="text-[#9E3636]"],
     [class*="text-[#C24E4E]"],
     .text-despesa
@@ -635,6 +772,69 @@ html.app-dark {
   html.app-dark .p-select-option:not(.p-select-option-selected):hover {
     background-color: var(--npl-dark-surface-elevated) !important;
     color: var(--npl-dark-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] body,
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(.layout-body, .admin-shell, main) {
+    background-color: var(--npl-a11y-contrast-page) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class^="bg-white"], [class*=" bg-white"]
+  ),
+  html[data-a11y-contrast='high'] :is(.p-card, .p-datatable, .p-dialog, .p-popover, .p-select-overlay, .p-datepicker-panel) {
+    background-color: var(--npl-a11y-contrast-surface) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class^="bg-slate-50"], [class*=" bg-slate-50"],
+    [class^="bg-slate-100"], [class*=" bg-slate-100"],
+    [class^="bg-gray-50"], [class*=" bg-gray-50"],
+    [class^="bg-gray-100"], [class*=" bg-gray-100"],
+    [class^="bg-[#F8FAFC]"], [class*=" bg-[#F8FAFC]"]
+  ) {
+    background-color: var(--npl-a11y-contrast-surface-muted) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="border-slate-100"], [class*="border-slate-200"], [class*="border-slate-300"],
+    [class*="border-gray-100"], [class*="border-gray-200"], [class*="border-gray-300"]
+  ) {
+    border-color: var(--npl-a11y-contrast-border) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="text-slate-500"], [class*="text-slate-400"], [class*="text-slate-300"],
+    [class*="text-gray-500"], [class*="text-gray-400"], [class*="text-gray-300"]
+  ) {
+    color: var(--npl-a11y-contrast-muted) !important;
+  }
+
+  html.app-dark[data-a11y-contrast='high'] :is(app-main-layout, app-admin-layout) :is(
+    [class*="text-slate-900"], [class*="text-slate-800"], [class*="text-slate-700"], [class*="text-slate-600"],
+    [class*="text-gray-900"], [class*="text-gray-800"], [class*="text-gray-700"], [class*="text-gray-600"]
+  ) {
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(input, select, textarea, .p-inputtext, .p-select) {
+    background-color: var(--npl-a11y-contrast-surface) !important;
+    border-color: var(--npl-a11y-contrast-border) !important;
+    color: var(--npl-a11y-contrast-text) !important;
+  }
+
+  html[data-a11y-contrast='high'] :is(input, select, textarea, .p-inputtext)::placeholder {
+    color: var(--npl-a11y-contrast-muted) !important;
+    opacity: 1;
+  }
+
+  html[data-a11y-contrast='high'] :focus-visible {
+    outline: 3px solid var(--npl-a11y-contrast-focus) !important;
+    outline-offset: 2px;
   }
 }
 

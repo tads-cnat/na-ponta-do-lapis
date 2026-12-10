@@ -1,0 +1,512 @@
+@import "tailwindcss";
+
+:root {
+  /* Deuteranopia */
+	/* Azuis */
+	--color-deuteranopia-azul-100: #E2E9FE;
+	--color-deuteranopia-azul-200: #C5D4FE;
+	--color-deuteranopia-azul-300: #84AAFD;
+	--color-deuteranopia-azul-400: #0182FC;
+	--color-deuteranopia-azul-500: #0056E5;
+	--color-deuteranopia-azul-600: #0038CE;
+	--color-deuteranopia-azul-700: #00309E;
+	--color-deuteranopia-azul-800: #002677;
+	--color-deuteranopia-azul-900: #00114A;
+
+	/* Amarelos */
+	--color-deuteranopia-amarelo-100: #FFFAE4;
+	--color-deuteranopia-amarelo-200: #FFF2B6;
+	--color-deuteranopia-amarelo-300: #FFEB85;
+	--color-deuteranopia-amarelo-400: #FEE451;
+	--color-deuteranopia-amarelo-500: #E6CD1E;
+	--color-deuteranopia-amarelo-600: #BFAB17;
+	--color-deuteranopia-amarelo-700: #9F8E12;
+	--color-deuteranopia-amarelo-800: #6D6008;
+	--color-deuteranopia-amarelo-900: #564E2A;
+
+	/* Vermelhos */
+	--color-deuteranopia-vermelho-100: #DAD6C4;
+	--color-deuteranopia-vermelho-200: #C0B690;
+	--color-deuteranopia-vermelho-300: #AD9E58;
+	--color-deuteranopia-vermelho-400: #A29124;
+	--color-deuteranopia-vermelho-500: #918000;
+	--color-deuteranopia-vermelho-600: #7B6D09;
+	--color-deuteranopia-vermelho-700: #5E5305;
+	--color-deuteranopia-vermelho-800: #463E13;
+	--color-deuteranopia-vermelho-900: #2F2B14;
+
+	/* Verde */
+	--color-deuteranopia-verde-100: #EDE9D7;
+	--color-deuteranopia-verde-200: #D6D0B9;
+	--color-deuteranopia-verde-300: #C7BD95;
+	--color-deuteranopia-verde-400: #9F935C;
+	--color-deuteranopia-verde-500: #7F722C;
+	--color-deuteranopia-verde-600: #675E36;
+	--color-deuteranopia-verde-700: #524C2C;
+	--color-deuteranopia-verde-800: #3E381C;
+	--color-deuteranopia-verde-900: #2D280F;
+
+	/* Laranjas */
+	--color-deuteranopia-laranja-100: #F1E8C9;
+	--color-deuteranopia-laranja-200: #E5D89E;
+	--color-deuteranopia-laranja-300: #D5C579;
+	--color-deuteranopia-laranja-400: #CEBB54;
+	--color-deuteranopia-laranja-500: #A29000;
+	--color-deuteranopia-laranja-600: #918000;
+	--color-deuteranopia-laranja-700: #645800;
+	--color-deuteranopia-laranja-800: #4E4500;
+	--color-deuteranopia-laranja-900: #383100;
+
+	/* Roxos */
+	--color-deuteranopia-roxo-100: #EFF2FE;
+	--color-deuteranopia-roxo-200: #D2DDFE;
+	--color-deuteranopia-roxo-300: #A3BDFD;
+	--color-deuteranopia-roxo-400: #6A98F1;
+	--color-deuteranopia-roxo-500: #3C72C9;
+	--color-deuteranopia-roxo-600: #1F58A5;
+	--color-deuteranopia-roxo-700: #154382;
+	--color-deuteranopia-roxo-800: #0C2F5D;
+	--color-deuteranopia-roxo-900: #061C3C;
+
+	/* Cianos */
+	--color-deuteranopia-ciano-100: #FBFCFF;
+	--color-deuteranopia-ciano-200: #E6E9F2;
+	--color-deuteranopia-ciano-300: #CBD0E1;
+	--color-deuteranopia-ciano-400: #ABB2C8;
+	--color-deuteranopia-ciano-500: #8D94AB;
+	--color-deuteranopia-ciano-600: #6E758A;
+	--color-deuteranopia-ciano-700: #555B6C;
+	--color-deuteranopia-ciano-800: #3C4150;
+	--color-deuteranopia-ciano-900: #272B37;
+
+/* ============================================= */
+
+  /* Protanopia */
+	/* Azuis */
+	--color-protanopia-azul-100: #E4EBFF;
+	--color-protanopia-azul-200: #C8D8FF;
+	--color-protanopia-azul-300: #8CB2FF;
+	--color-protanopia-azul-400: #3590FF;
+	--color-protanopia-azul-500: #0068ED;
+	--color-protanopia-azul-600: #004DD6;
+	--color-protanopia-azul-700: #003FA5;
+	--color-protanopia-azul-800: #00317C;
+	--color-protanopia-azul-900: #00194D;
+
+	/* Amarelos */
+	--color-protanopia-amarelo-100: #FFF8E2;
+	--color-protanopia-amarelo-200: #FCEDB0;
+	--color-protanopia-amarelo-300: #FAE378;
+	--color-protanopia-amarelo-400: #F5DA2F;
+	--color-protanopia-amarelo-500: #DBC000;
+	--color-protanopia-amarelo-600: #B69F00;
+	--color-protanopia-amarelo-700: #988500;
+	--color-protanopia-amarelo-800: #675A00;
+	--color-protanopia-amarelo-900: #544B26;
+
+	/* Vermelhos */
+	--color-protanopia-vermelho-100: #CCCBC5;
+	--color-protanopia-vermelho-200: #A4A092;
+	--color-protanopia-vermelho-300: #817A5C;
+	--color-protanopia-vermelho-400: #6F642D;
+	--color-protanopia-vermelho-500: #60550C;
+	--color-protanopia-vermelho-600: #524815;
+	--color-protanopia-vermelho-700: #3D360D;
+	--color-protanopia-vermelho-800: #2F2A16;
+	--color-protanopia-vermelho-900: #221F16;
+
+	/* Verde */
+	--color-protanopia-verde-100: #E9E7DD;
+	--color-protanopia-verde-200: #DDD4B5;
+	--color-protanopia-verde-300: #D2C48E;
+	--color-protanopia-verde-400: #AB9B4F;
+	--color-protanopia-verde-500: #8B7A0D;
+	--color-protanopia-verde-600: #70642D;
+	--color-protanopia-verde-700: #595025;
+	--color-protanopia-verde-800: #433C15;
+	--color-protanopia-verde-900: #322C08;
+
+	/* Laranjas */
+	--color-protanopia-laranja-100: #E9E2C8;
+	--color-protanopia-laranja-200: #D8CC9B;
+	--color-protanopia-laranja-300: #C4B575;
+	--color-protanopia-laranja-400: #B8A64D;
+	--color-protanopia-laranja-500: #857400;
+	--color-protanopia-laranja-600: #766700;
+	--color-protanopia-laranja-700: #524700;
+	--color-protanopia-laranja-800: #403700;
+	--color-protanopia-laranja-900: #2E2700;
+
+	/* Roxos */
+	--color-protanopia-roxo-100: #EDF2FF;
+	--color-protanopia-roxo-200: #CFDCFF;
+	--color-protanopia-roxo-300: #9CBCFF;
+	--color-protanopia-roxo-400: #5996F8;
+	--color-protanopia-roxo-500: #0C6ED0;
+	--color-protanopia-roxo-600: #0053AB;
+	--color-protanopia-roxo-700: #003F87;
+	--color-protanopia-roxo-800: #002B61;
+	--color-protanopia-roxo-900: #001A3E;
+
+	/* Cianos */
+	--color-protanopia-ciano-100: #FEFEFF;
+	--color-protanopia-ciano-200: #EDEEF2;
+	--color-protanopia-ciano-300: #D8DAE0;
+	--color-protanopia-ciano-400: #BCBFC7;
+	--color-protanopia-ciano-500: #9FA2AA;
+	--color-protanopia-ciano-600: #7D8089;
+	--color-protanopia-ciano-700: #61646C;
+	--color-protanopia-ciano-800: #454850;
+	--color-protanopia-ciano-900: #2E3037;
+
+/* ============================================= */
+
+  /* Tritanopia */
+	/* Azuis */
+	--color-tritanopia-azul-100: #e0edf0;
+	--color-tritanopia-azul-200: #c0dce2;
+	--color-tritanopia-azul-300: #79bac8;
+	--color-tritanopia-azul-400: #009cb3;
+	--color-tritanopia-azul-500: #007694;
+	--color-tritanopia-azul-600: #005c7d;
+	--color-tritanopia-azul-700: #004a61;
+	--color-tritanopia-azul-800: #00394a;
+	--color-tritanopia-azul-900: #001f2b;
+
+	/* Amarelos */
+	--color-tritanopia-amarelo-100: #fff8f6;
+	--color-tritanopia-amarelo-200: #ffece6;
+	--color-tritanopia-amarelo-300: #ffd9cf;
+	--color-tritanopia-amarelo-400: #f9c0b4;
+	--color-tritanopia-amarelo-500: #e7a79d;
+	--color-tritanopia-amarelo-600: #c98d84;
+	--color-tritanopia-amarelo-700: #9f6f68;
+	--color-tritanopia-amarelo-800: #6f4c47;
+	--color-tritanopia-amarelo-900: #432d2a;
+
+	/* Vermelhos */
+	--color-tritanopia-vermelho-100: #ffbdc3;
+	--color-tritanopia-vermelho-200: #ff7e8f;
+	--color-tritanopia-vermelho-300: #ff2558;
+	--color-tritanopia-vermelho-400: #ff002c;
+	--color-tritanopia-vermelho-500: #fb0014;
+	--color-tritanopia-vermelho-600: #d50017;
+	--color-tritanopia-vermelho-700: #a5000f;
+	--color-tritanopia-vermelho-800: #7a0015;
+	--color-tritanopia-vermelho-900: #520615;
+
+	/* Verde */
+	--color-tritanopia-verde-100: #d0f0ea;
+	--color-tritanopia-verde-200: #afdad1;
+	--color-tritanopia-verde-300: #82cdc0;
+	--color-tritanopia-verde-400: #3da596;
+	--color-tritanopia-verde-500: #008474;
+	--color-tritanopia-verde-600: #1e6b60;
+	--color-tritanopia-verde-700: #1b564d;
+	--color-tritanopia-verde-800: #0b4039;
+	--color-tritanopia-verde-900: #012f29;
+
+	/* Laranjas */
+	--color-tritanopia-laranja-100: #ffeeee;
+	--color-tritanopia-laranja-200: #ffd1d0;
+	--color-tritanopia-laranja-300: #ffa9a8;
+	--color-tritanopia-laranja-400: #ff8083;
+	--color-tritanopia-laranja-500: #f35761;
+	--color-tritanopia-laranja-600: #cc3b48;
+	--color-tritanopia-laranja-700: #a02633;
+	--color-tritanopia-laranja-800: #6f1821;
+	--color-tritanopia-laranja-900: #441014;
+
+	/* Roxos */
+	--color-tritanopia-roxo-100: #f7f1f4;
+	--color-tritanopia-roxo-200: #e8dae3;
+	--color-tritanopia-roxo-300: #cbb9cb;
+	--color-tritanopia-roxo-400: #ae91ad;
+	--color-tritanopia-roxo-500: #936685;
+	--color-tritanopia-roxo-600: #774c69;
+	--color-tritanopia-roxo-700: #603750;
+	--color-tritanopia-roxo-800: #452538;
+	--color-tritanopia-roxo-900: #2b1623;
+
+	/* Cianos */
+	--color-tritanopia-ciano-100: #f2ffff;
+	--color-tritanopia-ciano-200: #c6f4f2;
+	--color-tritanopia-ciano-300: #85e4e0;
+	--color-tritanopia-ciano-400: #15ccc7;
+	--color-tritanopia-ciano-500: #00afaa;
+	--color-tritanopia-ciano-600: #008c87;
+	--color-tritanopia-ciano-700: #006d6a;
+	--color-tritanopia-ciano-800: #004f4d;
+	--color-tritanopia-ciano-900: #003634;
+}
+
+@layer utilities {
+
+	/* =============================================================================
+    TEMA DALTONISMO DEUTERANOPIA
+    ============================================================================= */
+	[data-theme~="daltonismo-deuteranopia"] {
+		/* Azul */
+		--color-azul-100: var(--color-deuteranopia-azul-100);
+		--color-azul-200: var(--color-deuteranopia-azul-200);
+		--color-azul-300: var(--color-deuteranopia-azul-300);
+		--color-azul-400: var(--color-deuteranopia-azul-400);
+		--color-azul-500: var(--color-deuteranopia-azul-500);
+		--color-azul-600: var(--color-deuteranopia-azul-600);
+		--color-azul-700: var(--color-deuteranopia-azul-700);
+		--color-azul-800: var(--color-deuteranopia-azul-800);
+		--color-azul-900: var(--color-deuteranopia-azul-900);
+
+		/* Amarelos */
+		--color-amarelo-100: var(--color-deuteranopia-amarelo-100);
+		--color-amarelo-200: var(--color-deuteranopia-amarelo-200);
+		--color-amarelo-300: var(--color-deuteranopia-amarelo-300);
+		--color-amarelo-400: var(--color-deuteranopia-amarelo-400);
+		--color-amarelo-500: var(--color-deuteranopia-amarelo-500);
+		--color-amarelo-600: var(--color-deuteranopia-amarelo-600);
+		--color-amarelo-700: var(--color-deuteranopia-amarelo-700);
+		--color-amarelo-800: var(--color-deuteranopia-amarelo-800);
+		--color-amarelo-900: var(--color-deuteranopia-amarelo-900);
+
+		/* Vermelhos */
+		--color-vermelho-100: var(--color-deuteranopia-vermelho-100);
+		--color-vermelho-200: var(--color-deuteranopia-vermelho-200);
+		--color-vermelho-300: var(--color-deuteranopia-vermelho-300);
+		--color-vermelho-400: var(--color-deuteranopia-vermelho-400);
+		--color-vermelho-500: var(--color-deuteranopia-vermelho-500);
+		--color-vermelho-600: var(--color-deuteranopia-vermelho-600);
+		--color-vermelho-700: var(--color-deuteranopia-vermelho-700);
+		--color-vermelho-800: var(--color-deuteranopia-vermelho-800);
+		--color-vermelho-900: var(--color-deuteranopia-vermelho-900);
+
+		/* Verdes */
+		--color-verde-100: var(--color-deuteranopia-verde-100);
+		--color-verde-200: var(--color-deuteranopia-verde-200);
+		--color-verde-300: var(--color-deuteranopia-verde-300);
+		--color-verde-400: var(--color-deuteranopia-verde-400);
+		--color-verde-500: var(--color-deuteranopia-verde-500);
+		--color-verde-600: var(--color-deuteranopia-verde-600);
+		--color-verde-700: var(--color-deuteranopia-verde-700);
+		--color-verde-800: var(--color-deuteranopia-verde-800);
+		--color-verde-900: var(--color-deuteranopia-verde-900);
+
+		/* Laranjas */
+		--color-laranja-100: var(--color-deuteranopia-laranja-100);
+		--color-laranja-200: var(--color-deuteranopia-laranja-200);
+		--color-laranja-300: var(--color-deuteranopia-laranja-300);
+		--color-laranja-400: var(--color-deuteranopia-laranja-400);
+		--color-laranja-500: var(--color-deuteranopia-laranja-500);
+		--color-laranja-600: var(--color-deuteranopia-laranja-600);
+		--color-laranja-700: var(--color-deuteranopia-laranja-700);
+		--color-laranja-800: var(--color-deuteranopia-laranja-800);
+		--color-laranja-900: var(--color-deuteranopia-laranja-900);
+
+		/* Roxos */
+		--color-roxo-100: var(--color-deuteranopia-roxo-100);
+		--color-roxo-200: var(--color-deuteranopia-roxo-200);
+		--color-roxo-300: var(--color-deuteranopia-roxo-300);
+		--color-roxo-400: var(--color-deuteranopia-roxo-400);
+		--color-roxo-500: var(--color-deuteranopia-roxo-500);
+		--color-roxo-600: var(--color-deuteranopia-roxo-600);
+		--color-roxo-700: var(--color-deuteranopia-roxo-700);
+		--color-roxo-800: var(--color-deuteranopia-roxo-800);
+		--color-roxo-900: var(--color-deuteranopia-roxo-900);
+
+		/* Ciano */
+		--color-ciano-100: var(--color-deuteranopia-ciano-100);
+		--color-ciano-200: var(--color-deuteranopia-ciano-200);
+		--color-ciano-300: var(--color-deuteranopia-ciano-300);
+		--color-ciano-400: var(--color-deuteranopia-ciano-400);
+		--color-ciano-500: var(--color-deuteranopia-ciano-500);
+		--color-ciano-600: var(--color-deuteranopia-ciano-600);
+		--color-ciano-700: var(--color-deuteranopia-ciano-700);
+		--color-ciano-800: var(--color-deuteranopia-ciano-800);
+		--color-ciano-900: var(--color-deuteranopia-ciano-900);
+	}
+	[data-theme~="daltonismo-deuteranopia"] .ant-slider .ant-slider-track {
+		background-image: linear-gradient(
+			90deg,
+			var(--color-amarelo-100) 0%,
+			var(--color-amarelo-500) 58%,
+			var(--color-laranja-500) 100%
+		) !important;
+	}
+	/* =============================================================================
+    TEMA DALTONISMO PROTANOPIA
+    ============================================================================= */
+	[data-theme~="daltonismo-protanopia"] {
+		/* Azul */
+		--color-azul-100: var(--color-protanopia-azul-100);
+		--color-azul-200: var(--color-protanopia-azul-200);
+		--color-azul-300: var(--color-protanopia-azul-300);
+		--color-azul-400: var(--color-protanopia-azul-400);
+		--color-azul-500: var(--color-protanopia-azul-500);
+		--color-azul-600: var(--color-protanopia-azul-600);
+		--color-azul-700: var(--color-protanopia-azul-700);
+		--color-azul-800: var(--color-protanopia-azul-800);
+		--color-azul-900: var(--color-protanopia-azul-900);
+
+		/* Amarelos */
+		--color-amarelo-100: var(--color-protanopia-amarelo-100);
+		--color-amarelo-200: var(--color-protanopia-amarelo-200);
+		--color-amarelo-300: var(--color-protanopia-amarelo-300);
+		--color-amarelo-400: var(--color-protanopia-amarelo-400);
+		--color-amarelo-500: var(--color-protanopia-amarelo-500);
+		--color-amarelo-600: var(--color-protanopia-amarelo-600);
+		--color-amarelo-700: var(--color-protanopia-amarelo-700);
+		--color-amarelo-800: var(--color-protanopia-amarelo-800);
+		--color-amarelo-900: var(--color-protanopia-amarelo-900);
+
+		/* Vermelhos */
+		--color-vermelho-100: var(--color-protanopia-vermelho-100);
+		--color-vermelho-200: var(--color-protanopia-vermelho-200);
+		--color-vermelho-300: var(--color-protanopia-vermelho-300);
+		--color-vermelho-400: var(--color-protanopia-vermelho-400);
+		--color-vermelho-500: var(--color-protanopia-vermelho-500);
+		--color-vermelho-600: var(--color-protanopia-vermelho-600);
+		--color-vermelho-700: var(--color-protanopia-vermelho-700);
+		--color-vermelho-800: var(--color-protanopia-vermelho-800);
+		--color-vermelho-900: var(--color-protanopia-vermelho-900);
+
+		/* Verdes */
+		--color-verde-100: var(--color-protanopia-verde-100);
+		--color-verde-200: var(--color-protanopia-verde-200);
+		--color-verde-300: var(--color-protanopia-verde-300);
+		--color-verde-400: var(--color-protanopia-verde-400);
+		--color-verde-500: var(--color-protanopia-verde-500);
+		--color-verde-600: var(--color-protanopia-verde-600);
+		--color-verde-700: var(--color-protanopia-verde-700);
+		--color-verde-800: var(--color-protanopia-verde-800);
+		--color-verde-900: var(--color-protanopia-verde-900);
+
+		/* Laranjas */
+		--color-laranja-100: var(--color-protanopia-laranja-100);
+		--color-laranja-200: var(--color-protanopia-laranja-200);
+		--color-laranja-300: var(--color-protanopia-laranja-300);
+		--color-laranja-400: var(--color-protanopia-laranja-400);
+		--color-laranja-500: var(--color-protanopia-laranja-500);
+		--color-laranja-600: var(--color-protanopia-laranja-600);
+		--color-laranja-700: var(--color-protanopia-laranja-700);
+		--color-laranja-800: var(--color-protanopia-laranja-800);
+		--color-laranja-900: var(--color-protanopia-laranja-900);
+
+		/* Roxos */
+		--color-roxo-100: var(--color-protanopia-roxo-100);
+		--color-roxo-200: var(--color-protanopia-roxo-200);
+		--color-roxo-300: var(--color-protanopia-roxo-300);
+		--color-roxo-400: var(--color-protanopia-roxo-400);
+		--color-roxo-500: var(--color-protanopia-roxo-500);
+		--color-roxo-600: var(--color-protanopia-roxo-600);
+		--color-roxo-700: var(--color-protanopia-roxo-700);
+		--color-roxo-800: var(--color-protanopia-roxo-800);
+		--color-roxo-900: var(--color-protanopia-roxo-900);
+
+		/* Ciano */
+		--color-ciano-100: var(--color-protanopia-ciano-100);
+		--color-ciano-200: var(--color-protanopia-ciano-200);
+		--color-ciano-300: var(--color-protanopia-ciano-300);
+		--color-ciano-400: var(--color-protanopia-ciano-400);
+		--color-ciano-500: var(--color-protanopia-ciano-500);
+		--color-ciano-600: var(--color-protanopia-ciano-600);
+		--color-ciano-700: var(--color-protanopia-ciano-700);
+		--color-ciano-800: var(--color-protanopia-ciano-800);
+		--color-ciano-900: var(--color-protanopia-ciano-900);
+	}
+	[data-theme~="daltonismo-protanopia"] .ant-slider .ant-slider-track {
+		background-image: linear-gradient(
+			90deg,
+			var(--color-amarelo-100) 0%,
+			var(--color-amarelo-500) 58%,
+			var(--color-laranja-500) 100%
+		) !important;
+	}
+	/* =============================================================================
+    TEMA DALTONISMO TRITANOPIA
+    ============================================================================= */
+	[data-theme~="daltonismo-tritanopia"] {
+		/* Azul */
+		--color-azul-100: var(--color-tritanopia-azul-100);
+		--color-azul-200: var(--color-tritanopia-azul-200);
+		--color-azul-300: var(--color-tritanopia-azul-300);
+		--color-azul-400: var(--color-tritanopia-azul-400);
+		--color-azul-500: var(--color-tritanopia-azul-500);
+		--color-azul-600: var(--color-tritanopia-azul-600);
+		--color-azul-700: var(--color-tritanopia-azul-700);
+		--color-azul-800: var(--color-tritanopia-azul-800);
+		--color-azul-900: var(--color-tritanopia-azul-900);
+
+		/* Amarelos */
+		--color-amarelo-100: var(--color-tritanopia-amarelo-100);
+		--color-amarelo-200: var(--color-tritanopia-amarelo-200);
+		--color-amarelo-300: var(--color-tritanopia-amarelo-300);
+		--color-amarelo-400: var(--color-tritanopia-amarelo-400);
+		--color-amarelo-500: var(--color-tritanopia-amarelo-500);
+		--color-amarelo-600: var(--color-tritanopia-amarelo-600);
+		--color-amarelo-700: var(--color-tritanopia-amarelo-700);
+		--color-amarelo-800: var(--color-tritanopia-amarelo-800);
+		--color-amarelo-900: var(--color-tritanopia-amarelo-900);
+
+		/* Vermelhos */
+		--color-vermelho-100: var(--color-tritanopia-vermelho-100);
+		--color-vermelho-200: var(--color-tritanopia-vermelho-200);
+		--color-vermelho-300: var(--color-tritanopia-vermelho-300);
+		--color-vermelho-400: var(--color-tritanopia-vermelho-400);
+		--color-vermelho-500: var(--color-tritanopia-vermelho-500);
+		--color-vermelho-600: var(--color-tritanopia-vermelho-600);
+		--color-vermelho-700: var(--color-tritanopia-vermelho-700);
+		--color-vermelho-800: var(--color-tritanopia-vermelho-800);
+		--color-vermelho-900: var(--color-tritanopia-vermelho-900);
+
+		/* Verdes */
+		--color-verde-100: var(--color-tritanopia-verde-100);
+		--color-verde-200: var(--color-tritanopia-verde-200);
+		--color-verde-300: var(--color-tritanopia-verde-300);
+		--color-verde-400: var(--color-tritanopia-verde-400);
+		--color-verde-500: var(--color-tritanopia-verde-500);
+		--color-verde-600: var(--color-tritanopia-verde-600);
+		--color-verde-700: var(--color-tritanopia-verde-700);
+		--color-verde-800: var(--color-tritanopia-verde-800);
+		--color-verde-900: var(--color-tritanopia-verde-900);
+
+		/* Laranjas */
+		--color-laranja-100: var(--color-tritanopia-laranja-100);
+		--color-laranja-200: var(--color-tritanopia-laranja-200);
+		--color-laranja-300: var(--color-tritanopia-laranja-300);
+		--color-laranja-400: var(--color-tritanopia-laranja-400);
+		--color-laranja-500: var(--color-tritanopia-laranja-500);
+		--color-laranja-600: var(--color-tritanopia-laranja-600);
+		--color-laranja-700: var(--color-tritanopia-laranja-700);
+		--color-laranja-800: var(--color-tritanopia-laranja-800);
+		--color-laranja-900: var(--color-tritanopia-laranja-900);
+
+		/* Roxos */
+		--color-roxo-100: var(--color-tritanopia-roxo-100);
+		--color-roxo-200: var(--color-tritanopia-roxo-200);
+		--color-roxo-300: var(--color-tritanopia-roxo-300);
+		--color-roxo-400: var(--color-tritanopia-roxo-400);
+		--color-roxo-500: var(--color-tritanopia-roxo-500);
+		--color-roxo-600: var(--color-tritanopia-roxo-600);
+		--color-roxo-700: var(--color-tritanopia-roxo-700);
+		--color-roxo-800: var(--color-tritanopia-roxo-800);
+		--color-roxo-900: var(--color-tritanopia-roxo-900);
+
+		/* Ciano */
+		--color-ciano-100: var(--color-tritanopia-ciano-100);
+		--color-ciano-200: var(--color-tritanopia-ciano-200);
+		--color-ciano-300: var(--color-tritanopia-ciano-300);
+		--color-ciano-400: var(--color-tritanopia-ciano-400);
+		--color-ciano-500: var(--color-tritanopia-ciano-500);
+		--color-ciano-600: var(--color-tritanopia-ciano-600);
+		--color-ciano-700: var(--color-tritanopia-ciano-700);
+		--color-ciano-800: var(--color-tritanopia-ciano-800);
+		--color-ciano-900: var(--color-tritanopia-ciano-900);
+	}
+	[data-theme~="daltonismo-tritanopia"] .ant-slider .ant-slider-track {
+		background-image: linear-gradient(
+			90deg,
+			var(--color-amarelo-100) 0%,
+			var(--color-amarelo-500) 58%,
+			var(--color-laranja-500) 100%
+		) !important;
+	}
+}

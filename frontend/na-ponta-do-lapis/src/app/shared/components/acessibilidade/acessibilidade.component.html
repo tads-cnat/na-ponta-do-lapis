@@ -1,0 +1,100 @@
+<button
+  #botaoAcessibilidade
+  type="button"
+  class="accessibility-trigger"
+  data-tour="acessibilidade"
+  [attr.aria-label]="aberto() ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'"
+  aria-haspopup="dialog"
+  aria-controls="painel-acessibilidade"
+  [attr.aria-expanded]="aberto()"
+  (click)="alternarPainel()">
+  <i class="pi pi-eye" aria-hidden="true"></i>
+  <span>Acessibilidade</span>
+</button>
+
+@if (aberto()) {
+  <section
+    id="painel-acessibilidade"
+    class="accessibility-panel"
+    data-tour="acessibilidade"
+    role="dialog"
+    aria-labelledby="titulo-acessibilidade">
+    <header class="accessibility-header">
+      <div>
+        <p class="accessibility-eyebrow">Personalize sua experiência</p>
+        <h2 id="titulo-acessibilidade">Acessibilidade</h2>
+      </div>
+      <button type="button" class="accessibility-close" aria-label="Fechar opções de acessibilidade" (click)="alternarPainel()">
+        <i class="pi pi-times" aria-hidden="true"></i>
+      </button>
+    </header>
+
+    <div class="accessibility-options">
+      <fieldset>
+        <legend>Tema de cores</legend>
+        <div class="accessibility-choice-row" role="group" aria-label="Tema de cores">
+          <button type="button" [attr.aria-pressed]="tema() === 'claro'" (click)="definirTema('claro')">Claro</button>
+          <button type="button" [attr.aria-pressed]="tema() === 'escuro'" (click)="definirTema('escuro')">Escuro</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Tamanho do texto</legend>
+        <div class="accessibility-choice-row" role="group" aria-label="Tamanho do texto">
+          <button type="button" [attr.aria-pressed]="preferencias().tamanhoTexto === 'padrao'" (click)="definirTamanhoTexto('padrao')">Padrão</button>
+          <button type="button" [attr.aria-pressed]="preferencias().tamanhoTexto === 'grande'" (click)="definirTamanhoTexto('grande')">Grande</button>
+          <button type="button" [attr.aria-pressed]="preferencias().tamanhoTexto === 'muito-grande'" (click)="definirTamanhoTexto('muito-grande')">Maior</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Espaçamento entre parágrafos</legend>
+        <div class="accessibility-choice-row" role="group" aria-label="Espaçamento entre parágrafos">
+          <button type="button" [attr.aria-pressed]="preferencias().espacamentoParagrafos === 'padrao'" (click)="definirEspacamento('padrao')">Padrão</button>
+          <button type="button" [attr.aria-pressed]="preferencias().espacamentoParagrafos === 'medio'" (click)="definirEspacamento('medio')">Médio</button>
+          <button type="button" [attr.aria-pressed]="preferencias().espacamentoParagrafos === 'amplo'" (click)="definirEspacamento('amplo')">Amplo</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Fonte e contraste</legend>
+        <div class="accessibility-toggle-list">
+          <button type="button" class="accessibility-toggle" [attr.aria-pressed]="preferencias().fonteSerifada" (click)="alternarFonte()">
+            <span>Fonte serifada</span><span class="accessibility-switch" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="accessibility-toggle" [attr.aria-pressed]="preferencias().altoContraste" (click)="alternarContraste()">
+            <span>Alto contraste</span><span class="accessibility-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Saturação</legend>
+        <div class="accessibility-choice-row" role="group" aria-label="Saturação de cores">
+          <button type="button" [attr.aria-pressed]="preferencias().saturacao === 'padrao'" (click)="definirSaturacao('padrao')">Padrão</button>
+          <button type="button" [attr.aria-pressed]="preferencias().saturacao === 'baixa'" (click)="definirSaturacao('baixa')">Baixa</button>
+          <button type="button" [attr.aria-pressed]="preferencias().saturacao === 'alta'" (click)="definirSaturacao('alta')">Alta</button>
+          <button type="button" [attr.aria-pressed]="preferencias().saturacao === 'monocromatica'" (click)="definirSaturacao('monocromatica')">Mono</button>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Perfil de daltonismo</legend>
+        <div class="accessibility-profile-list" role="group" aria-label="Perfil de daltonismo">
+          <button type="button" [attr.aria-pressed]="preferencias().perfilDaltonismo === 'nenhum'" (click)="definirPerfilDaltonismo('nenhum')">Nenhum</button>
+          <button type="button" [attr.aria-pressed]="preferencias().perfilDaltonismo === 'protanopia'" (click)="definirPerfilDaltonismo('protanopia')">Protanopia</button>
+          <button type="button" [attr.aria-pressed]="preferencias().perfilDaltonismo === 'deuteranopia'" (click)="definirPerfilDaltonismo('deuteranopia')">Deuteranopia</button>
+          <button type="button" [attr.aria-pressed]="preferencias().perfilDaltonismo === 'tritanopia'" (click)="definirPerfilDaltonismo('tritanopia')">Tritanopia</button>
+        </div>
+      </fieldset>
+    </div>
+
+    <footer class="accessibility-footer">
+      <button type="button" class="accessibility-reset" (click)="restaurarPadrao()">
+        <i class="pi pi-replay" aria-hidden="true"></i>
+        Restaurar padrões
+      </button>
+      <span aria-live="polite">As alterações são aplicadas automaticamente.</span>
+    </footer>
+  </section>
+}
