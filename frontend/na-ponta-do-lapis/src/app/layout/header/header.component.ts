@@ -14,6 +14,7 @@ import { ConviteService } from '../../shared/service/convite.service';
 import { Notificacao } from '../../model/INotificacao.model';
 import { MedalhaConquistaComponent } from '../../shared/components/medalha-conquista/medalha-conquista.component';
 import { PrivacidadeValoresService } from '../../shared/service/privacidade-valores.service';
+import { AcessibilidadeComponent } from '../../shared/components/acessibilidade/acessibilidade.component';
 import { HttpErrorResponse } from '@angular/common/http';
 
 export interface DetalheConviteModal {
@@ -31,7 +32,7 @@ export interface DetalheConviteModal {
 
 @Component({
   selector: 'app-header',
-  imports: [CommonModule, PrimeNGModuleModule, RouterLink, IconComponent, MedalhaConquistaComponent],
+  imports: [CommonModule, PrimeNGModuleModule, RouterLink, IconComponent, MedalhaConquistaComponent, AcessibilidadeComponent],
   templateUrl: './header.component.html',
   styleUrl: './header.component.css',
 })

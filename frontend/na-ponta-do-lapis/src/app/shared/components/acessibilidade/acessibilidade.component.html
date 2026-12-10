@@ -1,16 +1,42 @@
+@if (exibirGatilho()) {
 <button
   #botaoAcessibilidade
   type="button"
-  class="accessibility-trigger"
+  [class]="modo === 'header'
+    ? (aberto() || possuiAjusteAtivo()
+      ? 'accessibility-header-trigger relative w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer text-[#7843CD] bg-purple-50 hover:bg-purple-100/80 transition-colors border-0'
+      : 'accessibility-header-trigger relative w-10 h-10 flex items-center justify-center rounded-xl cursor-pointer text-slate-600 hover:text-[#7843CD] hover:bg-purple-50/70 transition-colors bg-transparent border-0')
+    : 'accessibility-trigger'"
   data-tour="acessibilidade"
+  [attr.title]="aberto() ? 'Fechar opções de acessibilidade' : 'Acessibilidade visual'"
   [attr.aria-label]="aberto() ? 'Fechar opções de acessibilidade' : 'Abrir opções de acessibilidade'"
   aria-haspopup="dialog"
   aria-controls="painel-acessibilidade"
   [attr.aria-expanded]="aberto()"
   (click)="alternarPainel()">
-  <i class="pi pi-eye" aria-hidden="true"></i>
-  <span>Acessibilidade</span>
+  <svg
+    class="w-5 h-5 shrink-0"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true">
+    <circle cx="12" cy="4.5" r="1.75" fill="currentColor" stroke="none"></circle>
+    <path d="M5 8.5h14"></path>
+    <path d="M12 8.5v5.5"></path>
+    <path d="M12 14l-3.25 6"></path>
+    <path d="M12 14l3.25 6"></path>
+  </svg>
+  @if (modo === 'flutuante') {
+    <span>Acessibilidade</span>
+  }
+  @if (modo === 'header' && possuiAjusteAtivo()) {
+    <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#EEC046] ring-2 ring-white" aria-hidden="true"></span>
+  }
 </button>
+}
 
 @if (aberto()) {
   <section

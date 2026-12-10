@@ -1,9 +1,19 @@
 :host {
-  position: fixed;
-  right: 1.75rem;
-  bottom: calc(1.5rem + 4rem + 0.75rem);
-  z-index: 1100;
   filter: var(--npl-a11y-vision-filter) var(--npl-a11y-saturation-filter);
+}
+
+:host(.a11y-mode-floating) {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 1.5rem;
+  z-index: 1100;
+}
+
+:host(.a11y-mode-header) {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  z-index: 60;
 }
 
 .accessibility-trigger {
@@ -68,6 +78,7 @@
 }
 
 .accessibility-trigger:focus-visible,
+.accessibility-header-trigger:focus-visible,
 .accessibility-panel button:focus-visible {
   outline: 3px solid #eec046;
   outline-offset: 3px;
@@ -87,6 +98,13 @@
   background: #ffffff;
   color: #1e293b;
   box-shadow: 0 20px 50px rgb(15 23 42 / 22%);
+  z-index: 1200;
+}
+
+:host(.a11y-mode-header) .accessibility-panel {
+  top: calc(100% + 0.5rem);
+  bottom: auto;
+  max-height: min(40rem, calc(100dvh - 5.5rem));
 }
 
 .accessibility-header {
