@@ -1,4 +1,7 @@
-import { Component, ElementRef, HostListener, ViewChild, effect, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Input, ViewChild, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { filter } from 'rxjs/operators';
 import { TemaApp, ThemeService } from '../../../service/theme.service';
 
 type TamanhoTexto = 'padrao' | 'grande' | 'muito-grande';
@@ -56,23 +59,62 @@ function lerPreferencias(): PreferenciasAcessibilidade {
   }
 }
 
+const preferenciasCompartilhadas = signal<PreferenciasAcessibilidade>(lerPreferencias());
+
 @Component({
   selector: 'app-acessibilidade',
   standalone: true,
   host: {
     '[class.app-dark]': "tema() === 'escuro'",
+    '[class.a11y-mode-header]': "modo === 'header'",
+    '[class.a11y-mode-floating]': "modo === 'flutuante'",
   },
   templateUrl: './acessibilidade.component.html',
   styleUrl: './acessibilidade.component.css',
 })
 export class AcessibilidadeComponent {
+  @Input() modo: 'flutuante' | 'header' = 'flutuante';
   private readonly themeService = inject(ThemeService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
   @ViewChild('botaoAcessibilidade') private botaoAcessibilidade?: ElementRef<HTMLButtonElement>;
   readonly aberto = signal(false);
-  readonly preferencias = signal<PreferenciasAcessibilidade>(lerPreferencias());
+  readonly preferencias = preferenciasCompartilhadas;
   readonly tema = this.themeService.tema;
+  readonly rotaAtual = signal<string>(this.router.url || '');
+
+  readonly possuiAjusteAtivo = computed(() => {
+    const p = this.preferencias();
+    return (
+      p.tamanhoTexto !== 'padrao' ||
+      p.espacamentoParagrafos !== 'padrao' ||
+      p.fonteSerifada ||
+      p.altoContraste ||
+      p.saturacao !== 'padrao' ||
+      p.perfilDaltonismo !== 'nenhum'
+    );
+  });
+
+  readonly exibirGatilho = computed(() => {
+    if (this.modo === 'header') return true;
+    const url = (this.rotaAtual() || '').split('?')[0];
+    return !url.startsWith('/app');
+  });
 
   constructor() {
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((e) => {
+        this.rotaAtual.set(e.urlAfterRedirects || e.url || '');
+        if (this.aberto()) {
+          this.aberto.set(false);
+        }
+      });
+
     effect(() => {
       const preferencias = this.preferencias();
       if (typeof document === 'undefined') return;
@@ -104,6 +146,15 @@ export class AcessibilidadeComponent {
   @HostListener('document:keydown.escape')
   fecharComEscape(): void {
     this.fecharPainel();
+  }
+
+  @HostListener('document:click', ['$event'])
+  fecharAoClicarFora(event: MouseEvent): void {
+    if (!this.aberto()) return;
+    const alvo = event.target as Node | null;
+    if (alvo && !this.hostRef.nativeElement.contains(alvo)) {
+      this.aberto.set(false);
+    }
   }
 
   alternarPainel(): void {
