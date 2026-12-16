@@ -2,7 +2,7 @@ name: CI/CD Backend — Kubernetes (Azure K3s)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/infra-azure-atvd4-atvd5]
     paths:
       - 'backend/**'
       - 'k8s/backend/**'

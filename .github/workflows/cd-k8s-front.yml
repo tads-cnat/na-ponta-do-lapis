@@ -2,7 +2,7 @@ name: CI/CD Frontend — Kubernetes (Azure K3s)
 
 on:
   push:
-    branches: [main]
+    branches: [main, feat/infra-azure-atvd4-atvd5]
     paths:
       - 'frontend/**'
       - 'k8s/frontend/**'
