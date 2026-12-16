@@ -1,0 +1,87 @@
+# ==============================================================================
+# NA PONTA DO LÁPIS — ATIVIDADE 4 (VM AZURE: DOCKER + TOMCAT + NGINX HTTPS)
+# ==============================================================================
+# Uso na VM Azure:
+#   1. Copie .env.azure-atvd4.example para .env e preencha os valores.
+#   2. Coloque fullchain.pem e privkey.pem na pasta ./certs (OpenSSL ou Let's Encrypt).
+#   3. Execute:
+#        docker compose -f docker-compose.azure-atvd4.yml up -d
+# ==============================================================================
+
+name: npl-azure-atvd4
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-npl_db}
+      POSTGRES_USER: ${POSTGRES_USER:-npl}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  backend:
+    image: npl2026/backend:${APP_VERSION:-homolog}
+    pull_policy: always
+    restart: unless-stopped
+    mem_limit: 1024m
+    expose: ["8080"]
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-prod}
+      SPRING_JPA_HIBERNATE_DDLAUTO: ${SPRING_JPA_HIBERNATE_DDLAUTO:-update}
+      SPRING_JPA_HIBERNATE_DDL_AUTO: ${SPRING_JPA_HIBERNATE_DDL_AUTO:-update}
+      FLYWAY_ENABLED: ${FLYWAY_ENABLED:-false}
+      APP_SEED_ENABLED: ${APP_SEED_ENABLED:-true}
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-npl_db}
+      DB_USER: ${POSTGRES_USER:-npl}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no .env}
+      CACHE_TYPE: ${CACHE_TYPE:-redis}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_HEALTH_ENABLED: "false"
+      JWT_SECRET: ${JWT_SECRET:?Defina JWT_SECRET no .env}
+      APP_WEB_URL: https://${APP_DOMAIN:?Defina APP_DOMAIN no .env}
+      CORS_ALLOWED_ORIGINS: https://${APP_DOMAIN:?Defina APP_DOMAIN no .env}
+      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
+    depends_on:
+      db: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/api/actuator/health | grep -q UP"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+
+  frontend:
+    image: npl2026/frontend:${APP_VERSION:-homolog}
+    pull_policy: always
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx-https.conf:/etc/nginx/nginx.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    depends_on:
+      backend: { condition: service_healthy }
+
+volumes:
+  pgdata:

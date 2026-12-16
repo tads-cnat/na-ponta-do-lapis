@@ -1,0 +1,81 @@
+name: CI/CD Frontend — Kubernetes (Azure K3s)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'k8s/frontend/**'
+      - '.github/workflows/cd-k8s-front.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-k8s-front
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci-build-push:
+    name: CI — Build e Push Frontend (Docker Hub)
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Definir tag imutável da imagem
+        id: vars
+        run: echo "tag=k8s-sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build e Push da imagem Frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend/na-ponta-do-lapis
+          file: ./frontend/na-ponta-do-lapis/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: npl2026/frontend:${{ steps.vars.outputs.tag }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend
+
+  cd-deploy-k8s:
+    name: CD — Deploy Frontend no Kubernetes
+    needs: ci-build-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configurar acesso seguro ao cluster (kubeconfig via Secret)
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Aplicar manifestos e atualizar imagem no Deployment
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/frontend/
+          kubectl set image deployment/frontend \
+            frontend=npl2026/frontend:${{ needs.ci-build-push.outputs.image_tag }} \
+            -n na-ponta-do-lapis
+
+      - name: Verificar rollout e estado dos Pods
+        run: |
+          kubectl rollout status deployment/frontend -n na-ponta-do-lapis --timeout=120s
+          kubectl get pods,svc -n na-ponta-do-lapis -o wide

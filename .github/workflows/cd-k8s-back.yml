@@ -1,0 +1,81 @@
+name: CI/CD Backend — Kubernetes (Azure K3s)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'k8s/backend/**'
+      - '.github/workflows/cd-k8s-back.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cd-k8s-back
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  ci-build-push:
+    name: CI — Build e Push Backend (Docker Hub)
+    runs-on: ubuntu-latest
+    outputs:
+      image_tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Definir tag imutável da imagem
+        id: vars
+        run: echo "tag=k8s-sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login no Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Build e Push da imagem Backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend/na-ponta-do-lapis
+          file: ./backend/na-ponta-do-lapis/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: npl2026/backend:${{ steps.vars.outputs.tag }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  cd-deploy-k8s:
+    name: CD — Deploy Backend no Kubernetes
+    needs: ci-build-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v4
+
+      - name: Configurar acesso seguro ao cluster (kubeconfig via Secret)
+        run: |
+          mkdir -p ~/.kube
+          echo "${{ secrets.KUBECONFIG_B64 }}" | base64 -d > ~/.kube/config
+          chmod 600 ~/.kube/config
+
+      - name: Aplicar manifestos e atualizar imagem no Deployment
+        run: |
+          kubectl apply -f k8s/namespace.yaml
+          kubectl apply -f k8s/backend/
+          kubectl set image deployment/backend \
+            backend=npl2026/backend:${{ needs.ci-build-push.outputs.image_tag }} \
+            -n na-ponta-do-lapis
+
+      - name: Verificar rollout e estado dos Pods
+        run: |
+          kubectl rollout status deployment/backend -n na-ponta-do-lapis --timeout=180s
+          kubectl get pods,svc -n na-ponta-do-lapis -o wide

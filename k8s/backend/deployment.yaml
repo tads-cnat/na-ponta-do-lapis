@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: na-ponta-do-lapis
+  labels:
+    app: backend
+    tier: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+        tier: backend
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: vm-npl
+      containers:
+        - name: backend
+          image: npl2026/backend:homolog
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: "prod"
+            - name: SPRING_JPA_HIBERNATE_DDLAUTO
+              value: "update"
+            - name: SPRING_JPA_HIBERNATE_DDL_AUTO
+              value: "update"
+            - name: FLYWAY_ENABLED
+              value: "false"
+            - name: APP_SEED_ENABLED
+              value: "true"
+            - name: DB_URL
+              value: "jdbc:postgresql://postgres:5432/npl_db"
+            - name: DB_USER
+              value: "npl"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: npl-backend-secrets
+                  key: POSTGRES_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: npl-backend-secrets
+                  key: JWT_SECRET
+            - name: CACHE_TYPE
+              value: "simple"
+            - name: REDIS_HEALTH_ENABLED
+              value: "false"
+            - name: RATE_LIMIT_ENABLED
+              value: "true"
+            - name: CORS_ALLOWED_ORIGINS
+              value: "http://localhost:30080"
+          readinessProbe:
+            httpGet:
+              path: /api/actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          livenessProbe:
+            httpGet:
+              path: /api/actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 15
+            timeoutSeconds: 5
+            failureThreshold: 5
+          resources:
+            requests:
+              memory: "512Mi"
+              cpu: "250m"
+            limits:
+              memory: "1024Mi"
+              cpu: "1000m"
